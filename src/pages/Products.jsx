@@ -66,6 +66,7 @@ export default function Products() {
       } else {
         await set(push(ref(db, 'products')), { ...data, createdAt: Date.now() });
       }
+      await set(ref(db, 'settings/versions/products'), Date.now());
       setForm(empty); setEditId(null); setMsg('اتحفظ ✓');
       setTimeout(() => setMsg(''), 3000);
     } catch (ex) { setErr('الحفظ ما تمش. حاول تاني.'); }
@@ -81,6 +82,7 @@ export default function Products() {
   const del = async (id) => {
     if (!window.confirm('متأكد إنك عايز تمسح المنتج ده؟')) return;
     await remove(ref(db, `products/${id}`));
+      await set(ref(db, 'settings/versions/products'), Date.now());
   };
 
   return (

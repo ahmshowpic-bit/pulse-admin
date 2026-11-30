@@ -12,6 +12,7 @@ const FIELDS = [
   { key: 'walletNumber', label: 'رقم محفظة المحل', hint: 'بيتستخدم في كود التحويل في صفحة شحن الرصيد وصفحة الأكواد' },
   { key: 'cloudName', label: 'Cloudinary — Cloud Name', hint: 'من حسابك المجاني على cloudinary.com' },
   { key: 'uploadPreset', label: 'Cloudinary — Unsigned Upload Preset', hint: 'من Settings → Upload → Upload presets (نوعه لازم Unsigned)' },
+  { key: 'vapidKey', label: 'إشعارات العروض — VAPID Key', hint: 'من كونسول Firebase: Project settings ← Cloud Messaging ← Web Push certificates ← Key pair. من غيره التطبيق مش هيعرف يسجل الإشعارات. الخطوات في ملف PUSH-SETUP.md' },
 ];
 
 export default function Settings() {

@@ -8,6 +8,7 @@ import Offers from './pages/Offers';
 import Requests from './pages/Requests';
 import Codes from './pages/Codes';
 import Settings from './pages/Settings';
+import Push from './pages/Push';
 
 function Layout({ children }) {
   return (
@@ -21,6 +22,7 @@ function Layout({ children }) {
         <NavLink to="/products">المنتجات</NavLink>
         <NavLink to="/offers">العروض</NavLink>
         <NavLink to="/codes">أكواد الشبكات</NavLink>
+        <NavLink to="/push">الإشعارات</NavLink>
         <NavLink to="/settings">الإعدادات</NavLink>
       </div>
       {children}
@@ -46,6 +48,7 @@ export default function App() {
           <Route path="/offers" element={<Protected><Offers /></Protected>} />
           <Route path="/codes" element={<Protected><Codes /></Protected>} />
           <Route path="/settings" element={<Protected><Settings /></Protected>} />
+          <Route path="/push" element={<Protected><Push /></Protected>} />
           <Route path="*" element={<Navigate to="/requests" replace />} />
         </Routes>
       </BrowserRouter>

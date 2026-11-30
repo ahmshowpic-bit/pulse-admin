@@ -1,0 +1,92 @@
+{
+  "rules": {
+    "settings": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email === 'ahmshowpic@gmail.com'",
+      "visitorCount": {
+        ".write": true,
+        ".validate": "newData.isNumber() && ((auth != null && auth.token.email === 'ahmshowpic@gmail.com') || newData.val() === (data.exists() ? data.val() + 1 : 1))"
+      }
+    },
+    "music": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email === 'ahmshowpic@gmail.com'",
+      "$songId": {
+        ".validate": "newData.hasChildren(['name','url','folder']) && newData.child('name').val().length <= 100 && newData.child('folder').val().length <= 50"
+      }
+    },
+    "diaries": {
+      ".read": true,
+      "$postId": {
+        ".write": "!data.exists() || (auth != null && auth.token.email === 'ahmshowpic@gmail.com')",
+        ".validate": "newData.hasChildren(['name','text','date']) && newData.child('name').val().length <= 50 && newData.child('text').val().length <= 1000 && (newData.child('verified').val() !== true || (auth != null && auth.token.email === 'ahmshowpic@gmail.com'))",
+        "likes": {
+          ".write": "root.child('diaries').child($postId).child('name').exists()",
+          ".validate": "newData.isNumber() && newData.val() >= 0 && ((auth != null && auth.token.email === 'ahmshowpic@gmail.com') || (!data.exists() && newData.val() === 0) || (data.exists() && (newData.val() === data.val() + 1 || newData.val() === data.val() - 1 || newData.val() === data.val())))"
+        },
+        "likedBy": {
+          "$visitorId": {
+            ".write": "root.child('diaries').child($postId).child('name').exists()",
+            ".validate": "newData.isBoolean()"
+          }
+        },
+        "comments": {
+          "$commentId": {
+            ".write": "(!data.exists() && root.child('diaries').child($postId).child('name').exists()) || (auth != null && auth.token.email === 'ahmshowpic@gmail.com')",
+            ".validate": "newData.hasChildren(['name','text','date']) && newData.child('name').val().length <= 50 && newData.child('text').val().length <= 500 && (newData.child('verified').val() !== true || (auth != null && auth.token.email === 'ahmshowpic@gmail.com'))"
+          }
+        }
+      }
+    },
+    "custom_pages": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email === 'ahmshowpic@gmail.com'",
+      "$pageId": {
+        ".validate": "newData.hasChildren(['title','content'])"
+      }
+    },
+    "inbox": {
+      ".read": "auth != null && auth.token.email === 'ahmshowpic@gmail.com'",
+      "$msgId": {
+        ".write": "!data.exists() || (auth != null && auth.token.email === 'ahmshowpic@gmail.com')",
+        ".validate": "newData.hasChildren(['name','msg']) && newData.child('name').val().length <= 50 && newData.child('msg').val().length <= 500"
+      }
+    },
+    "visitors": {
+      ".read": "auth != null && auth.token.email === 'ahmshowpic@gmail.com'",
+      "$visitorId": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "products": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email === 'ahmshowpic@gmail.com'"
+    },
+    "offers": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email === 'ahmshowpic@gmail.com'"
+    },
+    "codes": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email === 'ahmshowpic@gmail.com'"
+    },
+    "requests": {
+      ".read": "auth != null && auth.token.email === 'ahmshowpic@gmail.com'",
+      "$visitorId": {
+        ".read": true,
+        "$requestId": {
+          ".write": "(!data.exists() && newData.exists()) || (auth != null && auth.token.email === 'ahmshowpic@gmail.com')",
+          ".validate": "(auth != null && auth.token.email === 'ahmshowpic@gmail.com') || (newData.hasChildren(['type','details','createdAt','status']) && newData.child('type').isString() && newData.child('type').val().length <= 30 && newData.child('details').isString() && newData.child('details').val().length <= 1000 && newData.child('createdAt').isNumber() && newData.child('status').val() === 'new' && (!newData.child('name').exists() || newData.child('name').val().length <= 50) && (!newData.child('phone').exists() || newData.child('phone').val().length <= 20))"
+        }
+      }
+    },
+    "pushTokens": {
+      ".read": false,
+      "$tokenKey": {
+        ".write": true,
+        ".validate": "newData.hasChildren(['token','updatedAt']) && newData.child('token').isString() && newData.child('token').val().length <= 300 && (!newData.child('name').exists() || newData.child('name').val().length <= 50)"
+      }
+    }
+  }
+}

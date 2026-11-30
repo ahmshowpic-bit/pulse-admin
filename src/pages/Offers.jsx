@@ -27,6 +27,7 @@ export default function Offers() {
       } else {
         await set(push(ref(db, 'offers')), { ...data, createdAt: Date.now() });
       }
+      await set(ref(db, 'settings/versions/offers'), Date.now());
       setForm(empty); setEditId(null); setMsg('اتحفظ ✓');
       setTimeout(() => setMsg(''), 3000);
     } catch (ex) { setErr('الحفظ ما تمش.'); }
@@ -39,10 +40,11 @@ export default function Offers() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const toggle = (o) => update(ref(db, `offers/${o.id}`), { active: !(o.active !== false) });
+  const toggle = async (o) => { await update(ref(db, `offers/${o.id}`), { active: !(o.active !== false) }); await set(ref(db, 'settings/versions/offers'), Date.now()); };
   const del = async (id) => {
     if (!window.confirm('تمسح الخبر ده؟')) return;
     await remove(ref(db, `offers/${id}`));
+    await set(ref(db, 'settings/versions/offers'), Date.now());
   };
 
   return (

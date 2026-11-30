@@ -29,6 +29,7 @@ export default function Codes() {
       } else {
         await set(push(ref(db, `codes/${net}`)), data);
       }
+      await set(ref(db, 'settings/versions/codes'), Date.now());
       setForm({ label: '', code: '' }); setEditId(null); setMsg('اتحفظ ✓');
       setTimeout(() => setMsg(''), 2500);
     } catch (e) { setErr('الحفظ ما تمش.'); }
@@ -38,6 +39,7 @@ export default function Codes() {
   const del = async (id) => {
     if (!window.confirm('تمسح الكود ده؟')) return;
     await remove(ref(db, `codes/${net}/${id}`));
+    await set(ref(db, 'settings/versions/codes'), Date.now());
   };
 
   const restoreDefaults = async () => {
@@ -47,12 +49,14 @@ export default function Codes() {
     for (const d of defaults) {
       await set(push(ref(db, `codes/${net}`)), d);
     }
+    await set(ref(db, 'settings/versions/codes'), Date.now());
     setMsg('اترجعت الأكواد الافتراضية ✓');
     setTimeout(() => setMsg(''), 2500);
   };
 
   const saveTemplate = async (val) => {
     await set(ref(db, `codes/transferTemplates/${net}`), val);
+    await set(ref(db, 'settings/versions/codes'), Date.now());
   };
 
   return (
