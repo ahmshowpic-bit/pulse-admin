@@ -1,11 +1,3 @@
-/** @type {import('tailwindcss').Config} */
-export default {
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-  ],
-  theme: {
-    extend: {},
-  },
-  plugins: [],
-}
+// Placeholder kept only so leftover references never break the build.
+// The store does not use Tailwind.
+export default { content: [], theme: { extend: {} }, plugins: [] };
