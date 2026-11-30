@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { db, ref, push, set, update, remove } from '../firebase';
 import { useNode } from '../hooks';
-import { CATEGORIES } from '../defaults';
+import { CATEGORIES, fmtPrice } from '../defaults';
 
 // رفع صورة على Cloudinary بالـ unsigned preset المحفوظ في الإعدادات
 export async function uploadToCloudinary(file, cloudName, uploadPreset) {
@@ -139,10 +139,10 @@ export default function Products() {
           <div className="prodrow">
             <div className="prodthumb" style={p.image ? { backgroundImage: `url(${p.image})` } : {}} />
             <div className="grow">
-              <h4>{p.name}</h4>
-              {p.specs && <div className="muted">{p.specs}</div>}
+              <h4 dir="auto">{p.name}</h4>
+              {p.specs && <div className="muted" dir="auto">{p.specs}</div>}
               <div className="row" style={{ marginTop: 4, gap: 8 }}>
-                <span className="price">{p.price} ج.م</span>
+                <span className="price">{fmtPrice(p.price)} ج.م</span>
                 <span className="catbadge">{p.category}</span>
                 {p.condition && <span className="muted">({p.condition})</span>}
               </div>

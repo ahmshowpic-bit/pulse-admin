@@ -53,3 +53,15 @@ export const DEFAULT_CODES = {
     { label: 'معرفة رقمك', code: '*688#' },
   ],
 };
+
+// تنسيق السعر بفاصلة الآلاف: 80000 ← 80,000 (يقبل رقم أو نص رقمي، وغير الرقمي يرجع زي ما هو)
+export function fmtPrice(v) {
+  const s = String(v ?? '').trim();
+  if (!/^[\d,٬\s.]+$/.test(s)) return s;
+  const clean = s.replace(/[,٬\s]/g, '');
+  const dot = clean.indexOf('.');
+  const int = dot === -1 ? clean : clean.slice(0, dot);
+  if (!int) return s;
+  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return dot === -1 ? grouped : grouped + clean.slice(dot);
+}

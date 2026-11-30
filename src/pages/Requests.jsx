@@ -48,7 +48,7 @@ export default function Requests() {
         <div key={`${r.visitorId}-${r.id}`} className="reqcard">
           <div className="row">
             <span className="rtype">{r.type || 'طلب'}</span>
-            <span className="who">من: {r.name || 'بدون اسم'}{r.phone ? ` — ${r.phone}` : ''}</span>
+            <span className="who">من: <bdi>{r.name || 'بدون اسم'}</bdi>{r.phone ? ` — ${r.phone}` : ''}</span>
             <span className={`stchip ${r.status === 'done' ? 'done' : 'new'}`} style={{ marginInlineStart: 'auto' }}>{r.status === 'done' ? 'اتنفذ' : 'جديد'}</span>
           </div>
           <div className="det">{r.details}</div>
