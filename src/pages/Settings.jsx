@@ -10,6 +10,7 @@ const FIELDS = [
   { key: 'heroTitle', label: 'عنوان العرض الكبير', hint: '' },
   { key: 'heroText', label: 'نص العرض الكبير', hint: '' },
   { key: 'walletNumber', label: 'رقم محفظة المحل', hint: 'بيتستخدم في كود التحويل في صفحة شحن الرصيد وصفحة الأكواد' },
+  { key: 'whatsappNumber', label: 'رقم واتساب المحل', hint: 'بيظهر زر "تواصل واتساب" في صفحة التواصل. اكتب الرقم زي 01012345678. سيبه فاضي لو مش عايز الزر' },
   { key: 'cloudName', label: 'Cloudinary — Cloud Name', hint: 'من حسابك المجاني على cloudinary.com' },
   { key: 'uploadPreset', label: 'Cloudinary — Unsigned Upload Preset', hint: 'من Settings → Upload → Upload presets (نوعه لازم Unsigned)' },
   { key: 'vapidKey', label: 'إشعارات العروض — VAPID Key', hint: 'من كونسول Firebase: Project settings ← Cloud Messaging ← Web Push certificates ← Key pair. من غيره التطبيق مش هيعرف يسجل الإشعارات. الخطوات في ملف PUSH-SETUP.md' },

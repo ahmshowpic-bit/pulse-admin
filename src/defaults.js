@@ -7,6 +7,7 @@ export const DEFAULT_SETTINGS = {
   heroTitle: 'صيانة في نفس اليوم',
   heroText: 'سِّلم موبايلك واستلمه في نفس اليوم، وخصم 20% على الشاشات',
   walletNumber: '',
+  whatsappNumber: '',
   cloudName: '',
   uploadPreset: '',
 };

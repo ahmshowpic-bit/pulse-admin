@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { auth } from '../firebase';
 
 // صفحة إشعارات العروض: تبعت Push Notification لكل عملاء التطبيق اللي فعّلوا الجرس.
@@ -10,6 +10,29 @@ export default function Push() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
+
+  const [devices, setDevices] = useState(null); // null = لسه بيحمّل
+  const call = async (payload) => {
+    const idToken = await auth.currentUser.getIdToken();
+    const res = await fetch('/api/send-push', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'فشل الطلب');
+    return data;
+  };
+  // قراءة واحدة عند فتح الصفحة (من غير تحديث تلقائي)، ومعاها تنضيف التكرار
+  const loadDevices = async () => {
+    try { const d = await call({ action: 'list' }); setDevices(d.list || []); } catch (e) { setDevices([]); }
+  };
+  useEffect(() => { loadDevices(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const removeDevice = async (d) => {
+    if (!window.confirm(`تمسح الجهاز ده؟ (${d.name || 'بدون اسم'})`)) return;
+    try { await call({ action: 'remove', key: d.key }); setDevices((x) => (x || []).filter((i) => i.key !== d.key)); } catch (e) { setErr(e.message); }
+  };
+  const when = (ts) => { try { return ts ? new Date(ts).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—'; } catch (e) { return '—'; } };
 
   const send = async (isTest) => {
     if (!title.trim() || !body.trim()) { setErr('اكتب العنوان والنص الأول.'); return; }
@@ -26,6 +49,7 @@ export default function Push() {
       setMsg(isTest
         ? `الإشعار التجريبي اتبعت ✓ (وصل لـ ${data.sent ?? 0} جهاز، اتحذف ${data.pruned ?? 0} توكن قديم)`
         : `الإشعار اتبعت ✓ وصل لـ ${data.sent ?? 0} جهاز${data.pruned ? ` (اتحذف ${data.pruned} توكن قديم)` : ''}`);
+      if (Array.isArray(data.list)) setDevices(data.list);
       if (!isTest) { setTitle(''); setBody(''); }
     } catch (e) {
       setErr(e.message === 'فشل الإرسال' ? e.message : `حصل خطأ: ${e.message}`);
@@ -52,6 +76,19 @@ export default function Push() {
           <button className="btn" onClick={() => send(false)} disabled={busy}>{busy ? 'جاري الإرسال…' : 'إرسال لكل العملاء'}</button>
           <button className="btn ghost" onClick={() => send(true)} disabled={busy}>{busy ? '…' : 'إرسال تجريبي'}</button>
         </div>
+      </div>
+
+      <div className="formcard">
+        <h3>الأجهزة المسجلة {devices ? `(${devices.length})` : ''}</h3>
+        <div className="muted">كل تثبيت للتطبيق بيتحسب جهاز واحد. لو لقيت جهاز قديم أو مكرر لنفس العميل امسحه، والتطبيق بيسجل نفسه تاني لوحده لو لسه شغال.</div>
+        {devices === null && <div className="muted">بيحمّل…</div>}
+        {devices && devices.length === 0 && <div className="muted">مفيش أجهزة مسجلة.</div>}
+        {(devices || []).map((d) => (
+          <div key={d.key} className="row" style={{ gap: 10, alignItems: 'center' }}>
+            <span style={{ flex: 1 }}><bdi>{d.name || 'بدون اسم'}</bdi> — {d.platform === 'android-native' ? 'تطبيق أندرويد' : 'ويب'} — آخر تسجيل {when(d.updatedAt)}</span>
+            <button className="btn small danger" onClick={() => removeDevice(d)}>مسح</button>
+          </div>
+        ))}
       </div>
 
       <div className="hint">

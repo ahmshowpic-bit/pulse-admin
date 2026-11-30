@@ -4,6 +4,18 @@ import { useNode } from '../hooks';
 
 const TYPE_FILTERS = ['الكل', 'طلب منتج', 'شحن رصيد', 'تجديد باقة', 'رسالة'];
 
+// الحالات: المفاتيح المخزنة في القاعدة (new و done قديمة ومتوافقة)
+const STATUSES = [
+  ['new', 'قيد المراجعة'],
+  ['accepted', 'تم قبول الطلب'],
+  ['working', 'جاري التنفيذ'],
+  ['done', 'اتنفذ'],
+  ['sold', 'اتباع'],
+  ['waiting', 'بانتظارك في المحل'],
+];
+const statusLabel = (st) => (STATUSES.find((x) => x[0] === (st || 'new')) || STATUSES[0])[1];
+const statusClass = (st) => ((st || 'new') === 'new' ? 'new' : (st === 'done' ? 'done' : 'mid'));
+
 function fmt(ts) {
   if (!ts) return '';
   try {
@@ -26,9 +38,9 @@ export default function Requests() {
   }, [raw]);
 
   const filtered = filter === 'الكل' ? items : items.filter((r) => r.type === filter);
-  const newCount = items.filter((r) => r.status !== 'done').length;
+  const newCount = items.filter((r) => (r.status || 'new') === 'new').length;
 
-  const toggle = (r) => update(ref(db, `requests/${r.visitorId}/${r.id}`), { status: r.status === 'done' ? 'new' : 'done' });
+  const setStatus = (r, st) => update(ref(db, `requests/${r.visitorId}/${r.id}`), { status: st });
   const del = async (r) => {
     if (!window.confirm('تمسح الطلب ده؟')) return;
     await remove(ref(db, `requests/${r.visitorId}/${r.id}`));
@@ -40,7 +52,7 @@ export default function Requests() {
         {TYPE_FILTERS.map((t) => (
           <button key={t} className={`btn small ${filter === t ? '' : 'ghost'}`} onClick={() => setFilter(t)}>{t}</button>
         ))}
-        <span className="muted" style={{ marginInlineStart: 'auto' }}>{newCount > 0 ? `عندك ${newCount} طلب جديد` : 'كل الطلبات اتنفذت'}</span>
+        <span className="muted" style={{ marginInlineStart: 'auto' }}>{newCount > 0 ? `عندك ${newCount} طلب جديد` : 'مفيش طلبات جديدة'}</span>
       </div>
 
       {filtered.length === 0 && <div className="empty">مفيش طلبات هنا</div>}
@@ -49,12 +61,14 @@ export default function Requests() {
           <div className="row">
             <span className="rtype">{r.type || 'طلب'}</span>
             <span className="who">من: <bdi>{r.name || 'بدون اسم'}</bdi>{r.phone ? ` — ${r.phone}` : ''}</span>
-            <span className={`stchip ${r.status === 'done' ? 'done' : 'new'}`} style={{ marginInlineStart: 'auto' }}>{r.status === 'done' ? 'اتنفذ' : 'جديد'}</span>
+            <span className={`stchip ${statusClass(r.status)}`} style={{ marginInlineStart: 'auto' }}>{statusLabel(r.status)}</span>
           </div>
           <div className="det">{r.details}</div>
           <div className="when">{fmt(r.createdAt)}</div>
           <div className="row" style={{ marginTop: 8 }}>
-            <button className="btn small ghost" onClick={() => toggle(r)}>{r.status === 'done' ? 'ارجعه جديد' : 'تم التنفيذ ✓'}</button>
+            <select className="finput" style={{ width: "auto", padding: "6px 10px" }} value={r.status || 'new'} onChange={(e) => setStatus(r, e.target.value)} aria-label="حالة الطلب">
+              {STATUSES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
             <button className="btn small danger" onClick={() => del(r)}>مسح</button>
           </div>
         </div>

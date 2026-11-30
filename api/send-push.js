@@ -81,8 +81,10 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: 'غير مصرح — سجل دخولك من اللوحة تاني' });
   }
 
-  const { title, body, test } = req.body || {};
-  if (!title || !body) return res.status(400).json({ error: 'العنوان والنص مطلوبين' });
+  const { title, body, test, action, key: removeKey } = req.body || {};
+  const isList = action === 'list';
+  const isRemove = action === 'remove';
+  if (!isList && !isRemove && (!title || !body)) return res.status(400).json({ error: 'العنوان والنص مطلوبين' });
   const finalTitle = test ? `[تجربة] ${title}` : title;
 
   let accessToken;
@@ -97,13 +99,50 @@ export default async function handler(req, res) {
   }
 
   const dbUrl = (process.env.FIREBASE_DATABASE_URL || `https://${sa.project_id}-default-rtdb.firebaseio.com`).replace(/\/$/, '');
+  if (isRemove) {
+    if (!removeKey || /[.#$\[\]/]/.test(String(removeKey))) return res.status(400).json({ error: 'مفتاح غير صالح' });
+    await fetch(`${dbUrl}/pushTokens/${encodeURIComponent(String(removeKey))}.json?access_token=${encodeURIComponent(accessToken)}`, { method: 'DELETE' });
+    return res.json({ removed: 1 });
+  }
   const tokensRes = await fetch(`${dbUrl}/pushTokens.json?access_token=${encodeURIComponent(accessToken)}`);
   const tokensObj = (await tokensRes.json()) || {};
-  const entries = Object.entries(tokensObj).filter(([, v]) => v && v.token);
-  if (entries.length === 0) return res.json({ sent: 0, pruned: 0, note: 'مفيش أجهزة مسجلة لسه' });
+  const allRaw = Object.entries(tokensObj).filter(([, v]) => v && v.token);
+  if (allRaw.length === 0) return res.json({ sent: 0, pruned: 0, devices: 0, list: [], note: 'مفيش أجهزة مسجلة لسه' });
 
   let sent = 0;
   let pruned = 0;
+  const delKey = (k) => fetch(`${dbUrl}/pushTokens/${encodeURIComponent(k)}.json?access_token=${encodeURIComponent(accessToken)}`, { method: 'DELETE' });
+
+  // نفس التوكن متسجل تحت أكتر من مفتاح (النسخة القديمة كانت بتحفظ بمفتاح من التوكن) — نخلي واحد بس
+  const byToken = new Map();
+  for (const e of allRaw) {
+    const cur = byToken.get(e[1].token);
+    if (!cur || (e[1].updatedAt || 0) > (cur[1].updatedAt || 0)) {
+      if (cur) { await delKey(cur[0]); pruned += 1; }
+      byToken.set(e[1].token, e);
+    } else { await delKey(e[0]); pruned += 1; }
+  }
+  const all = [...byToken.values()];
+
+  // جهاز واحد = توكن واحد: لو نفس العميل (visitorId) عنده كذا توكن (مسح بيانات/إعادة تثبيت)
+  // بنخلي الأحدث بس ونمسح القديم — عشان العدد يبقى أجهزة حقيقية ومفيش إشعار مكرر.
+  const latest = new Map();
+  const loose = [];
+  for (const e of all) {
+    const vid = e[1].visitorId;
+    if (!vid) { loose.push(e); continue; }
+    const cur = latest.get(vid);
+    if (!cur || (e[1].updatedAt || 0) > (cur[1].updatedAt || 0)) {
+      if (cur) { await delKey(cur[0]); pruned += 1; }
+      latest.set(vid, e);
+    } else {
+      await delKey(e[0]);
+      pruned += 1;
+    }
+  }
+  const entries = [...latest.values(), ...loose];
+  const list = entries.map(([k, v]) => ({ key: k, name: v.name || '', platform: v.platform || '', updatedAt: v.updatedAt || 0 }));
+  if (isList) return res.json({ devices: entries.length, pruned, list });
   const fcmUrl = `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`;
 
   await Promise.all(entries.map(async ([key, v]) => {
@@ -116,8 +155,19 @@ export default async function handler(req, res) {
             token: v.token,
             notification: { title: String(finalTitle).slice(0, 65), body: String(body).slice(0, 240) },
             webpush: {
-              notification: { icon: '/icon-192.png', dir: 'rtl', lang: 'ar' },
+              notification: { dir: 'rtl', lang: 'ar' },
               fcmOptions: { link: '/' },
+            },
+            // الإشعارات الأصلية (تطبيق الأندرويد): قناة عالية الأهمية + ظاهرة على شاشة القفل
+            android: {
+              priority: 'HIGH',
+              notification: {
+                channel_id: 'offers_v3',
+                icon: 'ic_stat_notify',
+                color: '#D64F0A',
+                visibility: 'PUBLIC',
+                notification_priority: 'PRIORITY_MAX',
+              },
             },
           },
         }),
@@ -127,11 +177,11 @@ export default async function handler(req, res) {
       const code = errData?.error?.details?.[0]?.errorCode || errData?.error?.status || '';
       // التوكن مات (التطبيق اتمسح مثلًا) — امسحه من القاعدة عشان القايمة تفضل نضيفة
       if (code === 'UNREGISTERED' || code === 'INVALID_ARGUMENT' || r.status === 404) {
-        await fetch(`${dbUrl}/pushTokens/${key}.json?access_token=${encodeURIComponent(accessToken)}`, { method: 'DELETE' });
+        await delKey(key);
         pruned += 1;
       }
     } catch (e) { /* جهاز واحد فشل مش هيوقف الباقي */ }
   }));
 
-  return res.json({ sent, pruned, total: entries.length });
+  return res.json({ sent, pruned, total: entries.length, devices: entries.length, list: list.filter((d) => true) });
 }
