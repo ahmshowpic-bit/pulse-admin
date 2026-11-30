@@ -90,6 +90,7 @@ export default async function handler(req, res) {
     accessToken = await getAccessToken(sa, [
       'https://www.googleapis.com/auth/firebase.messaging',
       'https://www.googleapis.com/auth/firebase.database',
+      'https://www.googleapis.com/auth/userinfo.email',
     ]);
   } catch (e) {
     return res.status(500).json({ error: 'مش قادر أوصل لخدمة الإشعارات — اتأكد من مفتاح الخدمة' });
