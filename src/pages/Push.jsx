@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { auth } from '../firebase';
+import DestPicker from '../DestPicker';
 
 // صفحة إشعارات العروض: تبعت Push Notification لكل عملاء التطبيق اللي فعّلوا الجرس.
 // الإرسال بيتم من فانكشن سيرفر على نفس مشروع Vercel (/api/send-push) —
@@ -7,6 +8,7 @@ import { auth } from '../firebase';
 export default function Push() {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
+  const [dest, setDest] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
@@ -42,7 +44,7 @@ export default function Push() {
       const res = await fetch('/api/send-push', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-        body: JSON.stringify({ title: title.trim(), body: body.trim(), test: !!isTest }),
+        body: JSON.stringify({ title: title.trim(), body: body.trim(), test: !!isTest, dest }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'فشل الإرسال');
@@ -70,6 +72,7 @@ export default function Push() {
           <label className="flabel">نص الإشعار</label>
           <textarea className="finput" rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder="مثال: العرض شغال طول الأسبوع في الفرع — اطلب من التطبيق" maxLength={240} />
         </div>
+        <DestPicker value={dest} onChange={setDest} />
         {msg && <div className="okmsg">{msg}</div>}
         {err && <div className="errmsg">{err}</div>}
         <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>

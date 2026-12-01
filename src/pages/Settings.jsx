@@ -10,7 +10,6 @@ const FIELDS = [
   { key: 'heroTitle', label: 'عنوان العرض الكبير', hint: '' },
   { key: 'heroText', label: 'نص العرض الكبير', hint: '' },
   { key: 'walletNumber', label: 'رقم محفظة المحل', hint: 'بيتستخدم في كود التحويل في صفحة شحن الرصيد وصفحة الأكواد' },
-  { key: 'whatsappNumber', label: 'رقم واتساب المحل', hint: 'بيظهر زر "تواصل واتساب" في صفحة التواصل. اكتب الرقم زي 01012345678. سيبه فاضي لو مش عايز الزر' },
   { key: 'cloudName', label: 'Cloudinary — Cloud Name', hint: 'من حسابك المجاني على cloudinary.com' },
   { key: 'uploadPreset', label: 'Cloudinary — Unsigned Upload Preset', hint: 'من Settings → Upload → Upload presets (نوعه لازم Unsigned)' },
   { key: 'vapidKey', label: 'إشعارات العروض — VAPID Key', hint: 'من كونسول Firebase: Project settings ← Cloud Messaging ← Web Push certificates ← Key pair. من غيره التطبيق مش هيعرف يسجل الإشعارات. الخطوات في ملف PUSH-SETUP.md' },
@@ -33,7 +32,8 @@ export default function Settings() {
   const save = async () => {
     setBusy(true);
     try {
-      await update(ref(db, 'settings'), form);
+      const patch = {}; FIELDS.forEach((f) => { patch[f.key] = form[f.key] === undefined ? '' : form[f.key]; });
+      await update(ref(db, 'settings'), patch);
       setMsg('اتحفظت الإعدادات ✓');
       setTimeout(() => setMsg(''), 3000);
     } catch (e) { /* ignore */ }
@@ -44,6 +44,7 @@ export default function Settings() {
     <>
       <div className="formcard">
         <h3>إعدادات المتجر</h3>
+        <div className="muted">رقم الواتساب وحالة المحل في قسم "التواصل"، وبانر الصيانة في قسم "الخدمات".</div>
         {FIELDS.map((f) => (
           <div key={f.key}>
             <label className="flabel">{f.label}</label>

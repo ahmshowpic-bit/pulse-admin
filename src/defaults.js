@@ -8,11 +8,36 @@ export const DEFAULT_SETTINGS = {
   heroText: 'سِّلم موبايلك واستلمه في نفس اليوم، وخصم 20% على الشاشات',
   walletNumber: '',
   whatsappNumber: '',
+  callNumber: '',
+  shopStatus: 'open',
+  statusNote: '',
+  contactWa: true,
+  contactCall: true,
+  contactMsg: true,
+  fixBannerOn: true,
+  fixTag: 'ورشة المتخصص',
+  fixTitle: 'عندك مشكلة في موبايلك؟',
+  fixStat1v: '+2000', fixStat1l: 'جهاز اتصلح',
+  fixStat2v: '90%', fixStat2l: 'إصلاح من أول مرة',
+  fixStat3v: 'سنة', fixStat3l: 'ضمان على الإصلاح',
+  fixLine: 'فحص مجاني ونقولك السعر قبل ما نبدأ',
+  fixWaMsg: 'السلام عليكم، عندي استفسار عن صيانة موبايل',
   cloudName: '',
   uploadPreset: '',
 };
 
-export const CATEGORIES = ['موبايلات جديدة', 'موبايلات مستعملة', 'جرابات', 'اسكرينات', 'صيانة'];
+export const CATEGORIES = ['موبايلات جديدة', 'موبايلات مستعملة'];
+export const DEVICE_TYPES = ['iPhone', 'Android', 'أخرى'];
+export const DESTS = [
+  ['', 'من غير وجهة (يفتح الأقسام)'],
+  ['tab:fix', 'صفحة الصيانة'],
+  ['tab:services', 'صفحة خدماتي'],
+  ['tab:acc', 'جراب أو اسكرينة'],
+  ['tab:contact', 'صفحة التواصل'],
+  ['tab:requests', 'طلباتي'],
+  ['cat:موبايلات جديدة', 'موبايلات جديدة'],
+  ['cat:موبايلات مستعملة', 'موبايلات مستعملة'],
+];
 export const NETWORKS = ['فودافون', 'أورانج', 'اتصالات', 'وي'];
 
 // قالب كود التحويل للمحل لكل شبكة ({wallet} بيتستبدل برقم المحفظة)

@@ -75,3 +75,40 @@ textarea.finput { resize: vertical; }
 .codeitem { display: flex; align-items: center; gap: 10px; background: #fff; box-shadow: 0 4px 14px rgba(20,22,25,.07); border-radius: 14px; padding: 11px 13px; margin-bottom: 8px; }
 .codeitem .code { font-family: 'IBM Plex Mono', monospace; direction: ltr; background: #F6F5F2; border-radius: 8px; padding: 5px 10px; font-size: 13px; }
 .empty { text-align: center; padding: 44px 0; color: #6B7178; }
+
+
+/* ═══ الهيكل الجديد: شريط جانبي + تبويبات سفلية للموبايل ═══ */
+.shell { display: flex; min-height: 100vh; }
+.side { width: 220px; flex-shrink: 0; background: #fff; box-shadow: 0 0 24px rgba(20,22,25,.06); padding: 20px 14px; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; height: 100vh; }
+.brand { font-size: 19px; font-weight: 700; padding: 6px 10px 16px; }
+.brand span { color: #D64F0A; }
+.gitem { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #3A3F46; font-weight: 700; font-size: 14.5px; padding: 11px 12px; border-radius: 14px; }
+.gitem.on { background: rgba(214,79,10,.10); color: #D64F0A; }
+.gic { font-size: 18px; }
+.side-out { margin-top: auto; }
+.main { flex: 1; min-width: 0; max-width: 980px; padding: 20px 20px 110px; }
+.mhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.mhead h2 { font-size: 22px; }
+.top-out { display: none; }
+.subnav { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.subnav a { text-decoration: none; color: #3A3F46; background: #fff; box-shadow: 0 4px 14px rgba(20,22,25,.07); border-radius: 999px; padding: 8px 18px; font-size: 14px; font-weight: 700; }
+.subnav a.on { background: #D64F0A; color: #fff; }
+.tabbar { display: none; }
+.statgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.stat { background: #fff; border-radius: 18px; box-shadow: 0 4px 14px rgba(20,22,25,.07); padding: 18px 16px; text-decoration: none; color: #15181B; display: flex; flex-direction: column; gap: 4px; }
+.stat b { font-size: 28px; }
+.stat span { font-size: 13px; color: #4A5058; }
+.stat.hot { background: #D64F0A; color: #fff; }
+.stat.hot span { color: #fff; opacity: .92; }
+.muted, .loginbox p { color: #4A5058; }
+@media (max-width: 760px) {
+  .side { display: none; }
+  .top-out { display: inline-block; }
+  .main { padding: 14px 14px 100px; }
+  .statgrid { grid-template-columns: 1fr 1fr; }
+  .grid2 { grid-template-columns: 1fr; }
+  .tabbar { display: flex; position: fixed; bottom: 0; left: 0; right: 0; background: #fff; box-shadow: 0 -4px 18px rgba(20,22,25,.10); padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); z-index: 30; }
+  .tabbar a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; color: #4A5058; font-size: 11px; font-weight: 700; padding: 6px 2px; border-radius: 12px; }
+  .tabbar a.on { color: #D64F0A; background: rgba(214,79,10,.10); }
+  .reqcard .row, .card .row, .prodrow { flex-wrap: wrap; }
+}

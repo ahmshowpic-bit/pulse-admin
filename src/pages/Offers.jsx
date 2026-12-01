@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { db, ref, push, set, update, remove } from '../firebase';
 import { useNode } from '../hooks';
+import DestPicker from '../DestPicker';
 
 // صفحة الأخبار والعروض (بتظهر في الرئيسية كأخبار، وأول عرض نشط بيبقى الهيرو)
 export default function Offers() {
@@ -10,7 +11,7 @@ export default function Offers() {
     return Object.entries(raw).map(([id, v]) => ({ id, ...v })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   }, [raw]);
 
-  const empty = { title: '', text: '', hero: false };
+  const empty = { title: '', text: '', hero: false, badge: '', btnLabel: '', dest: '' };
   const [form, setForm] = useState(empty);
   const [editId, setEditId] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -21,7 +22,7 @@ export default function Offers() {
     if (!form.title.trim() || !form.text.trim()) { setErr('اكتب العنوان والنص.'); return; }
     setErr(''); setBusy(true);
     try {
-      const data = { title: form.title.trim(), text: form.text.trim(), active: true, hero: !!form.hero };
+      const data = { title: form.title.trim(), text: form.text.trim(), active: true, hero: !!form.hero, badge: form.badge.trim(), btnLabel: form.btnLabel.trim(), dest: form.dest || '' };
       if (editId) {
         await update(ref(db, `offers/${editId}`), data);
       } else {
@@ -36,7 +37,7 @@ export default function Offers() {
 
   const edit = (o) => {
     setEditId(o.id);
-    setForm({ title: o.title || '', text: o.text || '', hero: !!o.hero });
+    setForm({ title: o.title || '', text: o.text || '', hero: !!o.hero, badge: o.badge || '', btnLabel: o.btnLabel || '', dest: o.dest || '' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -59,9 +60,20 @@ export default function Offers() {
           <label className="flabel">النص</label>
           <textarea className="finput" rows={3} value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} placeholder="خصم 20% على تغيير الشاشات طول الأسبوع" />
         </div>
+        <div className="grid2">
+          <div>
+            <label className="flabel">الشارة الصغيرة (اختياري)</label>
+            <input className="finput" value={form.badge} onChange={(e) => setForm({ ...form, badge: e.target.value })} placeholder="مثال: عرض الأسبوع" />
+          </div>
+          <div>
+            <label className="flabel">كلمة الزر (اختياري)</label>
+            <input className="finput" value={form.btnLabel} onChange={(e) => setForm({ ...form, btnLabel: e.target.value })} placeholder="مثال: اطلب صيانة" />
+          </div>
+        </div>
+        <DestPicker value={form.dest} onChange={(v) => setForm({ ...form, dest: v })} label="الزر يفتح إيه؟" />
         <label style={{ fontSize: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
           <input type="checkbox" checked={form.hero} onChange={(e) => setForm({ ...form, hero: e.target.checked })} />
-          يظهر كالعرض الكبير في أول الصفحة (الهيرو)
+          يظهر في الشرايح الكبيرة في أول الصفحة (تقدر تعلّم أكتر من عرض والعميل يسحب بينهم)
         </label>
         {err && <div className="errmsg">{err}</div>}
         {msg && <div className="okmsg">{msg}</div>}

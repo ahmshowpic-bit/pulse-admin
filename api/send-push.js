@@ -81,7 +81,8 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: 'غير مصرح — سجل دخولك من اللوحة تاني' });
   }
 
-  const { title, body, test, action, key: removeKey } = req.body || {};
+  const { title, body, test, action, key: removeKey, dest } = req.body || {};
+  const safeDest = /^(tab|cat|offer):[^\s]{0,60}$/.test(String(dest || '')) ? String(dest) : '';
   const isList = action === 'list';
   const isRemove = action === 'remove';
   if (!isList && !isRemove && (!title || !body)) return res.status(400).json({ error: 'العنوان والنص مطلوبين' });
@@ -154,6 +155,7 @@ export default async function handler(req, res) {
           message: {
             token: v.token,
             notification: { title: String(finalTitle).slice(0, 65), body: String(body).slice(0, 240) },
+            ...(safeDest ? { data: { dest: safeDest } } : {}),
             webpush: {
               notification: { dir: 'rtl', lang: 'ar' },
               fcmOptions: { link: '/' },

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { db, ref, push, set, update, remove } from '../firebase';
+import { db, ref, push, set, update, remove, auth } from '../firebase';
 import { useNode } from '../hooks';
-import { CATEGORIES, fmtPrice } from '../defaults';
+import { CATEGORIES, DEVICE_TYPES, fmtPrice } from '../defaults';
 
 // رفع صورة على Cloudinary بالـ unsigned preset المحفوظ في الإعدادات
 export async function uploadToCloudinary(file, cloudName, uploadPreset) {
@@ -11,7 +11,18 @@ export async function uploadToCloudinary(file, cloudName, uploadPreset) {
   const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, { method: 'POST', body: fd });
   const data = await res.json();
   if (!res.ok || !data.secure_url) throw new Error(data.error?.message || 'upload failed');
-  return data.secure_url;
+  return { url: data.secure_url, publicId: data.public_id || '' };
+}
+
+// مسح الصور من Cloudinary عن طريق فانكشن السيرفر. لو سر Cloudinary مش متظبط على Vercel بترجع skipped ومفيش خطأ.
+async function deletePhotos(publicIds) {
+  const ids = (publicIds || []).filter(Boolean);
+  if (!ids.length) return { skipped: true };
+  try {
+    const idToken = await auth.currentUser.getIdToken();
+    const res = await fetch('/api/delete-photos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` }, body: JSON.stringify({ publicIds: ids }) });
+    return await res.json().catch(() => ({ skipped: true }));
+  } catch (e) { return { skipped: true }; }
 }
 
 export default function Products() {
@@ -23,7 +34,7 @@ export default function Products() {
     return Object.entries(raw).map(([id, v]) => ({ id, ...v })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   }, [raw]);
 
-  const empty = { name: '', category: CATEGORIES[0], price: '', specs: '', image: '', condition: '' };
+  const empty = { name: '', category: CATEGORIES[0], price: '', specs: '', image: '', imagePublicId: '', condition: '', deviceType: DEVICE_TYPES[0], storage: '', ram: '', screen: '', chipset: '', color: '', warranty: '', battery: '', details: '' };
   const [form, setForm] = useState(empty);
   const [editId, setEditId] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -39,8 +50,8 @@ export default function Products() {
     if (!canUpload) { setErr('لازم تحط Cloud Name و Upload Preset في الإعدادات الأول عشان ترفع صور.'); return; }
     setErr(''); setUploading(true);
     try {
-      const url = await uploadToCloudinary(file, settings.cloudName, settings.uploadPreset);
-      setForm((f) => ({ ...f, image: url }));
+      const up = await uploadToCloudinary(file, settings.cloudName, settings.uploadPreset);
+      setForm((f) => ({ ...f, image: up.url, imagePublicId: up.publicId }));
       setMsg('اترفعت الصورة ✓');
     } catch (ex) {
       setErr('رفع الصورة ما تمش. اتأكد من الـ Preset إنه Unsigned.');
@@ -48,6 +59,8 @@ export default function Products() {
     setUploading(false);
     e.target.value = '';
   };
+
+  const used = form.category === 'موبايلات مستعملة';
 
   const save = async () => {
     if (!form.name.trim() || !String(form.price).trim()) { setErr('اكتب اسم المنتج وسعره على الأقل.'); return; }
@@ -59,7 +72,12 @@ export default function Products() {
         price: String(form.price).trim(),
         specs: form.specs.trim(),
         image: form.image.trim(),
-        condition: form.condition.trim(),
+        imagePublicId: form.image.trim() ? form.imagePublicId : '',
+        condition: used ? 'مستعمل' : 'جديد',
+        deviceType: form.deviceType,
+        storage: form.storage.trim(), ram: form.ram.trim(), screen: form.screen.trim(), chipset: form.chipset.trim(),
+        color: form.color.trim(), warranty: form.warranty.trim(), details: form.details.trim(),
+        battery: used ? String(form.battery).replace(/[^0-9]/g, '') : '',
       };
       if (editId) {
         await update(ref(db, `products/${editId}`), data);
@@ -75,14 +93,17 @@ export default function Products() {
 
   const edit = (p) => {
     setEditId(p.id);
-    setForm({ name: p.name || '', category: p.category || CATEGORIES[0], price: p.price || '', specs: p.specs || '', image: p.image || '', condition: p.condition || '' });
+    setForm({ ...empty, ...Object.fromEntries(Object.keys(empty).map((k) => [k, p[k] == null ? empty[k] : p[k]])), category: p.category || CATEGORIES[0], condition: p.condition || '' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const del = async (id) => {
-    if (!window.confirm('متأكد إنك عايز تمسح المنتج ده؟')) return;
-    await remove(ref(db, `products/${id}`));
-      await set(ref(db, 'settings/versions/products'), Date.now());
+  const del = async (p) => {
+    if (!window.confirm('متأكد إنك عايز تمسح المنتج ده؟ الصورة كمان هتتمسح لو المسح التلقائي متفعّل.')) return;
+    await remove(ref(db, `products/${p.id}`));
+    await set(ref(db, 'settings/versions/products'), Date.now());
+    const r = await deletePhotos([p.imagePublicId]);
+    setMsg(r && r.deleted ? 'اتمسح المنتج والصورة ✓' : p.imagePublicId && r && r.skipped ? 'اتمسح المنتج ✓ (الصورة فضلت على Cloudinary: المسح التلقائي مش متفعّل لسه)' : 'اتمسح المنتج ✓');
+    setTimeout(() => setMsg(''), 5000);
   };
 
   return (
@@ -107,9 +128,24 @@ export default function Products() {
             </select>
           </div>
           <div>
-            <label className="flabel">الحالة (اختياري)</label>
-            <input className="finput" value={form.condition} onChange={(e) => setForm({ ...form, condition: e.target.value })} placeholder="جديد / مستعمل بحالة ممتازة…" />
+            <label className="flabel">نوع الجهاز</label>
+            <select className="finput" value={form.deviceType} onChange={(e) => setForm({ ...form, deviceType: e.target.value })}>
+              {DEVICE_TYPES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
           </div>
+        </div>
+        <div className="grid2">
+          <div><label className="flabel">التخزين</label><input className="finput" value={form.storage} onChange={(e) => setForm({ ...form, storage: e.target.value })} placeholder="128 جيجا" /></div>
+          <div><label className="flabel">الرام</label><input className="finput" value={form.ram} onChange={(e) => setForm({ ...form, ram: e.target.value })} placeholder="6 جيجا" /></div>
+          <div><label className="flabel">الشاشة</label><input className="finput" value={form.screen} onChange={(e) => setForm({ ...form, screen: e.target.value })} placeholder="6.1 بوصة OLED" /></div>
+          <div><label className="flabel">المعالج</label><input className="finput" value={form.chipset} onChange={(e) => setForm({ ...form, chipset: e.target.value })} placeholder="A15 Bionic" /></div>
+          <div><label className="flabel">اللون</label><input className="finput" value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} placeholder="أسود" /></div>
+          <div><label className="flabel">{used ? 'الضمان (اختياري)' : 'الضمان'}</label><input className="finput" value={form.warranty} onChange={(e) => setForm({ ...form, warranty: e.target.value })} placeholder={used ? 'ضمان المحل 3 شهور' : 'سنة من الوكيل'} /></div>
+          {used && <div><label className="flabel">صحة البطارية (%)</label><input className="finput" inputMode="numeric" value={form.battery} onChange={(e) => setForm({ ...form, battery: e.target.value })} placeholder="89" /></div>}
+        </div>
+        <div>
+          <label className="flabel">تفاصيل إضافية (اختياري)</label>
+          <textarea className="finput" rows={3} value={form.details} onChange={(e) => setForm({ ...form, details: e.target.value })} placeholder={used ? 'حالة الجهاز، الخدوش، الملحقات اللي معاه…' : 'ملحقات، عرض، أي حاجة تهم العميل'} />
         </div>
         <div>
           <label className="flabel">مواصفات مختصرة</label>
@@ -151,7 +187,7 @@ export default function Products() {
             </div>
             <div className="row">
               <button className="btn small ghost" onClick={() => edit(p)}>تعديل</button>
-              <button className="btn small danger" onClick={() => del(p.id)}>مسح</button>
+              <button className="btn small danger" onClick={() => del(p)}>مسح</button>
             </div>
           </div>
         </div>
