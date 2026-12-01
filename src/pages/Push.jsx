@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { auth } from '../firebase';
 import DestPicker from '../DestPicker';
+import { PushPreview } from '../Preview';
 
 // صفحة إشعارات العروض: تبعت Push Notification لكل عملاء التطبيق اللي فعّلوا الجرس.
 // الإرسال بيتم من فانكشن سيرفر على نفس مشروع Vercel (/api/send-push) —
@@ -61,24 +62,31 @@ export default function Push() {
 
   return (
     <>
-      <div className="formcard">
-        <h3>إشعار عرض للعملاء</h3>
-        <div className="muted">الإشعار بيوصل لكل عميل فعّل الجرس في التطبيق — حتى لو التطبيق مقفول.</div>
-        <div>
-          <label className="flabel">عنوان الإشعار</label>
-          <input className="finput" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="مثال: خصم 20% على الشاشات" maxLength={65} />
+      <div className="pvwrap">
+        <div className="formcard">
+          <h3>إشعار عرض للعملاء</h3>
+          <div className="muted">الإشعار بيوصل لكل عميل فعّل الجرس في التطبيق — حتى لو التطبيق مقفول.</div>
+          <div>
+            <label className="flabel">عنوان الإشعار</label>
+            <input className="finput" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="مثال: خصم 20% على الشاشات" maxLength={65} />
+            <div className="fhint">السطر العريض في الإشعار. خليه قصير — لحد 65 حرف.</div>
+          </div>
+          <div>
+            <label className="flabel">نص الإشعار</label>
+            <textarea className="finput" rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder="مثال: العرض شغال طول الأسبوع في الفرع — اطلب من التطبيق" maxLength={240} />
+            <div className="fhint">التفاصيل تحت العنوان: العرض إيه ولي امتى. لحد 240 حرف.</div>
+          </div>
+          <DestPicker value={dest} onChange={setDest} />
+          <div className="fhint" style={{ marginTop: -6 }}>الصفحة اللي هتفتح في التطبيق لما العميل يدوس على الإشعار.</div>
+          {msg && <div className="okmsg">{msg}</div>}
+          {err && <div className="errmsg">{err}</div>}
+          <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
+            <button className="btn" onClick={() => send(false)} disabled={busy}>{busy ? 'جاري الإرسال…' : 'إرسال لكل العملاء'}</button>
+            <button className="btn ghost" onClick={() => send(true)} disabled={busy}>{busy ? '…' : 'إرسال تجريبي'}</button>
+          </div>
+          <div className="fhint">التجريبي بيوصل بنص مسبوق بـ [تجربة] — جربه على موبايلك الأول.</div>
         </div>
-        <div>
-          <label className="flabel">نص الإشعار</label>
-          <textarea className="finput" rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder="مثال: العرض شغال طول الأسبوع في الفرع — اطلب من التطبيق" maxLength={240} />
-        </div>
-        <DestPicker value={dest} onChange={setDest} />
-        {msg && <div className="okmsg">{msg}</div>}
-        {err && <div className="errmsg">{err}</div>}
-        <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
-          <button className="btn" onClick={() => send(false)} disabled={busy}>{busy ? 'جاري الإرسال…' : 'إرسال لكل العملاء'}</button>
-          <button className="btn ghost" onClick={() => send(true)} disabled={busy}>{busy ? '…' : 'إرسال تجريبي'}</button>
-        </div>
+        <PushPreview title={title} body={body} dest={dest} />
       </div>
 
       <div className="formcard">

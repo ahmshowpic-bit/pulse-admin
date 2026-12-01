@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { db, ref, push, set, update, remove, auth } from '../firebase';
 import { useNode } from '../hooks';
 import { CATEGORIES, DEVICE_TYPES, fmtPrice } from '../defaults';
+import { ProductPreview } from '../Preview';
 
 // رفع صورة على Cloudinary بالـ unsigned preset المحفوظ في الإعدادات
 export async function uploadToCloudinary(file, cloudName, uploadPreset) {
@@ -108,16 +109,20 @@ export default function Products() {
 
   return (
     <>
+      <div className="pvwrap">
       <div className="formcard">
         <h3>{editId ? 'تعديل منتج' : 'إضافة منتج جديد'}</h3>
+        <div className="muted">كل خانة هنا بتظهر للعميل في التطبيق، والمعاينة جنبك بتتحدث وانت بتكتب.</div>
         <div className="grid2">
           <div>
             <label className="flabel">اسم المنتج *</label>
             <input className="finput" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="مثال: iPhone 12" />
+            <div className="fhint">الاسم اللي العميل بيقراه في الكارت.</div>
           </div>
           <div>
             <label className="flabel">السعر (ج.م) *</label>
             <input className="finput" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="مثال: 22000" />
+            <div className="fhint">السعر بالجنيه، من غير كلمة ج.م.</div>
           </div>
         </div>
         <div className="grid2">
@@ -126,12 +131,14 @@ export default function Products() {
             <select className="finput" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
               {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
+            <div className="fhint">القسم اللي المنتج بيتحسب فيه في التطبيق.</div>
           </div>
           <div>
             <label className="flabel">نوع الجهاز</label>
             <select className="finput" value={form.deviceType} onChange={(e) => setForm({ ...form, deviceType: e.target.value })}>
               {DEVICE_TYPES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
+            <div className="fhint">نوع الجهاز، بيظهر في تفاصيل المنتج.</div>
           </div>
         </div>
         <div className="grid2">
@@ -146,15 +153,20 @@ export default function Products() {
         <div>
           <label className="flabel">تفاصيل إضافية (اختياري)</label>
           <textarea className="finput" rows={3} value={form.details} onChange={(e) => setForm({ ...form, details: e.target.value })} placeholder={used ? 'حالة الجهاز، الخدوش، الملحقات اللي معاه…' : 'ملحقات، عرض، أي حاجة تهم العميل'} />
+          <div className="fhint">بيظهر في صفحة تفاصيل المنتج تحت المواصفات.</div>
         </div>
         <div>
           <label className="flabel">مواصفات مختصرة</label>
-          <input className="finput" value={form.specs} onChange={(e) => setForm({ ...form, specs: e.target.value })} placeholder="128GB • بطارية 89%" />
+          <input className="finput" value={form.specs} onChange={(e) => setForm({ ...form, specs: e.target.value })} placeholder="128 جيجا • بطارية 89%" />
+          <div className="fhint">سطر قصير تحت اسم المنتج في الكارت (مثال: 128 جيجا • رام 6).</div>
         </div>
         <div>
           <label className="flabel">الصورة</label>
           <div className="row">
             <input className="finput grow" value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} placeholder="رابط صورة أو ارفع من جهازك ←" />
+          </div>
+          <div className="fhint">صورة المنتج. لو سبتها فاضية بيظهر مكان فاضي مكانها.</div>
+          <div className="row" style={{ marginTop: 8 }}>
             <label className="btn small ghost" style={{ whiteSpace: 'nowrap', cursor: 'pointer' }}>
               {uploading ? 'بيترفع…' : 'رفع صورة'}
               <input type="file" accept="image/*" style={{ display: 'none' }} onChange={pickFile} disabled={uploading} />
@@ -168,6 +180,8 @@ export default function Products() {
           <button className="btn" onClick={save} disabled={busy}>{busy ? 'جاري الحفظ…' : editId ? 'حفظ التعديل' : 'إضافة المنتج'}</button>
           {editId && <button className="btn ghost" onClick={() => { setEditId(null); setForm(empty); }}>إلغاء</button>}
         </div>
+      </div>
+      <ProductPreview form={form} />
       </div>
 
       <div className="sectiontitle">المنتجات ({products.length})</div>
