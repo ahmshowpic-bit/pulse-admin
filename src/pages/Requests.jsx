@@ -95,8 +95,7 @@ export default function Requests() {
       </div>
       {error && <div className="denied">{error}</div>}
       {loading && <div className="empty">جاري التحميل…</div>}
-      {legacy && legacyRaw === null && !error && <div className="empty">جاري التحميل…</div>}
-      {!loading && !(legacy && legacyRaw === null) && filtered.length === 0 && <div className="empty">مفيش طلبات</div>}
+      {!loading && filtered.length === 0 && <div className="empty">مفيش طلبات</div>}
       {filtered.map((r) => <Row key={r.id} item={r} patchEntry={patchEntry} deleteEntry={deleteEntry} getFull={legacy ? async () => r : getFull} />)}
       {!legacy && hasMore && filtered.length > 0 && (
         <button className="more" onClick={loadMore}>عرض المزيد <span>(١٠ كل مرة)</span></button>
