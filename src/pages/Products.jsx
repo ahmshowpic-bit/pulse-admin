@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { db, ref, push, set, update, remove, auth } from '../firebase';
 import { useNode } from '../hooks';
-import { usePagedNode, bumpStat } from '../lib/feed';
+import { usePagedNode, bumpStat, tmo } from '../lib/feed';
 import { safeImage } from '../lib/util';
 import { CATEGORIES, DEVICE_TYPES, fmtPrice } from '../defaults';
 import { ProductPreview } from '../Preview';
@@ -78,18 +78,18 @@ export default function Products() {
         battery: used ? String(form.battery).replace(/[^0-9]/g, '') : '',
       };
       if (editId) {
-        await update(ref(db, `products/${editId}`), data);
+        await tmo(update(ref(db, `products/${editId}`), data), 20000, 'save');
         upsertLocal(editId, { ...data, createdAt: (products.find((x) => x.id === editId) || {}).createdAt || Date.now() });
       } else {
         const k = push(ref(db, 'products')).key;
-        await set(ref(db, `products/${k}`), { ...data, createdAt: Date.now() });
+        await tmo(set(ref(db, `products/${k}`), { ...data, createdAt: Date.now() }), 20000, 'save');
         upsertLocal(k, { ...data, createdAt: Date.now() });
         bumpStat('products', products.length + 1);
       }
       await set(ref(db, 'settings/versions/products'), Date.now());
       setForm(empty); setEditId(null); setMsg('اتحفظ ✓');
       setTimeout(() => setMsg(''), 3000);
-    } catch (ex) { setErr('الحفظ ما تمش. حاول تاني.'); }
+    } catch (ex) { setErr(/timeout/.test(String(ex && ex.message)) ? 'الاتصال بقاعدة البيانات بطيء أو متحجب. جرّب شبكة تانية وحاول.' : 'الحفظ ما تمش. حاول تاني.'); }
     setBusy(false);
   };
 

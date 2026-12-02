@@ -50,7 +50,8 @@ function Row({ item, patchEntry, deleteEntry, getFull }) {
               <textarea className="finput" maxLength={300} rows={2} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="ردك للعميل (بيظهر له في التطبيق)" />
               <div className="row">
                 <button className="btn small" onClick={saveReply} disabled={busy}>{busy ? 'جاري الحفظ…' : 'حفظ الرد'}</button>
-                <button className="btn small ghost" onClick={markDone} disabled={busy}>{st === 'done' ? 'رجّعه جديد' : 'اتعامل معاه ✓'}</button>{wa && <a className="btn small wa" href={wa} target="_blank" rel="noopener noreferrer">واتساب</a>}
+                <button className="btn small ghost" onClick={markDone} disabled={busy}>{st === 'done' ? 'رجّعه جديد' : 'اتعامل معاه ✓'}</button>
+                {wa && <a className="btn small wa" href={wa} target="_blank" rel="noopener noreferrer">واتساب</a>}
                 <button className="btn small danger" style={{ marginInlineStart: 'auto' }} onClick={del}>مسح</button>
               </div>
             </>
@@ -94,7 +95,8 @@ export default function Requests() {
       </div>
       {error && <div className="denied">{error}</div>}
       {loading && <div className="empty">جاري التحميل…</div>}
-      {!loading && filtered.length === 0 && <div className="empty">مفيش طلبات</div>}
+      {legacy && legacyRaw === null && !error && <div className="empty">جاري التحميل…</div>}
+      {!loading && !(legacy && legacyRaw === null) && filtered.length === 0 && <div className="empty">مفيش طلبات</div>}
       {filtered.map((r) => <Row key={r.id} item={r} patchEntry={patchEntry} deleteEntry={deleteEntry} getFull={legacy ? async () => r : getFull} />)}
       {!legacy && hasMore && filtered.length > 0 && (
         <button className="more" onClick={loadMore}>عرض المزيد <span>(١٠ كل مرة)</span></button>

@@ -9,7 +9,7 @@ import { cacheGet, cacheSet, itemPut, itemDel, itemsAll, cacheClear } from './ca
 export const PAGE = 10;
 
 // أي طلب بيت-علق أكتر من ms بيتحول لخطأ (عشان التحميل ما يفضلش للأبد)
-const tmo = (p, ms, label) => Promise.race([
+export const tmo = (p, ms, label) => Promise.race([
   Promise.resolve(p),
   new Promise((_, rej) => setTimeout(() => rej(new Error('timeout:' + label)), ms)),
 ]);
@@ -44,18 +44,19 @@ export function useRequestsFeed() {
       // ٢) هل عقدة الـ feed موجودة؟
       let feedExists = false;
       try {
-        const probe = await tmo(get(query(ref(db, 'requestsFeed'), limitToLast(1))), 8000, 'feedProbe');
+        const probe = await tmo(get(query(ref(db, 'requestsFeed'), limitToLast(1))), 15000, 'feedProbe');
         feedExists = probe.exists();
-      } catch (e) { feedExists = false; if (/timeout/.test(String(e && e.message))) setError('الاتصال بقاعدة البيانات بطيء أو متحجب (' + errText(e) + ')'); }
+      } catch (e) { feedExists = false; if (/timeout/.test(String(e && e.message))) setError('الاتصال بطيء، لسه بيحاول… (' + errText(e) + ')'); }
       if (!alive) return;
 
       if (!feedExists) {
         // وضع قديم: كل الطلبات (زي اللوحة الحالية) لحد ما العملاء يحدّثوا
         setLegacy(true);
-        const stop = setTimeout(() => { if (alive) { setLoading(false); setError((m) => m || 'الطلبات ما رجعتش في وقتها. اتأكد من النت وجرب تاني.'); } }, 10000);
+        // الشاشة متتعلقش: بنوقف دوران التحميل ونفضل نستنى أول رد (الشبكة البطيئة)
+        setLoading(false);
         unsubLegacy = onValue(ref(db, 'requests'),
-          (snap) => { clearTimeout(stop); if (alive) { setLegacyRaw(snap.val()); setError(''); setLoading(false); } },
-          (e) => { clearTimeout(stop); if (alive) { setError('القراءة اترفضت: ' + errText(e)); setLoading(false); } });
+          (snap) => { if (alive) { setLegacyRaw(snap.val() || {}); setError(''); } },
+          (e) => { if (alive) setError('القراءة اترفضت: ' + errText(e)); });
         return;
       }
 
@@ -162,7 +163,12 @@ export function useRequestsFeed() {
       if (patch.status === 'done') paths[marker] = null;
       else if (patch.status === 'new') paths[marker] = { requestId: item.id, createdAt: now };
     }
-    await update(ref(db), paths);
+    try { await update(ref(db), paths); }
+    catch (e) {
+      // قواعد قديمة لسه مفيهاش requestsFeed/openRequests: عدّل الطلب الأصلي بس (الكل أو لا شيء)
+      if (!/permission|denied/i.test(String(e && (e.code || e.message)))) throw e;
+      await update(ref(db), { [`requests/${item.visitorId}/${item.id}`]: patch });
+    }
   }, []);
 
   // مسح: الطلب + الملخص + علامة المنتج (يفتح لطلب جديد) + شاهد مسح (عشان باقي الأجهزة تمسحه من الكاش)
@@ -173,7 +179,11 @@ export function useRequestsFeed() {
       [`deletedIds/requestsFeed/${item.id}`]: serverTimestamp(),
     };
     if (item.productId) paths[`openRequests/${item.visitorId}/${item.productId}`] = null;
-    await update(ref(db), paths);
+    try { await update(ref(db), paths); }
+    catch (e) {
+      if (!/permission|denied/i.test(String(e && (e.code || e.message)))) throw e;
+      await update(ref(db), { [`requests/${item.visitorId}/${item.id}`]: null });
+    }
     await itemDel('requestsFeed', item.id);
     setItems((cur) => cur.filter((i) => i.id !== item.id));
   }, []);
@@ -198,11 +208,11 @@ export function usePagedNode(node) {
     let alive = true;
     (async () => {
       try {
-        const cached = await itemsAll(node);
+        const cached = await tmo(itemsAll(node), 2500, 'cache');
         if (alive && cached.length) setItems(cached);
       } catch (e) { /* تجاهل */ }
       try {
-        const snap = await get(query(ref(db, node), orderByKey(), limitToLast(PAGE)));
+        const snap = await tmo(get(query(ref(db, node), orderByKey(), limitToLast(PAGE))), 15000, 'page');
         const page = [];
         if (snap.exists()) snap.forEach((c) => page.push({ id: c.key, ...c.val() }));
         page.sort(byNewest);
