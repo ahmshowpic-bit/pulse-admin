@@ -8,6 +8,13 @@ import { cacheGet, cacheSet, itemPut, itemDel, itemsAll, cacheClear } from './ca
 
 export const PAGE = 10;
 
+// أي طلب بيت-علق أكتر من ms بيتحول لخطأ (عشان التحميل ما يفضلش للأبد)
+const tmo = (p, ms, label) => Promise.race([
+  Promise.resolve(p),
+  new Promise((_, rej) => setTimeout(() => rej(new Error('timeout:' + label)), ms)),
+]);
+const errText = (e) => String((e && (e.code || e.message)) || e).slice(0, 120);
+
 const byNewest = (a, b) => (b.createdAt || 0) - (a.createdAt || 0);
 
 /* ─── feed الطلبات ───
@@ -19,6 +26,7 @@ export function useRequestsFeed() {
   const [hasMore, setHasMore] = useState(false);
   const [legacy, setLegacy] = useState(false);
   const [legacyRaw, setLegacyRaw] = useState(null);
+  const [error, setError] = useState('');
   const cursorRef = useRef(null); // أقدم createdAt محمّل
   const anchorRef = useRef(0);
 
@@ -29,23 +37,25 @@ export function useRequestsFeed() {
     (async () => {
       // ١) عرض فوري من الكاش
       try {
-        const cached = await itemsAll('requestsFeed');
+        const cached = await tmo(itemsAll('requestsFeed'), 2500, 'cache');
         if (alive && cached.length) setItems(cached.sort(byNewest));
       } catch (e) { /* تجاهل */ }
 
       // ٢) هل عقدة الـ feed موجودة؟
       let feedExists = false;
       try {
-        const probe = await get(query(ref(db, 'requestsFeed'), limitToLast(1)));
+        const probe = await tmo(get(query(ref(db, 'requestsFeed'), limitToLast(1))), 8000, 'feedProbe');
         feedExists = probe.exists();
-      } catch (e) { feedExists = false; }
+      } catch (e) { feedExists = false; if (/timeout/.test(String(e && e.message))) setError('الاتصال بقاعدة البيانات بطيء أو متحجب (' + errText(e) + ')'); }
       if (!alive) return;
 
       if (!feedExists) {
         // وضع قديم: كل الطلبات (زي اللوحة الحالية) لحد ما العملاء يحدّثوا
         setLegacy(true);
-        unsubLegacy = onValue(ref(db, 'requests'), (snap) => { if (alive) setLegacyRaw(snap.val()); });
-        setLoading(false);
+        const stop = setTimeout(() => { if (alive) { setLoading(false); setError((m) => m || 'الطلبات ما رجعتش في وقتها. اتأكد من النت وجرب تاني.'); } }, 10000);
+        unsubLegacy = onValue(ref(db, 'requests'),
+          (snap) => { clearTimeout(stop); if (alive) { setLegacyRaw(snap.val()); setError(''); setLoading(false); } },
+          (e) => { clearTimeout(stop); if (alive) { setError('القراءة اترفضت: ' + errText(e)); setLoading(false); } });
         return;
       }
 
@@ -85,7 +95,7 @@ export function useRequestsFeed() {
 
       // ٥) لو الكاش فاضي خالص: أول صفحة (١٠)
       setItems((cur) => cur);
-      const curItems = await itemsAll('requestsFeed');
+      let curItems = []; try { curItems = await tmo(itemsAll('requestsFeed'), 2500, 'cache2'); } catch (e) { /* تجاهل */ }
       if (!curItems.length) {
         try {
           const first = await get(query(ref(db, 'requestsFeed'), orderByChild('createdAt'), limitToLast(PAGE)));
@@ -174,7 +184,7 @@ export function useRequestsFeed() {
     return snap.exists() ? { id: item.id, visitorId: item.visitorId, ...snap.val() } : null;
   }, []);
 
-  return { items, loading, hasMore, legacy, legacyRaw, loadMore, patchEntry, deleteEntry, getFull };
+  return { items, loading, error, hasMore, legacy, legacyRaw, loadMore, patchEntry, deleteEntry, getFull };
 }
 
 /* ─── قائمة عقدة مقسّمة (المنتجات/العروض): orderByKey + startAfter ─── */

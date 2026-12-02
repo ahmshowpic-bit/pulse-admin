@@ -63,7 +63,7 @@ function Row({ item, patchEntry, deleteEntry, getFull }) {
 }
 
 export default function Requests() {
-  const { items, loading, hasMore, legacy, legacyRaw, loadMore, patchEntry, deleteEntry, getFull } = useRequestsFeed();
+  const { items, loading, error, hasMore, legacy, legacyRaw, loadMore, patchEntry, deleteEntry, getFull } = useRequestsFeed();
   const [filter, setFilter] = useState('الكل');
 
   // وضع قديم (العملاء لسه على تطبيقات قبل الـ feed): نفس السلوك القديم
@@ -93,6 +93,7 @@ export default function Requests() {
         ))}
         <span className="muted" style={{ marginInlineStart: 'auto', fontSize: 12 }}>{newCount} جديد</span>
       </div>
+      {error && <div className="denied">{error}</div>}
       {loading && <div className="empty">جاري التحميل…</div>}
       {!loading && filtered.length === 0 && <div className="empty">مفيش طلبات</div>}
       {filtered.map((r) => <Row key={r.id} item={r} patchEntry={patchEntry} deleteEntry={deleteEntry} getFull={legacy ? async () => r : getFull} />)}
