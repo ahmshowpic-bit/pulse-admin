@@ -28,10 +28,12 @@ export default function Login() {
 
   return (
     <div className="loginbox">
-      <h2>لوحة المتخصص Store</h2>
-      <p>سجل دخول بحساب جوجل بتاعك</p>
-      <button className="loginbtn" onClick={login}>دخول بحساب جوجل</button>
-      {denied && <div className="denied">{denied}</div>}
+      <div className="card">
+        <h2>لوحة المتخصص Store</h2>
+        <p className="muted">سجل دخول بحساب جوجل بتاعك</p>
+        <button className="btn loginbtn" onClick={login}>دخول بحساب جوجل</button>
+        {denied && <div className="denied">{denied}</div>}
+      </div>
     </div>
   );
 }
