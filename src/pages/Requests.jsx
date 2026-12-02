@@ -1,107 +1,104 @@
 import React, { useMemo, useState } from 'react';
-import { db, ref, update, remove } from '../firebase';
-import { useNode } from '../hooks';
+import { useRequestsFeed } from '../lib/feed';
+import { fmt, cleanText, waHref } from '../lib/util';
 
-const TYPE_FILTERS = ['الكل', 'طلب منتج', 'طلب صيانة', 'سؤال سعر', 'سؤال إكسسوار', 'شحن رصيد', 'تجديد باقة', 'رسالة'];
+function fmtDate(ts) { return fmt(ts); }
 
-function waDigits(raw) {
-  let d = String(raw || '').replace(/\D/g, '');
-  if (d.startsWith('00')) d = d.slice(2);
-  else if (d.startsWith('0')) d = '20' + d.slice(1);
-  return d;
-}
+// طلب واحد: ملخص من الـ feed، والتفاصيل الكاملة بتتجاب عند الفتح بس
+function Row({ item, patchEntry, deleteEntry, getFull }) {
+  const [open, setOpen] = useState(false);
+  const [full, setFull] = useState(null);
+  const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false);
+  const st = item.status || 'new';
 
-// الحالات: المفاتيح المخزنة في القاعدة (new و done قديمة ومتوافقة)
-const STATUSES = [
-  ['new', 'قيد المراجعة'],
-  ['accepted', 'تم قبول الطلب'],
-  ['working', 'جاري التنفيذ'],
-  ['done', 'اتنفذ'],
-  ['sold', 'اتباع'],
-  ['waiting', 'بانتظارك في المحل'],
-];
-const statusLabel = (st) => (STATUSES.find((x) => x[0] === (st || 'new')) || STATUSES[0])[1];
-const statusClass = (st) => ((st || 'new') === 'new' ? 'new' : (st === 'done' ? 'done' : 'mid'));
+  const toggle = async () => {
+    const next = !open;
+    setOpen(next);
+    if (next && !full) {
+      const f = await getFull(item);
+      setFull(f);
+      setDraft((f && f.reply) || '');
+    }
+  };
+  const saveReply = async () => {
+    setBusy(true);
+    try { await patchEntry(item, { reply: cleanText(draft, 300), status: 'done' }); setOpen(false); } catch (e) { /* تجاهل */ }
+    setBusy(false);
+  };
+  const markDone = async () => { setBusy(true); try { await patchEntry(item, { status: st === 'done' ? 'new' : 'done' }); } catch (e) { /* تجاهل */ } setBusy(false); };
+  const del = async () => {
+    if (!window.confirm('تمسح الطلب ده نهائي؟')) return;
+    await deleteEntry(item);
+  };
+  const wa = full && full.phone ? waHref(full.phone, `أهلاً ${full.name || ''}، بخصوص طلبك في المتخصص ستور`) : '';
 
-function fmt(ts) {
-  if (!ts) return '';
-  try {
-    return new Date(ts).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-  } catch (e) { return ''; }
+  return (
+    <div className={`req ${open ? 'open' : ''}`}>
+      <div className="r1" onClick={toggle} role="button">
+        <span className={`tchip t-${(item.type || '').includes('صيانة') || (item.type || '').includes('سعر') ? 'fix' : (item.type || '').includes('منتج') ? 'order' : (item.type || '').includes('شحن') ? 'topup' : 'msg'}`}>{item.type || 'طلب'}</span>
+        <span className="who"><bdi>{item.name || 'بدون اسم'}</bdi></span>
+        <span className={`dot ${st === 'done' ? 'done' : ''}`} title={st === 'done' ? 'اتعامل معاه' : 'جديد'} />
+      </div>
+      <div className="when">{fmtDate(item.createdAt)}</div>
+      {open && (
+        <div className="rbody">
+          {full ? (
+            <>
+              <div className="det">{full.details}</div>
+              {full.phone && <div className="rphone" dir="ltr">{full.phone}</div>}
+              <textarea className="finput" maxLength={300} rows={2} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="ردك للعميل (بيظهر له في التطبيق)" />
+              <div className="row">
+                <button className="btn small" onClick={saveReply} disabled={busy}>{busy ? 'جاري الحفظ…' : 'حفظ الرد'}</button>
+                <button className="btn small ghost" onClick={markDone} disabled={busy}>{st === 'done' ? 'رجّعه جديد' : 'اتعامل معاه ✓'}</button>
+                {wa && <a className="btn small wa" href={wa} target="_blank" rel="noopener noreferrer">واتساب</a>}
+                <button className="btn small danger" style={{ marginInlineStart: 'auto' }} onClick={del}>مسح</button>
+              </div>
+            </>
+          ) : <div className="muted">جاري تحميل التفاصيل…</div>}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function Requests() {
-  const raw = useNode('requests', null);
+  const { items, loading, hasMore, legacy, legacyRaw, loadMore, patchEntry, deleteEntry, getFull } = useRequestsFeed();
   const [filter, setFilter] = useState('الكل');
 
-  const items = useMemo(() => {
-    if (!raw) return [];
+  // وضع قديم (العملاء لسه على تطبيقات قبل الـ feed): نفس السلوك القديم
+  const legacyItems = useMemo(() => {
+    if (!legacyRaw) return [];
     const list = [];
-    Object.entries(raw).forEach(([visitorId, reqs]) => {
+    Object.entries(legacyRaw).forEach(([visitorId, reqs]) => {
       if (!reqs) return;
       Object.entries(reqs).forEach(([id, v]) => list.push({ id, visitorId, ...v }));
     });
     return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  }, [raw]);
+  }, [legacyRaw]);
 
-  const filtered = filter === 'الكل' ? items : items.filter((r) => r.type === filter);
-  const newCount = items.filter((r) => (r.status || 'new') === 'new').length;
-
-  const [drafts, setDrafts] = useState({});
-  const key = (r) => `${r.visitorId}-${r.id}`;
-  const saveReply = async (r, text, st) => {
-    const patch = { reply: String(text || '').trim().slice(0, 300) };
-    if (st) patch.status = st;
-    await update(ref(db, `requests/${r.visitorId}/${r.id}`), patch);
-    setDrafts((d) => { const n = { ...d }; delete n[key(r)]; return n; });
-  };
-  const setStatus = (r, st) => update(ref(db, `requests/${r.visitorId}/${r.id}`), { status: st });
-  const del = async (r) => {
-    if (!window.confirm('تمسح الطلب ده؟')) return;
-    await remove(ref(db, `requests/${r.visitorId}/${r.id}`));
-  };
+  const list = legacy ? legacyItems : items;
+  const types = ['الكل', ...new Set(list.map((i) => i.type || 'طلب'))];
+  const filtered = filter === 'الكل' ? list : list.filter((i) => (i.type || 'طلب') === filter);
+  const newCount = list.filter((i) => (i.status || 'new') === 'new').length;
 
   return (
     <>
-      <div className="row" style={{ flexWrap: 'wrap', marginBottom: 14 }}>
-        {TYPE_FILTERS.map((t) => (
-          <button key={t} className={`btn small ${filter === t ? '' : 'ghost'}`} onClick={() => setFilter(t)}>{t}</button>
+      {legacy && (
+        <div className="notebar">الوضع القديم: الطلبات بتتحمل كلها لأن تطبيقات العملاء لسه ما حدّثتش. لما التحديث ينتشر هتشتغل الصفحات (١٠ كل مرة) تلقائيًا.</div>
+      )}
+      <div className="chipsbar">
+        {types.slice(0, 8).map((t) => (
+          <button key={t} className={`chipbtn ${filter === t ? 'on' : ''}`} onClick={() => setFilter(t)}>{t}</button>
         ))}
-        <span className="muted" style={{ marginInlineStart: 'auto' }}>{newCount > 0 ? `عندك ${newCount} طلب جديد` : 'مفيش طلبات جديدة'}</span>
+        <span className="muted" style={{ marginInlineStart: 'auto', fontSize: 12 }}>{newCount} جديد</span>
       </div>
-
-      {filtered.length === 0 && <div className="empty">مفيش طلبات هنا</div>}
-      {filtered.map((r) => (
-        <div key={`${r.visitorId}-${r.id}`} className="reqcard">
-          <div className="row">
-            <span className="rtype">{r.type || 'طلب'}</span>
-            <span className="who">من: <bdi>{r.name || 'بدون اسم'}</bdi>{r.phone ? ` — ${r.phone}` : ''}</span>
-            <span className={`stchip ${statusClass(r.status)}`} style={{ marginInlineStart: 'auto' }}>{statusLabel(r.status)}</span>
-          </div>
-          <div className="det">{r.details}</div>
-          {r.reply ? <div className="hint" style={{ margin: '8px 0 0' }}>رد المحل المبعوت للعميل: {r.reply}</div> : null}
-          <div className="when">{fmt(r.createdAt)}</div>
-          <div className="row" style={{ marginTop: 8 }}>
-            <select className="finput" style={{ width: "auto", padding: "6px 10px" }} value={r.status || 'new'} onChange={(e) => setStatus(r, e.target.value)} aria-label="حالة الطلب">
-              {STATUSES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-            </select>
-            <button className="btn small danger" onClick={() => del(r)}>مسح</button>
-            {waDigits(r.phone).length >= 10 && (
-              <a className="btn small" style={{ background: '#1FA855', textDecoration: 'none' }} target="_blank" rel="noreferrer"
-                href={`https://wa.me/${waDigits(r.phone)}?text=${encodeURIComponent(r.reply ? `أهلًا ${r.name || ''}، ${r.reply}` : `أهلًا ${r.name || ''}، بخصوص طلبك`)}`}>رد واتساب</a>
-            )}
-          </div>
-          {['سؤال سعر', 'سؤال إكسسوار', 'طلب صيانة', 'طلب منتج'].includes(r.type) && (
-            <div className="row" style={{ marginTop: 8, flexWrap: 'wrap' }}>
-              <input className="finput grow" style={{ minWidth: 180 }} maxLength={300} placeholder="رد للعميل يظهر في التطبيق (مثال: الشاشة 1200 ج.م، متاحة)"
-                value={drafts[key(r)] !== undefined ? drafts[key(r)] : (r.reply || '')} onChange={(e) => setDrafts({ ...drafts, [key(r)]: e.target.value })} />
-              <button className="btn small" onClick={() => saveReply(r, drafts[key(r)] !== undefined ? drafts[key(r)] : r.reply, 'accepted')}>ابعت الرد</button>
-              <button className="btn small ghost" onClick={() => saveReply(r, 'متاح ✓ تعالى المحل أو كلمنا على واتساب', 'accepted')}>متاح</button>
-              <button className="btn small ghost" onClick={() => saveReply(r, 'للأسف مش متاح دلوقتي', 'done')}>مش متاح</button>
-            </div>
-          )}
-        </div>
-      ))}
+      {loading && <div className="empty">جاري التحميل…</div>}
+      {!loading && filtered.length === 0 && <div className="empty">مفيش طلبات</div>}
+      {filtered.map((r) => <Row key={r.id} item={r} patchEntry={patchEntry} deleteEntry={deleteEntry} getFull={legacy ? async () => r : getFull} />)}
+      {!legacy && hasMore && filtered.length > 0 && (
+        <button className="more" onClick={loadMore}>عرض المزيد <span>(١٠ كل مرة)</span></button>
+      )}
     </>
   );
 }

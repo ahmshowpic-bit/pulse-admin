@@ -5,14 +5,15 @@ import { auth, signOut } from './firebase';
 import { Icon } from './icons';
 import Login from './pages/Login';
 import Overview from './pages/Overview';
-import Products from './pages/Products';
-import Offers from './pages/Offers';
-import Requests from './pages/Requests';
-import Codes from './pages/Codes';
-import Settings from './pages/Settings';
-import Push from './pages/Push';
-import FixBanner from './pages/FixBanner';
-import ContactSettings from './pages/ContactSettings';
+// تقسيم التحميل: كل صفحة بتتجاب لوحدها أول ما تفتحها (React.lazy)
+const Products = React.lazy(() => import('./pages/Products'));
+const Offers = React.lazy(() => import('./pages/Offers'));
+const Requests = React.lazy(() => import('./pages/Requests'));
+const Codes = React.lazy(() => import('./pages/Codes'));
+const Settings = React.lazy(() => import('./pages/Settings'));
+const Push = React.lazy(() => import('./pages/Push'));
+const FixBanner = React.lazy(() => import('./pages/FixBanner'));
+const ContactSettings = React.lazy(() => import('./pages/ContactSettings'));
 
 // 6 مجموعات رئيسية، وتحت كل واحدة تبويبات فرعية
 const GROUPS = [
@@ -65,7 +66,7 @@ function Protected({ children }) {
   const { user, isAdmin, loading } = useAuth();
   if (loading) return <div className="loading">جاري التحميل…</div>;
   if (!user || !isAdmin) return <Navigate to="/login" replace />;
-  return <Layout>{children}</Layout>;
+  return <Layout><React.Suspense fallback={<div className="loading">جاري فتح الصفحة…</div>}>{children}</React.Suspense></Layout>;
 }
 
 const P = (el) => <Protected>{el}</Protected>;
@@ -75,6 +76,7 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
+          {/* كل المسارات اللي تحت Suspense بتقسّم حزمة الجافاسكربت */}
           <Route path="/login" element={<Login />} />
           <Route path="/today" element={P(<Overview />)} />
           <Route path="/requests" element={P(<Requests />)} />

@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { db, ref, push, set, update, remove } from '../firebase';
 import { useNode } from '../hooks';
+import { usePagedNode, bumpStat } from '../lib/feed';
+import { safeImage } from '../lib/util';
 import DestPicker from '../DestPicker';
 import { OfferPreview } from '../Preview';
 import { uploadToCloudinary } from './Products';
@@ -20,12 +22,9 @@ function checkRatio(url) {
 
 // صفحة الأخبار والعروض: عرض نصي أو عرض بصورة (بانر) في نفس الشرائح
 export default function Offers() {
-  const raw = useNode('offers', null);
   const settings = useNode('settings', null);
-  const offers = useMemo(() => {
-    if (!raw) return [];
-    return Object.entries(raw).map(([id, v]) => ({ id, ...v })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  }, [raw]);
+  const { items: offers, hasMore, loadMore, upsertLocal, removeLocal } = usePagedNode('offers');
+  const countActive = (list) => list.filter((o) => o && o.active !== false).length;
 
   const empty = { type: 'text', title: '', text: '', badge: '', btnLabel: '', image: '', imagePublicId: '', caption: '', dest: '', hero: false };
   const [form, setForm] = useState(empty);
@@ -71,8 +70,15 @@ export default function Offers() {
         caption: isImage ? form.caption.trim() : '',
         dest: form.dest || '', active: true, hero: !!form.hero,
       };
-      if (editId) await update(ref(db, `offers/${editId}`), data);
-      else await set(push(ref(db, 'offers')), { ...data, createdAt: Date.now() });
+      if (editId) {
+        await update(ref(db, `offers/${editId}`), data);
+        upsertLocal(editId, { ...data, createdAt: (offers.find((x) => x.id === editId) || {}).createdAt || Date.now() });
+      } else {
+        const k = push(ref(db, 'offers')).key;
+        await set(ref(db, `offers/${k}`), { ...data, createdAt: Date.now() });
+        upsertLocal(k, { ...data, createdAt: Date.now() });
+      }
+      bumpStat('offersActive', countActive(editId ? offers.map((x) => (x.id === editId ? { ...x, ...data } : x)) : [...offers, data]));
       await set(ref(db, 'settings/versions/offers'), Date.now());
       setForm(empty); setEditId(null); setSizeWarn(''); setMsg('اتحفظ ✓ وظهر في التطبيق');
       setTimeout(() => setMsg(''), 3000);
@@ -91,10 +97,18 @@ export default function Offers() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const toggle = async (o) => { await update(ref(db, `offers/${o.id}`), { active: !(o.active !== false) }); await set(ref(db, 'settings/versions/offers'), Date.now()); };
+  const toggle = async (o) => {
+    const next = !(o.active !== false);
+    await update(ref(db, `offers/${o.id}`), { active: next });
+    upsertLocal(o.id, { ...o, active: next });
+    bumpStat('offersActive', countActive(offers.map((x) => (x.id === o.id ? { ...x, active: next } : x))));
+    await set(ref(db, 'settings/versions/offers'), Date.now());
+  };
   const del = async (id) => {
     if (!window.confirm('تمسح العرض ده؟')) return;
     await remove(ref(db, `offers/${id}`));
+    await removeLocal(id);
+    bumpStat('offersActive', Math.max(0, countActive(offers.filter((o) => o.id !== id))));
     await set(ref(db, 'settings/versions/offers'), Date.now());
   };
 
@@ -186,7 +200,7 @@ export default function Offers() {
       {offers.map((o) => (
         <div key={o.id} className="card">
           <div className="row">
-            {o.type === 'image' && o.image ? <div className="prodthumb" style={{ backgroundImage: `url(${o.image})`, width: 86, borderRadius: 10 }} /> : null}
+            {o.type === 'image' && safeImage(o.image) ? <div className="prodthumb" style={{ backgroundImage: `url(${safeImage(o.image)})`, width: 86, borderRadius: 10 }} /> : null}
             <div className="grow">
               <h4>{o.title || (o.type === 'image' ? 'عرض بصورة' : 'عرض')} {o.hero && <span className="catbadge">في الشرائح</span>}</h4>
               <div className="muted" style={{ marginTop: 3 }}>{o.caption || o.text}</div>
@@ -198,6 +212,7 @@ export default function Offers() {
           </div>
         </div>
       ))}
+      {hasMore && offers.length > 0 && <button className="more" onClick={loadMore}>عرض المزيد <span>(١٠ كل مرة)</span></button>}
     </>
   );
 }

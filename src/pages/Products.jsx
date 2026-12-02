@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { db, ref, push, set, update, remove, auth } from '../firebase';
 import { useNode } from '../hooks';
+import { usePagedNode, bumpStat } from '../lib/feed';
+import { safeImage } from '../lib/util';
 import { CATEGORIES, DEVICE_TYPES, fmtPrice } from '../defaults';
 import { ProductPreview } from '../Preview';
 
@@ -27,13 +29,8 @@ async function deletePhotos(publicIds) {
 }
 
 export default function Products() {
-  const raw = useNode('products', null);
   const settings = useNode('settings', null);
-
-  const products = useMemo(() => {
-    if (!raw) return [];
-    return Object.entries(raw).map(([id, v]) => ({ id, ...v })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  }, [raw]);
+  const { items: products, hasMore, loadMore, upsertLocal, removeLocal } = usePagedNode('products');
 
   const empty = { name: '', category: CATEGORIES[0], price: '', specs: '', image: '', imagePublicId: '', condition: '', deviceType: DEVICE_TYPES[0], storage: '', ram: '', screen: '', chipset: '', color: '', warranty: '', battery: '', details: '' };
   const [form, setForm] = useState(empty);
@@ -82,8 +79,12 @@ export default function Products() {
       };
       if (editId) {
         await update(ref(db, `products/${editId}`), data);
+        upsertLocal(editId, { ...data, createdAt: (products.find((x) => x.id === editId) || {}).createdAt || Date.now() });
       } else {
-        await set(push(ref(db, 'products')), { ...data, createdAt: Date.now() });
+        const k = push(ref(db, 'products')).key;
+        await set(ref(db, `products/${k}`), { ...data, createdAt: Date.now() });
+        upsertLocal(k, { ...data, createdAt: Date.now() });
+        bumpStat('products', products.length + 1);
       }
       await set(ref(db, 'settings/versions/products'), Date.now());
       setForm(empty); setEditId(null); setMsg('اتحفظ ✓');
@@ -101,6 +102,8 @@ export default function Products() {
   const del = async (p) => {
     if (!window.confirm('متأكد إنك عايز تمسح المنتج ده؟ الصورة كمان هتتمسح لو المسح التلقائي متفعّل.')) return;
     await remove(ref(db, `products/${p.id}`));
+    await removeLocal(p.id);
+    bumpStat('products', Math.max(0, products.length - 1));
     await set(ref(db, 'settings/versions/products'), Date.now());
     const r = await deletePhotos([p.imagePublicId]);
     setMsg(r && r.deleted ? 'اتمسح المنتج والصورة ✓' : p.imagePublicId && r && r.skipped ? 'اتمسح المنتج ✓ (الصورة فضلت على Cloudinary: المسح التلقائي مش متفعّل لسه)' : 'اتمسح المنتج ✓');
@@ -189,7 +192,7 @@ export default function Products() {
       {products.map((p) => (
         <div key={p.id} className="card">
           <div className="prodrow">
-            <div className="prodthumb" style={p.image ? { backgroundImage: `url(${p.image})` } : {}} />
+            <div className="prodthumb" style={safeImage(p.image) ? { backgroundImage: `url(${safeImage(p.image)})` } : {}} />
             <div className="grow">
               <h4 dir="auto">{p.name}</h4>
               {p.specs && <div className="muted" dir="auto">{p.specs}</div>}
@@ -206,6 +209,7 @@ export default function Products() {
           </div>
         </div>
       ))}
+      {hasMore && products.length > 0 && <button className="more" onClick={loadMore}>عرض المزيد <span>(١٠ كل مرة)</span></button>}
     </>
   );
 }

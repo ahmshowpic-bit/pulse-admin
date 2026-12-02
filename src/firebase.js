@@ -1,6 +1,6 @@
 // نفس ربط Firebase القديم بالظبط — مفيش أي تغيير في الإعدادات.
 import { initializeApp } from 'firebase/app';
-import { getDatabase, ref, onValue, push, set, update, remove, get } from 'firebase/database';
+import { getDatabase, ref, onValue, push, set, update, remove, get, query, orderByChild, orderByKey, orderByValue, limitToFirst, limitToLast, startAfter, endBefore, equalTo, serverTimestamp } from 'firebase/database';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
 
 const firebaseConfig = {
@@ -20,4 +20,4 @@ export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 export const ADMIN_EMAIL = import.meta.env.VITE_ADMIN_EMAIL;
 
-export { ref, onValue, push, set, update, remove, get, signInWithPopup, signOut, onAuthStateChanged };
+export { ref, onValue, push, set, update, remove, get, query, orderByChild, orderByKey, orderByValue, limitToFirst, limitToLast, startAfter, endBefore, equalTo, serverTimestamp, signInWithPopup, signOut, onAuthStateChanged };
