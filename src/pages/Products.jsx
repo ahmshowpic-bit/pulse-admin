@@ -1,32 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { db, ref, push, set, update, remove, auth } from '../firebase';
+import { db, ref, push, set, update, remove } from '../firebase';
 import { useNode } from '../hooks';
 import { usePagedNode, bumpStat, tmo } from '../lib/feed';
 import { safeImage } from '../lib/util';
 import { CATEGORIES, DEVICE_TYPES, fmtPrice } from '../defaults';
 import { ProductPreview } from '../Preview';
-
-// رفع صورة على Cloudinary بالـ unsigned preset المحفوظ في الإعدادات
-export async function uploadToCloudinary(file, cloudName, uploadPreset) {
-  const fd = new FormData();
-  fd.append('file', file);
-  fd.append('upload_preset', uploadPreset);
-  const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, { method: 'POST', body: fd });
-  const data = await res.json();
-  if (!res.ok || !data.secure_url) throw new Error(data.error?.message || 'upload failed');
-  return { url: data.secure_url, publicId: data.public_id || '' };
-}
-
-// مسح الصور من Cloudinary عن طريق فانكشن السيرفر. لو سر Cloudinary مش متظبط على Vercel بترجع skipped ومفيش خطأ.
-async function deletePhotos(publicIds) {
-  const ids = (publicIds || []).filter(Boolean);
-  if (!ids.length) return { skipped: true };
-  try {
-    const idToken = await auth.currentUser.getIdToken();
-    const res = await fetch('/api/delete-photos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` }, body: JSON.stringify({ publicIds: ids }) });
-    return await res.json().catch(() => ({ skipped: true }));
-  } catch (e) { return { skipped: true }; }
-}
+import ImageUploader from '../components/ImageUploader';
+import { deletePhotos } from '../lib/upload';
 
 export default function Products() {
   const settings = useNode('settings', null);
@@ -36,27 +16,21 @@ export default function Products() {
   const [form, setForm] = useState(empty);
   const [editId, setEditId] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const [savedPid, setSavedPid] = useState(''); // الصورة المحفوظة فعلًا للمنتج اللي بيتعدّل
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
   const canUpload = settings && settings.cloudName && settings.uploadPreset;
 
-  const pickFile = async (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    if (!canUpload) { setErr('لازم تحط Cloud Name و Upload Preset في الإعدادات الأول عشان ترفع صور.'); return; }
-    setErr(''); setUploading(true);
-    try {
-      const up = await uploadToCloudinary(file, settings.cloudName, settings.uploadPreset);
-      setForm((f) => ({ ...f, image: up.url, imagePublicId: up.publicId }));
-      setMsg('اترفعت الصورة ✓');
-    } catch (ex) {
-      setErr('رفع الصورة ما تمش. اتأكد من الـ Preset إنه Unsigned.');
-    }
-    setUploading(false);
-    e.target.value = '';
+  // لما صورة جديدة تترفع: لو فيه صورة مرفوعة قبلها ومش محفوظة نمسحها (مفيش صور يتيمة)
+  const onUploaded = (up) => {
+    setForm((f) => {
+      if (f.imagePublicId && f.imagePublicId !== savedPid) deletePhotos([f.imagePublicId]);
+      return { ...f, image: up.url, imagePublicId: up.publicId };
+    });
+    setMsg('اترفعت الصورة ✓');
   };
+  const discardUnsaved = () => { if (form.imagePublicId && form.imagePublicId !== savedPid) deletePhotos([form.imagePublicId]); };
 
   const used = form.category === 'موبايلات مستعملة';
 
@@ -79,6 +53,7 @@ export default function Products() {
       };
       if (editId) {
         await tmo(update(ref(db, `products/${editId}`), data), 20000, 'save');
+        if (savedPid && savedPid !== data.imagePublicId) deletePhotos([savedPid]);
         upsertLocal(editId, { ...data, createdAt: (products.find((x) => x.id === editId) || {}).createdAt || Date.now() });
       } else {
         const k = push(ref(db, 'products')).key;
@@ -87,14 +62,15 @@ export default function Products() {
         bumpStat('products', products.length + 1);
       }
       await set(ref(db, 'settings/versions/products'), Date.now());
-      setForm(empty); setEditId(null); setMsg('اتحفظ ✓');
+      setForm(empty); setEditId(null); setSavedPid(''); setMsg('اتحفظ ✓');
       setTimeout(() => setMsg(''), 3000);
     } catch (ex) { setErr(/timeout/.test(String(ex && ex.message)) ? 'الاتصال بقاعدة البيانات بطيء أو متحجب. جرّب شبكة تانية وحاول.' : 'الحفظ ما تمش. حاول تاني.'); }
     setBusy(false);
   };
 
   const edit = (p) => {
-    setEditId(p.id);
+    discardUnsaved();
+    setEditId(p.id); setSavedPid(p.imagePublicId || '');
     setForm({ ...empty, ...Object.fromEntries(Object.keys(empty).map((k) => [k, p[k] == null ? empty[k] : p[k]])), category: p.category || CATEGORIES[0], condition: p.condition || '' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -106,7 +82,7 @@ export default function Products() {
     bumpStat('products', Math.max(0, products.length - 1));
     await set(ref(db, 'settings/versions/products'), Date.now());
     const r = await deletePhotos([p.imagePublicId]);
-    setMsg(r && r.deleted ? 'اتمسح المنتج والصورة ✓' : p.imagePublicId && r && r.skipped ? 'اتمسح المنتج ✓ (الصورة فضلت على Cloudinary: المسح التلقائي مش متفعّل لسه)' : 'اتمسح المنتج ✓');
+    setMsg(r && r.deleted ? 'اتمسح المنتج والصورة ✓' : !p.imagePublicId ? 'اتمسح المنتج ✓ (مفيش معرّف للصورة، امسحها من Cloudinary لو عايز)' : r && r.failed ? `اتمسح المنتج ✓ لكن مسح الصورة فشل${r.status ? ' (' + r.status + ')' : ''}` : 'اتمسح المنتج ✓ (الصورة فضلت: المسح التلقائي مش متفعّل)');
     setTimeout(() => setMsg(''), 5000);
   };
 
@@ -169,11 +145,8 @@ export default function Products() {
             <input className="finput grow" value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} placeholder="رابط صورة أو ارفع من جهازك ←" />
           </div>
           <div className="fhint">صورة المنتج. لو سبتها فاضية بيظهر مكان فاضي مكانها.</div>
-          <div className="row" style={{ marginTop: 8 }}>
-            <label className="btn small ghost" style={{ whiteSpace: 'nowrap', cursor: 'pointer' }}>
-              {uploading ? 'بيترفع…' : 'رفع صورة'}
-              <input type="file" accept="image/*" style={{ display: 'none' }} onChange={pickFile} disabled={uploading} />
-            </label>
+          <div style={{ marginTop: 8 }}>
+            <ImageUploader cloudName={settings && settings.cloudName} uploadPreset={settings && settings.uploadPreset} outW={1000} outH={1000} label="رفع صورة" onUploaded={onUploaded} onMessage={setErr} />
           </div>
           {!canUpload && <div className="hint" style={{ marginTop: 6 }}>عشان ترفع الصور من اللوحة: اعمل حساب مجاني على Cloudinary (cloudinary.com)، اعمل Unsigned Upload Preset من الإعدادات، وحط Cloud Name والـ Preset في صفحة الإعدادات هنا.</div>}
         </div>
@@ -181,7 +154,7 @@ export default function Products() {
         {msg && <div className="okmsg">{msg}</div>}
         <div className="row">
           <button className="btn" onClick={save} disabled={busy}>{busy ? 'جاري الحفظ…' : editId ? 'حفظ التعديل' : 'إضافة المنتج'}</button>
-          {editId && <button className="btn ghost" onClick={() => { setEditId(null); setForm(empty); }}>إلغاء</button>}
+          {editId && <button className="btn ghost" onClick={() => { discardUnsaved(); setEditId(null); setSavedPid(''); setForm(empty); }}>إلغاء</button>}
         </div>
       </div>
       <ProductPreview form={form} />

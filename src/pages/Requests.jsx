@@ -84,9 +84,6 @@ export default function Requests() {
 
   return (
     <>
-      {legacy && (
-        <div className="notebar">الوضع القديم: الطلبات بتتحمل كلها لأن تطبيقات العملاء لسه ما حدّثتش. لما التحديث ينتشر هتشتغل الصفحات (١٠ كل مرة) تلقائيًا.</div>
-      )}
       <div className="chipsbar">
         {types.slice(0, 8).map((t) => (
           <button key={t} className={`chipbtn ${filter === t ? 'on' : ''}`} onClick={() => setFilter(t)}>{t}</button>
@@ -95,7 +92,8 @@ export default function Requests() {
       </div>
       {error && <div className="denied">{error}</div>}
       {loading && <div className="empty">جاري التحميل…</div>}
-      {!loading && filtered.length === 0 && <div className="empty">مفيش طلبات</div>}
+      {legacy && legacyRaw === null && !error && <div className="empty">جاري التحميل…</div>}
+      {!loading && !(legacy && legacyRaw === null) && filtered.length === 0 && <div className="empty">مفيش طلبات</div>}
       {filtered.map((r) => <Row key={r.id} item={r} patchEntry={patchEntry} deleteEntry={deleteEntry} getFull={legacy ? async () => r : getFull} />)}
       {!legacy && hasMore && filtered.length > 0 && (
         <button className="more" onClick={loadMore}>عرض المزيد <span>(١٠ كل مرة)</span></button>

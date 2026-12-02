@@ -21,6 +21,8 @@ export default function Settings() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [loaded, setLoaded] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [snapshot, setSnapshot] = useState(null);
 
   useEffect(() => {
     if (raw && !loaded) {
@@ -29,31 +31,54 @@ export default function Settings() {
     }
   }, [raw, loaded]);
 
+  const startEdit = () => { setSnapshot(form); setEditing(true); setMsg(''); };
+  const cancel = () => { if (snapshot) setForm(snapshot); setEditing(false); };
+
   const save = async () => {
+    const sensitive = snapshot && (snapshot.cloudName !== form.cloudName || snapshot.uploadPreset !== form.uploadPreset);
+    if (sensitive && !window.confirm('غيّرت إعدادات Cloudinary. لو غلط هيوقف رفع الصور. متأكد؟')) return;
     setBusy(true);
     try {
       const patch = {}; FIELDS.forEach((f) => { patch[f.key] = form[f.key] === undefined ? '' : form[f.key]; });
       await update(ref(db, 'settings'), patch);
       setMsg('اتحفظت الإعدادات ✓');
+      setEditing(false);
       setTimeout(() => setMsg(''), 3000);
-    } catch (e) { /* ignore */ }
+    } catch (e) { setMsg('الحفظ ما تمش. حاول تاني.'); }
     setBusy(false);
   };
+
+  // تحذير لو سايب الصفحة وفيها تعديل مش محفوظ
+  useEffect(() => {
+    if (!editing) return undefined;
+    const h = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', h);
+    return () => window.removeEventListener('beforeunload', h);
+  }, [editing]);
 
   return (
     <>
       <div className="formcard">
-        <h3>إعدادات المتجر</h3>
+        <div className="sethead">
+          <h3>إعدادات المتجر</h3>
+          {!editing && <button className="btn small ghost" onClick={startEdit}>تعديل</button>}
+          {editing && <span className="editing">وضع التعديل</span>}
+        </div>
         <div className="muted">رقم الواتساب وحالة المحل في قسم "التواصل"، وبانر الصيانة في قسم "الخدمات".</div>
         {FIELDS.map((f) => (
           <div key={f.key}>
             <label className="flabel">{f.label}</label>
-            <input className="finput" value={form[f.key] || ''} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} />
+            <input className="finput" disabled={!editing} readOnly={!editing} value={form[f.key] || ''} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} />
             {f.hint && <div className="muted" style={{ marginTop: 3, fontSize: 12 }}>{f.hint}</div>}
           </div>
         ))}
         {msg && <div className="okmsg">{msg}</div>}
-        <button className="btn" onClick={save} disabled={busy}>{busy ? 'جاري الحفظ…' : 'حفظ الإعدادات'}</button>
+        {editing && (
+          <div className="row">
+            <button className="btn" onClick={save} disabled={busy}>{busy ? 'جاري الحفظ…' : 'حفظ'}</button>
+            <button className="btn ghost" onClick={cancel} disabled={busy}>إلغاء</button>
+          </div>
+        )}
       </div>
 
       <div className="hint">

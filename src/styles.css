@@ -201,3 +201,41 @@ button { font: inherit; cursor: pointer; }
 .pv-slide.img .pv-ph { color: #4E555D; font-size: 12px; font-weight: 700; }
 .pv-cap { position: absolute; inset: auto 0 0 0; padding: 22px 12px 10px; background: linear-gradient(to top, rgba(8,10,12,.72), rgba(8,10,12,.3) 55%, rgba(8,10,12,0)); }
 .pv-cap span { color: #fff; font-size: 13px; font-weight: 700; line-height: 1.5; }
+
+/* ===== v31: رفع الصور + قص + نسبة تقدم ===== */
+.uploader { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.uok { color: var(--ok); background: var(--okbg); border-radius: 99px; padding: 3px 11px; font-size: 12.5px; font-weight: 700; }
+.cropbox { background: #FBFAF8; border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; max-width: 460px; }
+.cropframe { position: relative; overflow: hidden; border-radius: 10px; background: #1b2027; touch-action: none; cursor: grab; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line2); margin: 0 auto; user-select: none; }
+.cropframe:active { cursor: grabbing; }
+.cropframe img { position: absolute; max-width: none; pointer-events: none; }
+.cropgrid { position: absolute; inset: 0; pointer-events: none; background:
+  linear-gradient(to right, transparent 33%, rgba(255,255,255,.45) 33%, rgba(255,255,255,.45) calc(33% + 1px), transparent calc(33% + 1px), transparent 66%, rgba(255,255,255,.45) 66%, rgba(255,255,255,.45) calc(66% + 1px), transparent calc(66% + 1px)),
+  linear-gradient(to bottom, transparent 33%, rgba(255,255,255,.45) 33%, rgba(255,255,255,.45) calc(33% + 1px), transparent calc(33% + 1px), transparent 66%, rgba(255,255,255,.45) 66%, rgba(255,255,255,.45) calc(66% + 1px), transparent calc(66% + 1px)); }
+.croplbl { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: var(--acc); color: #fff; font-size: 11px; border-radius: 99px; padding: 2px 10px; pointer-events: none; }
+.cropctl { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--sub); }
+.cropctl input[type=range] { flex: 1; accent-color: var(--acc); }
+.progbar { height: 12px; border-radius: 99px; background: #EFEBE4; overflow: hidden; }
+.progbar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--acc), var(--acc2)); transition: width .15s linear; margin-inline-start: 0; }
+.progtxt { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--sub); }
+.sethead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.editing { background: #FDF0E8; color: var(--acc); border-radius: 99px; padding: 3px 12px; font-size: 12.5px; font-weight: 700; }
+.finput:disabled { background: #F1EFEA; color: var(--sub); border-color: var(--line); cursor: not-allowed; }
+
+/* ===== v31: تحسين الشكل ===== */
+.formcard { box-shadow: 0 1px 2px rgba(20,22,25,.04); }
+.formcard > div + div { margin-top: 2px; }
+.flabel { letter-spacing: 0; font-weight: 600; color: var(--text); }
+.fhint { color: var(--mut); font-size: 12.3px; line-height: 1.6; margin-top: 4px; }
+.card { transition: box-shadow .15s, border-color .15s; }
+.card:hover { border-color: var(--line2); box-shadow: 0 2px 10px rgba(20,22,25,.06); }
+.sectiontitle { font-size: 15px; font-weight: 700; margin: 22px 2px 10px; display: flex; align-items: center; gap: 8px; }
+.sectiontitle:before { content: ""; width: 4px; height: 16px; border-radius: 4px; background: var(--acc); }
+.empty { background: #fff; border: 1px dashed var(--line2); border-radius: 14px; padding: 26px; text-align: center; color: var(--mut); }
+.btn:focus-visible, .finput:focus-visible { outline: 2px solid rgba(214,79,10,.5); outline-offset: 2px; }
+@media (max-width: 720px) {
+  .pvwrap { grid-template-columns: 1fr; }
+  .pvwrap > .pv { position: static; }
+  .formcard { padding: 14px; }
+  .cropbox { max-width: 100%; }
+}

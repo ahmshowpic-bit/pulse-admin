@@ -5,20 +5,8 @@ import { usePagedNode, bumpStat } from '../lib/feed';
 import { safeImage } from '../lib/util';
 import DestPicker from '../DestPicker';
 import { OfferPreview } from '../Preview';
-import { uploadToCloudinary } from './Products';
-
-const RATIO = 1080 / 520; // مقاس البانر في التطبيق
-
-function checkRatio(url) {
-  return new Promise((resolve) => {
-    try {
-      const im = new Image();
-      im.onload = () => resolve({ w: im.naturalWidth, h: im.naturalHeight });
-      im.onerror = () => resolve(null);
-      im.src = url;
-    } catch (e) { resolve(null); }
-  });
-}
+import ImageUploader from '../components/ImageUploader';
+import { deletePhotos } from '../lib/upload';
 
 // صفحة الأخبار والعروض: عرض نصي أو عرض بصورة (بانر) في نفس الشرائح
 export default function Offers() {
@@ -30,32 +18,21 @@ export default function Offers() {
   const [form, setForm] = useState(empty);
   const [editId, setEditId] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [sizeWarn, setSizeWarn] = useState('');
+  const [savedPid, setSavedPid] = useState('');
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
   const canUpload = settings && settings.cloudName && settings.uploadPreset;
   const isImage = form.type === 'image';
 
-  const pickFile = async (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    if (!canUpload) { setErr('لازم تحط Cloud Name و Upload Preset في الإعدادات الأول عشان ترفع صورة.'); return; }
-    setErr(''); setSizeWarn(''); setUploading(true);
-    try {
-      const up = await uploadToCloudinary(file, settings.cloudName, settings.uploadPreset);
-      const dim = await checkRatio(up.url);
-      setForm((f) => ({ ...f, image: up.url, imagePublicId: up.publicId }));
-      if (dim) {
-        const r = dim.w / dim.h;
-        if (dim.w < 1000) setSizeWarn(`الصورة عرضها ${dim.w} بكسل — الأفضل 1080 عرض.`);
-        else if (Math.abs(r - RATIO) > 0.12) setSizeWarn(`مقاس الصورة ${dim.w}×${dim.h}، ونسبة البانر المطلوبة 1080×520. هتتقص من الجناب.`);
-      }
-    } catch (ex) { setErr('رفع الصورة ما تمش. اتأكد إن الـ Preset نوعه Unsigned.'); }
-    setUploading(false);
-    e.target.value = '';
+  const onUploaded = (up) => {
+    setForm((f) => {
+      if (f.imagePublicId && f.imagePublicId !== savedPid) deletePhotos([f.imagePublicId]);
+      return { ...f, image: up.url, imagePublicId: up.publicId };
+    });
+    setMsg('اترفعت الصورة ✓');
   };
+  const discardUnsaved = () => { if (form.imagePublicId && form.imagePublicId !== savedPid) deletePhotos([form.imagePublicId]); };
 
   const save = async () => {
     if (isImage && !form.image.trim()) { setErr('ارفع صورة العرض الأول.'); return; }
@@ -72,6 +49,7 @@ export default function Offers() {
       };
       if (editId) {
         await update(ref(db, `offers/${editId}`), data);
+        if (savedPid && savedPid !== data.imagePublicId) deletePhotos([savedPid]);
         upsertLocal(editId, { ...data, createdAt: (offers.find((x) => x.id === editId) || {}).createdAt || Date.now() });
       } else {
         const k = push(ref(db, 'offers')).key;
@@ -80,20 +58,20 @@ export default function Offers() {
       }
       bumpStat('offersActive', countActive(editId ? offers.map((x) => (x.id === editId ? { ...x, ...data } : x)) : [...offers, data]));
       await set(ref(db, 'settings/versions/offers'), Date.now());
-      setForm(empty); setEditId(null); setSizeWarn(''); setMsg('اتحفظ ✓ وظهر في التطبيق');
+      setForm(empty); setEditId(null); setSavedPid(''); setMsg('اتحفظ ✓ وظهر في التطبيق');
       setTimeout(() => setMsg(''), 3000);
     } catch (ex) { setErr('الحفظ ما تمش.'); }
     setBusy(false);
   };
 
   const edit = (o) => {
-    setEditId(o.id);
+    discardUnsaved();
+    setEditId(o.id); setSavedPid(o.imagePublicId || '');
     setForm({
       type: o.type === 'image' ? 'image' : 'text', title: o.title || '', text: o.text || '',
       badge: o.badge || '', btnLabel: o.btnLabel || '', image: o.image || '', imagePublicId: o.imagePublicId || '',
       caption: o.caption || '', dest: o.dest || '', hero: !!o.hero,
     });
-    setSizeWarn('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -105,11 +83,15 @@ export default function Offers() {
     await set(ref(db, 'settings/versions/offers'), Date.now());
   };
   const del = async (id) => {
-    if (!window.confirm('تمسح العرض ده؟')) return;
+    if (!window.confirm('تمسح العرض ده؟ صورته (لو فيه) هتتمسح كمان.')) return;
+    const target = offers.find((x) => x.id === id);
     await remove(ref(db, `offers/${id}`));
     await removeLocal(id);
     bumpStat('offersActive', Math.max(0, countActive(offers.filter((o) => o.id !== id))));
     await set(ref(db, 'settings/versions/offers'), Date.now());
+    const r = await deletePhotos([target && target.imagePublicId]);
+    if (target && target.imagePublicId) setMsg(r && r.deleted ? 'اتمسح العرض والصورة ✓' : 'اتمسح العرض ✓ لكن مسح الصورة من Cloudinary ما تمش');
+    setTimeout(() => setMsg(''), 5000);
   };
 
   return (
@@ -134,13 +116,11 @@ export default function Offers() {
                 <label className="flabel">صورة العرض (1080×520)</label>
                 <div className="row">
                   <input className="finput grow" value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} placeholder="ارفع صورة من جهازك ←" />
-                  <label className="btn small ghost" style={{ whiteSpace: 'nowrap', cursor: 'pointer' }}>
-                    {uploading ? 'بيترفع…' : 'رفع صورة'}
-                    <input type="file" accept="image/*" style={{ display: 'none' }} onChange={pickFile} disabled={uploading} />
-                  </label>
                 </div>
-                <div className="fhint">مقاس البانر في التطبيق 1080×520 بكسل (نسبة 2:1 تقريبًا). أي مقاس تاني هيتقص من الجناب.</div>
-                {sizeWarn && <div className="errmsg" style={{ marginTop: 8 }}>{sizeWarn}</div>}
+                <div style={{ marginTop: 8 }}>
+                  <ImageUploader cloudName={settings && settings.cloudName} uploadPreset={settings && settings.uploadPreset} outW={1080} outH={520} label="رفع صورة" onUploaded={onUploaded} onMessage={setErr} />
+                </div>
+                <div className="fhint">مقاس البانر في التطبيق 1080×520 بكسل (نسبة 2:1 تقريبًا). الصورة بتتقص بالمقاس ده تلقائي قبل الرفع.</div>
                 {!canUpload && <div className="hint" style={{ marginTop: 6 }}>عشان ترفع صور: حط Cloud Name و Upload Preset في صفحة الإعدادات.</div>}
               </div>
               <div>
@@ -189,7 +169,7 @@ export default function Offers() {
           {msg && <div className="okmsg">{msg}</div>}
           <div className="row">
             <button className="btn" onClick={save} disabled={busy}>{busy ? 'جاري الحفظ…' : editId ? 'حفظ التعديل' : 'إضافة العرض'}</button>
-            {editId && <button className="btn ghost" onClick={() => { setEditId(null); setForm(empty); setSizeWarn(''); }}>إلغاء</button>}
+            {editId && <button className="btn ghost" onClick={() => { discardUnsaved(); setEditId(null); setSavedPid(''); setForm(empty); }}>إلغاء</button>}
           </div>
         </div>
         <OfferPreview form={form} />
