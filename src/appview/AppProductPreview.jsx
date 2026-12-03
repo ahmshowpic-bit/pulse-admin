@@ -6,7 +6,7 @@ import './appview.css';
 
 /* معاينة المنتج بنفس مكوّنات التطبيق: الكارت + صفحة التفاصيل، بنفس الأنماط بالظبط.
    اللي بيتكتب في الفورم بيظهر هنا زي ما العميل هيشوفه. */
-export default function AppProductPreview({ form, settings }) {
+export default function AppProductPreview({ form, settings, compact }) {
   const p = {
     name: form.name || 'اسم المنتج',
     price: form.price || '0',
@@ -25,11 +25,11 @@ export default function AppProductPreview({ form, settings }) {
   };
   const st = settings || DEFAULT_SETTINGS;
   return (
-    <div className="pvapp">
+    <div className={`pvapp${compact ? ' compact' : ''}`}>
       <div className="pvapp-title">كده هيظهر في التطبيق</div>
       <div className="pvapp-phone">
         <div className="appview">
-          <div className="grid" style={{ padding: '10px 8px' }}>
+          <div className="grid">
             <ProductCard p={p} onOrder={() => {}} onOpen={() => {}} />
           </div>
           <ProductDetails p={p} settings={st} onBack={() => {}} onOrder={() => {}} />

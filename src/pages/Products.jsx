@@ -20,6 +20,7 @@ export default function Products() {
   const [formOpen, setFormOpen] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
+  const [previewId, setPreviewId] = useState(''); // معاينة منتج من القايمة
 
   const canUpload = settings && settings.cloudName && settings.uploadPreset;
 
@@ -198,7 +199,8 @@ export default function Products() {
               <div className="gbody">
                 {sec.rows.length === 0 && <div className="gempty">مفيش منتجات في القسم ده</div>}
                 {sec.rows.map((p) => (
-                  <div key={p.id} className="pitem">
+                  <div key={p.id}>
+                  <div className="pitem">
                     <div className="prodthumb" style={safeImage(p.image) ? { backgroundImage: `url(${safeImage(p.image)})` } : {}} />
                     <div className="grow">
                       <h4 dir="auto">{p.name}</h4>
@@ -208,9 +210,14 @@ export default function Products() {
                       </div>
                     </div>
                     <div className="row">
+                      <button className="btn small ghost" onClick={() => setPreviewId((v) => (v === p.id ? '' : p.id))}>{previewId === p.id ? 'قفل' : 'معاينة'}</button>
                       <button className="btn small ghost" onClick={() => edit(p)}>تعديل</button>
                       <button className="btn small danger" onClick={() => del(p)}>مسح</button>
                     </div>
+                  </div>
+                  {previewId === p.id && (
+                    <div className="rowprev"><AppProductPreview form={p} settings={settings} compact /></div>
+                  )}
                   </div>
                 ))}
               </div>

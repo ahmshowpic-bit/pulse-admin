@@ -141,7 +141,7 @@ button { font: inherit; cursor: pointer; }
 .big { font-size: 15px; }
 
 /* معاينة الموبايل (زي ما هي) */
-.pvwrap { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.pvwrap { display: grid; grid-template-columns: minmax(0, 1fr) 430px; gap: 16px; align-items: start; }
 .pvwrap > .pv { position: sticky; top: 16px; }
 .pv { background: #F6F5F2; border-radius: 20px; padding: 12px; box-shadow: inset 0 0 0 1px rgba(20,22,25,.08); }
 .pv-label { font-size: 12.5px; font-weight: 700; color: #1B2027; margin-bottom: 8px; text-align: center; }
@@ -327,10 +327,9 @@ button { font: inherit; cursor: pointer; }
 /* معاينة المنتج بمكوّنات التطبيق جوه فورم المنتجات */
 .pvapp { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; align-self: start; }
 .pvapp-title { font-size: 12.5px; font-weight: 700; color: var(--sub); margin: 0 2px 8px; }
-.pvapp-phone { width: 100%; max-width: 330px; margin-inline: auto; border: 1px solid var(--line2); border-radius: 20px; overflow: hidden; background: #fff; }
+.pvapp-phone { width: 100%; max-width: 390px; margin-inline: auto; border: 1px solid var(--line2); border-radius: 20px; overflow: hidden; background: #fff; }
 .pvapp-phone .appview { max-height: 640px; overflow-y: auto; background: #F6F5F2; }
 .pvapp-note { font-size: 11.5px; color: var(--faint); text-align: center; margin-top: 8px; }
-.pvapp-phone .appview .grid { grid-template-columns: 1fr; padding: 10px; }
 .countline { font-size: 14px; color: var(--sub); }
 .countline b { font-size: 17px; color: var(--text); }
 .countline b.acc { color: var(--acc); }
@@ -357,3 +356,19 @@ button { font: inherit; cursor: pointer; }
   content: 'مفيش صورة للمنتج'; position: absolute; inset-inline: 0; bottom: 22px; text-align: center;
   font-size: 12px; font-weight: 700; color: #9AA0A8;
 }
+
+/* v35: معاينة المنتج/العرض جوه القايمة نفسها */
+.rowprev { padding: 8px 14px 16px; background: #FBFAF8; border-top: 1px solid #F4F1EC; }
+.pvapp.compact { margin: 0; }
+.pvapp.compact .pvapp-phone { width: 390px; max-width: none; margin-inline: auto; zoom: .72; }
+.pvapp.compact .appview { max-height: 430px; }
+
+/* v35.1: المعاينة بعرض الموبايل الحقيقي (390) عشان قص الصور يطلع زي التطبيق بالظبط */
+@media (max-width: 900px) {
+  .pvwrap { grid-template-columns: 1fr; }
+}
+
+/* v35.2: رسالة خطأ بدل الشاشة البيضا */
+.crashbox { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; max-width: 640px; }
+.crashbox h3 { font-size: 16px; margin-bottom: 6px; }
+.crashmsg { background: #FAF9F6; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 12px; color: var(--sub); margin: 12px 0; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }

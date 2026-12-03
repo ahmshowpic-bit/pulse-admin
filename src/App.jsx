@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './AuthContext';
 import { auth, signOut } from './firebase';
 import { Icon } from './icons';
 import Login from './pages/Login';
+import ErrorBoundary from './components/ErrorBoundary';
 import Overview from './pages/Overview';
 // تقسيم التحميل: كل صفحة بتتجاب لوحدها أول ما تفتحها (React.lazy)
 const Products = React.lazy(() => import('./pages/Products'));
@@ -15,20 +16,19 @@ const Push = React.lazy(() => import('./pages/Push'));
 const FixBanner = React.lazy(() => import('./pages/FixBanner'));
 const Fixes = React.lazy(() => import('./pages/Fixes'));
 const ContactSettings = React.lazy(() => import('./pages/ContactSettings'));
-const AppPreview = React.lazy(() => import('./pages/AppPreview'));
 
 // 6 مجموعات رئيسية، وتحت كل واحدة تبويبات فرعية
 const GROUPS = [
   { key: 'today', label: 'اليوم', icon: 'home', to: '/today', subs: [] },
   { key: 'requests', label: 'الطلبات', icon: 'requests', to: '/requests', subs: [] },
-  { key: 'store', label: 'المتجر', icon: 'cats', to: '/store/products', subs: [['/store/products', 'المنتجات'], ['/store/offers', 'العروض'], ['/store/preview', 'معاينة التطبيق']] },
+  { key: 'store', label: 'المتجر', icon: 'cats', to: '/store/products', subs: [['/store/products', 'المنتجات'], ['/store/offers', 'العروض']] },
   { key: 'services', label: 'الخدمات', icon: 'fix', to: '/services/fix', subs: [['/services/fix', 'بانر الصيانة'], ['/services/fixes', 'الأعطال'], ['/services/codes', 'أكواد الشبكات']] },
   { key: 'contact', label: 'التواصل', icon: 'contact', to: '/contact/status', subs: [['/contact/status', 'حالة المحل'], ['/contact/push', 'إشعارات العملاء']] },
   { key: 'settings', label: 'الإعدادات', icon: 'shield', to: '/settings', subs: [] },
 ];
 
 // الصفحات اللي بتستفيد من عرض الشاشة الكبيرة (أقسام جنب بعض / معاينة جنب المحرر)
-const WIDE = ['/requests', '/store/products', '/store/preview'];
+const WIDE = ['/requests', '/store/products'];
 
 function Layout({ children }) {
   const { pathname } = useLocation();
@@ -70,9 +70,16 @@ function Layout({ children }) {
 
 function Protected({ children }) {
   const { user, isAdmin, loading } = useAuth();
+  const { pathname } = useLocation();
   if (loading) return <div className="loading">جاري التحميل…</div>;
   if (!user || !isAdmin) return <Navigate to="/login" replace />;
-  return <Layout><React.Suspense fallback={<div className="loading">جاري فتح الصفحة…</div>}>{children}</React.Suspense></Layout>;
+  return (
+    <Layout>
+      <ErrorBoundary key={pathname}>
+        <React.Suspense fallback={<div className="loading">جاري فتح الصفحة…</div>}>{children}</React.Suspense>
+      </ErrorBoundary>
+    </Layout>
+  );
 }
 
 const P = (el) => <Protected>{el}</Protected>;
@@ -88,7 +95,6 @@ export default function App() {
           <Route path="/requests" element={P(<Requests />)} />
           <Route path="/store/products" element={P(<Products />)} />
           <Route path="/store/offers" element={P(<Offers />)} />
-          <Route path="/store/preview" element={P(<AppPreview />)} />
           <Route path="/services/fix" element={P(<FixBanner />)} />
           <Route path="/services/fixes" element={P(<Fixes />)} />
           <Route path="/services/codes" element={P(<Codes />)} />

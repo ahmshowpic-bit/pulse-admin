@@ -4,7 +4,7 @@ import { useNode } from '../hooks';
 import { usePagedNode, bumpStat } from '../lib/feed';
 import { safeImage } from '../lib/util';
 import DestPicker from '../DestPicker';
-import { OfferPreview } from '../Preview';
+import AppOfferPreview from '../appview/AppOfferPreview';
 import ImageUploader from '../components/ImageUploader';
 import { deletePhotos } from '../lib/upload';
 
@@ -21,6 +21,7 @@ export default function Offers() {
   const [savedPid, setSavedPid] = useState('');
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
+  const [previewId, setPreviewId] = useState(''); // معاينة عرض من القايمة
 
   const canUpload = settings && settings.cloudName && settings.uploadPreset;
   const isImage = form.type === 'image';
@@ -174,7 +175,7 @@ export default function Offers() {
             {editId && <button className="btn ghost" onClick={() => { discardUnsaved(); setEditId(null); setSavedPid(''); setForm(empty); }}>إلغاء</button>}
           </div>
         </div>
-        <OfferPreview form={form} />
+        <AppOfferPreview form={form} />
       </div>
 
       <div className="sectiontitle" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -197,10 +198,14 @@ export default function Offers() {
               <div className="muted" style={{ marginTop: 3 }}>{o.caption || o.text}</div>
             </div>
             <span className={`stchip ${o.active !== false ? 'done' : 'new'}`}>{o.active !== false ? 'ظاهر' : 'مخفي'}</span>
+            <button className="btn small ghost" onClick={() => setPreviewId((v) => (v === o.id ? '' : o.id))}>{previewId === o.id ? 'قفل المعاينة' : 'معاينة'}</button>
             <button className="btn small ghost" onClick={() => toggle(o)}>{o.active !== false ? 'إخفاء' : 'إظهار'}</button>
             <button className="btn small ghost" onClick={() => edit(o)}>تعديل</button>
             <button className="btn small danger" onClick={() => del(o.id)}>مسح</button>
           </div>
+          {previewId === o.id && (
+            <div className="rowprev"><AppOfferPreview form={o} compact /></div>
+          )}
         </div>
       ))}
       {hasMore && offers.length > 0 && <button className="more" onClick={loadMore}>عرض المزيد <span>(١٠ كل مرة)</span></button>}
