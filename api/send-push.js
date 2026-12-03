@@ -168,7 +168,7 @@ export default async function handler(req, res) {
           priority: 'HIGH',
           notification: {
             channel_id: 'offers_v3',
-            icon: 'ic_stat_notify',
+            icon: 'ic_notification_icon',
             color: '#D64F0A',
             visibility: 'PUBLIC',
             notification_priority: 'PRIORITY_MAX',
@@ -178,6 +178,7 @@ export default async function handler(req, res) {
     };
 
     let lastCode = '';
+    let minimalTried = false;
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
         const r = await fetch(fcmUrl, {
@@ -196,6 +197,20 @@ export default async function handler(req, res) {
           return;
         }
         if (r.status === 429 || r.status >= 500) { await sleep(400 * attempt); continue; }
+        // لو فيربيز رفض شكل الرسالة نفسها، جرب نسخة مصغرة مرة واحدة قبل ما تسجلها فشل
+        if (lastCode === 'INVALID_ARGUMENT' && !minimalTried) {
+          minimalTried = true;
+          try {
+            const r2 = await fetch(fcmUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+              body: JSON.stringify({ message: { token: v.token, notification: { title: String(finalTitle).slice(0, 65), body: String(body).slice(0, 240) } } }),
+            });
+            if (r2.ok) { sent += 1; return; }
+            const e2 = await r2.json().catch(() => ({}));
+            lastCode = (e2?.error?.details?.[0]?.errorCode || e2?.error?.status || lastCode) + '/min';
+          } catch (e) { /* تجاهل */ }
+        }
         failed.push({ name: v.name || '', platform: v.platform || '', code: lastCode });
         return;
       } catch (e) {
