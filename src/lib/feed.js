@@ -215,9 +215,19 @@ export function useRequestsFeed() {
     const writeFeed = !legacyRef.current || !!existing || (!known && !!vid);
     const { row: feedRow } = feedRowFor(item, patch, known ? existing : null, now);
 
+    // مهم جدًا: update على الجذر بيحط القيمة عند المسار (استبدال)، مش بيدمجها.
+    // فبنفرد كل حقل بمساره لوحده عشان الطلب ما يفقدش الاسم/النوع/التفاصيل/المنتج.
+    // الرد لازم ياخد وقت (replyAt): التطبيق بيقارنه بـ replySeenAt عشان يعلّم «رد جديد»
+    // ويشيل العلامة أول ما العميل يفتح الطلب. أي تعديل تاني مبيلمسش replyAt.
+    const writePatch = patch.reply ? { ...patch, replyAt: now } : patch;
+
     const paths = {};
-    if (vid) paths[`requests/${vid}/${item.id}`] = patch;
-    if (writeFeed) paths[`requestsFeed/${item.id}`] = feedRow;
+    if (vid) {
+      Object.entries(writePatch).forEach(([k, v]) => { paths[`requests/${vid}/${item.id}/${k}`] = v; });
+    }
+    if (writeFeed) {
+      Object.entries(feedRow).forEach(([k, v]) => { paths[`requestsFeed/${item.id}/${k}`] = v; });
+    }
     if (item.productId && vid) {
       const marker = `openRequests/${vid}/${item.productId}`;
       if (patch.status === 'done') paths[marker] = null;
@@ -229,7 +239,8 @@ export function useRequestsFeed() {
     catch (e) {
       // قواعد قديمة لسه مفيهاش requestsFeed/openRequests: عدّل الطلب الأصلي بس (الكل أو لا شيء)
       if (!/permission|denied/i.test(String(e && (e.code || e.message)))) throw e;
-      if (vid) await update(ref(db), { [`requests/${vid}/${item.id}`]: patch });
+      // نفس الحكاية: تعديل على مسار الطلب نفسه بيدمج الحقول بدل ما يستبدل العقدة
+      if (vid) await update(ref(db, `requests/${vid}/${item.id}`), writePatch);
     }
 
     // ٢) نحدّث السطر عندنا فورًا (الاسم يفضل ظاهر لحد ما الاشتراك الحي يرجع)
@@ -285,7 +296,7 @@ export function useRequestsFeed() {
           const v = k === 'visitorId' ? vid : (isBlank(item[k]) ? data[k] : item[k]);
           if (!isBlank(v)) fix[k] = v;
         });
-        try { await update(ref(db), { [`requestsFeed/${item.id}`]: { ...fix, updatedAt: serverTimestamp() } }); } catch (e) { /* تجاهل */ }
+        try { await update(ref(db, `requestsFeed/${item.id}`), { ...fix, updatedAt: serverTimestamp() }); } catch (e) { /* تجاهل */ }
       }
       return { id: item.id, visitorId: vid, ...data };
     } catch (e) { return null; }
