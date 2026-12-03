@@ -146,44 +146,65 @@ export default async function handler(req, res) {
   if (isList) return res.json({ devices: entries.length, pruned, list });
   const fcmUrl = `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`;
 
+  const failed = [];
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
   await Promise.all(entries.map(async ([key, v]) => {
-    try {
-      const r = await fetch(fcmUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
-        body: JSON.stringify({
-          message: {
-            token: v.token,
-            notification: { title: String(finalTitle).slice(0, 65), body: String(body).slice(0, 240) },
-            ...(safeDest ? { data: { dest: safeDest } } : {}),
-            webpush: {
-              notification: { dir: 'rtl', lang: 'ar' },
-              fcmOptions: { link: '/' },
-            },
-            // الإشعارات الأصلية (تطبيق الأندرويد): قناة عالية الأهمية + ظاهرة على شاشة القفل
-            android: {
-              priority: 'HIGH',
-              notification: {
-                channel_id: 'offers_v3',
-                icon: 'ic_stat_notify',
-                color: '#D64F0A',
-                visibility: 'PUBLIC',
-                notification_priority: 'PRIORITY_MAX',
-              },
-            },
+    const payload = {
+      message: {
+        token: v.token,
+        notification: { title: String(finalTitle).slice(0, 65), body: String(body).slice(0, 240) },
+        ...(safeDest ? { data: { dest: safeDest } } : {}),
+        // الجهاز اللي النت مقفول عليه: جوجل تحتفظ بالإشعار 24 ساعة وتوصله أول ما يرجع
+        ttl: '86400s',
+        webpush: {
+          headers: { Urgency: 'high', TTL: '86400' },
+          notification: { dir: 'rtl', lang: 'ar' },
+          fcmOptions: { link: '/' },
+        },
+        // الإشعارات الأصلية (تطبيق الأندرويد): قناة عالية الأهمية + ظاهرة على شاشة القفل
+        android: {
+          ttl: '86400s',
+          priority: 'HIGH',
+          notification: {
+            channel_id: 'offers_v3',
+            icon: 'ic_stat_notify',
+            color: '#D64F0A',
+            visibility: 'PUBLIC',
+            notification_priority: 'PRIORITY_MAX',
           },
-        }),
-      });
-      if (r.ok) { sent += 1; return; }
-      const errData = await r.json().catch(() => ({}));
-      const code = errData?.error?.details?.[0]?.errorCode || errData?.error?.status || '';
-      // التوكن مات (التطبيق اتمسح مثلًا) — امسحه من القاعدة عشان القايمة تفضل نضيفة
-      if (code === 'UNREGISTERED' || code === 'INVALID_ARGUMENT' || r.status === 404) {
-        await delKey(key);
-        pruned += 1;
+        },
+      },
+    };
+
+    let lastCode = '';
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const r = await fetch(fcmUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+          body: JSON.stringify(payload),
+        });
+        if (r.ok) { sent += 1; return; }
+        const errData = await r.json().catch(() => ({}));
+        lastCode = errData?.error?.details?.[0]?.errorCode || errData?.error?.status || ('HTTP_' + r.status);
+        // التوكن مات (التطبيق اتمسح مثلًا) — امسحه من القاعدة عشان القايمة تفضل نضيفة
+        if (lastCode === 'UNREGISTERED' || lastCode === 'INVALID_ARGUMENT' || r.status === 404) {
+          await delKey(key);
+          pruned += 1;
+          failed.push({ name: v.name || '', platform: v.platform || '', code: lastCode });
+          return;
+        }
+        if (r.status === 429 || r.status >= 500) { await sleep(400 * attempt); continue; }
+        failed.push({ name: v.name || '', platform: v.platform || '', code: lastCode });
+        return;
+      } catch (e) {
+        lastCode = 'NETWORK';
+        await sleep(400 * attempt);
       }
-    } catch (e) { /* جهاز واحد فشل مش هيوقف الباقي */ }
+    }
+    failed.push({ name: v.name || '', platform: v.platform || '', code: lastCode || 'FAILED' });
   }));
 
-  return res.json({ sent, pruned, total: entries.length, devices: entries.length, list: list.filter((d) => true) });
+  return res.json({ sent, pruned, failed: failed.length, failedList: failed.slice(0, 20), total: entries.length, devices: entries.length, list });
 }
