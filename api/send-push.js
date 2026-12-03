@@ -160,7 +160,7 @@ export default async function handler(req, res) {
         webpush: {
           headers: { Urgency: 'high', TTL: '86400' },
           notification: { dir: 'rtl', lang: 'ar' },
-          fcmOptions: { link: '/' },
+          fcmOptions: { link: 'https://ahmed-pulse.vercel.app/' },
         },
         // الإشعارات الأصلية (تطبيق الأندرويد): قناة عالية الأهمية + ظاهرة على شاشة القفل
         android: {
@@ -189,7 +189,7 @@ export default async function handler(req, res) {
         const errData = await r.json().catch(() => ({}));
         lastCode = errData?.error?.details?.[0]?.errorCode || errData?.error?.status || ('HTTP_' + r.status);
         // التوكن مات (التطبيق اتمسح مثلًا) — امسحه من القاعدة عشان القايمة تفضل نضيفة
-        if (lastCode === 'UNREGISTERED' || lastCode === 'INVALID_ARGUMENT' || r.status === 404) {
+        if (lastCode === 'UNREGISTERED' || r.status === 404) {
           await delKey(key);
           pruned += 1;
           failed.push({ name: v.name || '', platform: v.platform || '', code: lastCode });
