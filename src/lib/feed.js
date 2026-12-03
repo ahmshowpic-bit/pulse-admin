@@ -17,6 +17,40 @@ const errText = (e) => String((e && (e.code || e.message)) || e).slice(0, 120);
 
 const byNewest = (a, b) => (b.createdAt || 0) - (a.createdAt || 0);
 
+/* ─── هوية سطر الملخص ───
+   requestsFeed/<id> لازم يفضل فيه: visitorId, type, name, createdAt.
+   أي تعديل من اللوحة (رد/حالة) بيتكتب فوق نفس السطر. لو السطر مش موجود
+   (طلب قديم من قبل الـ feed) أو ناقص، بنكتبه كامل بالهوية — مش الرد لوحده.
+   قبل كده كان بيتكتب { ...patch, updatedAt } بس، ولو السطر مش موجود
+   بيتعمل سطر جديد من غير اسم، واللوحة تعرضه «بدون اسم». */
+const IDENTITY_KEYS = ['visitorId', 'type', 'name', 'createdAt', 'productId'];
+const isBlank = (v) => v === undefined || v === null || v === '';
+
+export function identityFrom(item, src) {
+  const out = {};
+  IDENTITY_KEYS.forEach((k) => {
+    const v = isBlank(item[k]) ? (src ? src[k] : undefined) : item[k];
+    if (!isBlank(v)) out[k] = v;
+  });
+  return out;
+}
+
+// بيرجّع { row, filled }: row = التعديل + أي هوية ناقصة، filled = اللي اتكمّل بس
+export function feedRowFor(item, patch, existing, now) {
+  const identity = identityFrom(item, existing);
+  const row = { ...patch, updatedAt: now };
+  const filled = {};
+  if (!existing) {
+    Object.assign(row, identity);
+    Object.assign(filled, identity);
+  } else {
+    Object.keys(identity).forEach((k) => {
+      if (isBlank(existing[k])) { row[k] = identity[k]; filled[k] = identity[k]; }
+    });
+  }
+  return { row, filled };
+}
+
 /* ─── feed الطلبات ───
    requestsFeed/<key> = { visitorId, type, name, status, createdAt, updatedAt }
    لو العقدة مش موجودة خالص (تطبيقات العملاء لسه قديمة) بنرجع للوضع القديم تلقائيًا. */
@@ -29,6 +63,11 @@ export function useRequestsFeed() {
   const [error, setError] = useState('');
   const cursorRef = useRef(null); // أقدم createdAt محمّل
   const anchorRef = useRef(0);
+  const legacyRef = useRef(false); // الوضع القديم (مفيش feed) — عشان patchEntry مايعملش سطر ملخص جديد
+  const legacyRawRef = useRef(null); // شجرة الطلبات المحمّلة (الدوران على الطلب + الترميم)
+  const healedRef = useRef(new Set()); // سطور ملخص اتجرب ترميمها
+  useEffect(() => { legacyRef.current = legacy; }, [legacy]);
+  useEffect(() => { legacyRawRef.current = legacyRaw; }, [legacyRaw]);
 
   useEffect(() => {
     let alive = true;
@@ -41,16 +80,22 @@ export function useRequestsFeed() {
         if (alive && cached.length) setItems(cached.sort(byNewest));
       } catch (e) { /* تجاهل */ }
 
-      // ٢) هل عقدة الـ feed موجودة؟
+      // ٢) القايمة الأساسية = شجرة الطلبات (requests): كل نسخ التطبيق بتكتب فيها الطلب
+      //    والرد والحالة، فهي المرجع الكامل. الـ feed كان محاولة تسريع، لكن سطوره ممكن
+      //    تكون ناقصة أو قديمة (تطبيق قديم، أو قواعد رفضت الكتابة) — فمش بنبني القايمة عليه.
+      //    (لو احتجت ترجّع الـ feed يوم: خلي USE_FEED = true.)
+      const USE_FEED = false;
       let feedExists = false;
-      try {
-        const probe = await tmo(get(query(ref(db, 'requestsFeed'), limitToLast(1))), 15000, 'feedProbe');
-        feedExists = probe.exists();
-      } catch (e) { feedExists = false; if (/timeout/.test(String(e && e.message))) setError('الاتصال بطيء، لسه بيحاول… (' + errText(e) + ')'); }
-      if (!alive) return;
+      if (USE_FEED) {
+        try {
+          const probe = await tmo(get(query(ref(db, 'requestsFeed'), limitToLast(1))), 15000, 'feedProbe');
+          feedExists = probe.exists();
+        } catch (e) { feedExists = false; if (/timeout/.test(String(e && e.message))) setError('الاتصال بطيء، لسه بيحاول… (' + errText(e) + ')'); }
+        if (!alive) return;
+      }
 
       if (!feedExists) {
-        // وضع قديم: كل الطلبات (زي اللوحة الحالية) لحد ما العملاء يحدّثوا
+        // القايمة الكاملة من شجرة الطلبات (مصدر الحقيقة)
         setLegacy(true);
         // الشاشة متتعلقش: بنوقف دوران التحميل ونفضل نستنى أول رد (الشبكة البطيئة)
         setLoading(false);
@@ -152,22 +197,50 @@ export function useRequestsFeed() {
 
   // تعديل من اللوحة: يحدّث الطلب الأصلي + الملخص (بعلامة updatedAt جديدة)
   // ولو الطلب لمنتج: قفله (done) بيفتح المنتج لطلب جديد، وإرجاعه (new) بيقفله تاني
+  // ملخص السطر بيتكتب دايمًا كامل بالهوية، عشان الاسم مايتحوّلش لـ«بدون اسم»
   const patchEntry = useCallback(async (item, patch) => {
     const now = serverTimestamp();
-    const paths = {
-      [`requests/${item.visitorId}/${item.id}`]: patch,
-      [`requestsFeed/${item.id}`]: { ...patch, updatedAt: now },
-    };
-    if (item.productId) {
-      const marker = `openRequests/${item.visitorId}/${item.productId}`;
+
+    // ١) نقرا سطر الملخص الأول: موجود؟ نعدّله ونكمّل أي هوية ناقصة. مش موجود؟ نكتبه كامل.
+    let existing = null;
+    let known = false;
+    try {
+      const snap = await tmo(get(ref(db, `requestsFeed/${item.id}`)), 15000, 'feedRow');
+      known = true;
+      existing = snap.exists() ? (snap.val() || {}) : null;
+    } catch (e) { known = false; }
+
+    const vid = item.visitorId || (existing && existing.visitorId) || '';
+    // في الوضع القديم (مفيش feed خالص) مانعملش سطر ملخص جديد — اللوحة بتقرا من requests
+    const writeFeed = !legacyRef.current || !!existing || (!known && !!vid);
+    const { row: feedRow } = feedRowFor(item, patch, known ? existing : null, now);
+
+    const paths = {};
+    if (vid) paths[`requests/${vid}/${item.id}`] = patch;
+    if (writeFeed) paths[`requestsFeed/${item.id}`] = feedRow;
+    if (item.productId && vid) {
+      const marker = `openRequests/${vid}/${item.productId}`;
       if (patch.status === 'done') paths[marker] = null;
       else if (patch.status === 'new') paths[marker] = { requestId: item.id, createdAt: now };
     }
+    if (!Object.keys(paths).length) return;
+
     try { await update(ref(db), paths); }
     catch (e) {
       // قواعد قديمة لسه مفيهاش requestsFeed/openRequests: عدّل الطلب الأصلي بس (الكل أو لا شيء)
       if (!/permission|denied/i.test(String(e && (e.code || e.message)))) throw e;
-      await update(ref(db), { [`requests/${item.visitorId}/${item.id}`]: patch });
+      if (vid) await update(ref(db), { [`requests/${vid}/${item.id}`]: patch });
+    }
+
+    // ٢) نحدّث السطر عندنا فورًا (الاسم يفضل ظاهر لحد ما الاشتراك الحي يرجع)
+    if (writeFeed) {
+      const merged = { ...item, ...feedRow, updatedAt: Date.now() };
+      try { await itemPut('requestsFeed', item.id, merged); } catch (e) { /* تجاهل */ }
+      setItems((cur) => {
+        const map = new Map(cur.map((i) => [i.id, i]));
+        map.set(item.id, { ...(map.get(item.id) || {}), ...merged });
+        return [...map.values()].sort(byNewest);
+      });
     }
   }, []);
 
@@ -188,10 +261,34 @@ export function useRequestsFeed() {
     setItems((cur) => cur.filter((i) => i.id !== item.id));
   }, []);
 
-  // طلب تفاصيل طلب كامل عند الحاجة (الرد القديم مثلًا)
+  // طلب تفاصيل طلب كامل عند الحاجة (الرد القديم مثلًا).
+  // لو السطر مالوش visitorId (سطر ملخص قديم اتكتب ناقص) بندوّر على الطلب في شجرة
+  // الطلبات المحمّلة كلها، وبنكتب الـ visitorId الصح في سطر الملخص مرة واحدة (ترميم).
+  // وبيرجع null لو مش لاقيه أو القراءة فشلت — عشان الشاشة تعرض رسالة بدل تحميل أبدي.
   const getFull = useCallback(async (item) => {
-    const snap = await get(ref(db, `requests/${item.visitorId}/${item.id}`));
-    return snap.exists() ? { id: item.id, visitorId: item.visitorId, ...snap.val() } : null;
+    let vid = item.visitorId || '';
+    if (!vid) {
+      const all = legacyRawRef.current || {};
+      for (const [v, reqs] of Object.entries(all)) {
+        if (reqs && typeof reqs === 'object' && reqs[item.id]) { vid = v; break; }
+      }
+    }
+    if (!vid) return null;
+    try {
+      const snap = await tmo(get(ref(db, `requests/${vid}/${item.id}`)), 15000, 'full');
+      if (!snap.exists()) return null;
+      const data = snap.val() || {};
+      if (!item.visitorId && !healedRef.current.has(item.id)) {
+        healedRef.current.add(item.id);
+        const fix = {};
+        IDENTITY_KEYS.forEach((k) => {
+          const v = k === 'visitorId' ? vid : (isBlank(item[k]) ? data[k] : item[k]);
+          if (!isBlank(v)) fix[k] = v;
+        });
+        try { await update(ref(db), { [`requestsFeed/${item.id}`]: { ...fix, updatedAt: serverTimestamp() } }); } catch (e) { /* تجاهل */ }
+      }
+      return { id: item.id, visitorId: vid, ...data };
+    } catch (e) { return null; }
   }, []);
 
   return { items, loading, error, hasMore, legacy, legacyRaw, loadMore, patchEntry, deleteEntry, getFull };

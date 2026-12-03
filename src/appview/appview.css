@@ -1,0 +1,634 @@
+/* أنماط شاشات التطبيق — منسوخة من التطبيق، ومحصورة جوه .appview عشان ما تأثرش على اللوحة */
+.appview *{ margin: 0; padding: 0; box-sizing: border-box; }
+.appview{
+  --bg: #F6F5F2;
+  --card: #FFFFFF;
+  --text: #15181B;
+  --sub: #3A3F46;
+  --mut: #4A5058;
+  --acc: #D64F0A;
+  --acc-soft: rgba(214, 79, 10, .10);
+  --line: rgba(20, 22, 25, .08);
+  --shadow: 0 10px 26px rgba(20, 22, 25, .10);
+  --shadow-sm: 0 4px 14px rgba(20, 22, 25, .07);
+}
+.appview, .appview{
+  background: var(--bg);
+  font-family: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+  color: var(--text);
+  min-height: 100%;
+}
+.appview{ padding-bottom: 0; }
+.appview button{ font-family: inherit; cursor: pointer; }
+.appview input, .appview textarea, .appview select{ font-family: inherit; }
+.appview a{ color: inherit; }
+.appview .app{ max-width: 560px; margin: 0 auto; min-height: 100vh; }
+.appview .topbar{
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 20px 20px 8px;
+}
+.appview .logo{ font-size: 20px; font-weight: 700; }
+.appview .logo .store{ color: var(--acc); }
+.appview .greeting{ padding: 6px 20px 0; }
+.appview .greeting h2{ font-size: 20px; font-weight: 700; }
+.appview .greeting p{ font-size: 12.5px; color: var(--mut); margin-top: 3px; }
+.appview .searchbar{
+  margin: 16px 20px 0; display: flex; align-items: center; gap: 10px;
+  background: var(--card); box-shadow: var(--shadow-sm);
+  border-radius: 99px; padding: 13px 18px; color: var(--mut); font-size: 13.5px;
+}
+.appview .hero{
+  margin: 18px 20px 0; border-radius: 22px; padding: 20px;
+  background: var(--card); box-shadow: var(--shadow);
+  position: relative; overflow: hidden;
+}
+.appview .hero::after{
+  content: ''; position: absolute; left: -50px; top: -50px;
+  width: 170px; height: 170px; border: 12px solid rgba(20,22,25,.06); border-radius: 50%;
+  pointer-events: none;
+}
+.appview .hero .badge{
+  display: inline-block; font-size: 11px; font-weight: 700;
+  background: var(--acc); color: #fff; padding: 4px 12px; border-radius: 99px; margin-bottom: 12px;
+}
+.appview .hero h3{ font-size: 22px; font-weight: 700; line-height: 1.45; position: relative; }
+.appview .hero p{ font-size: 12.5px; color: var(--mut); margin: 8px 0 14px; line-height: 1.6; position: relative; }
+.appview .btn{
+  display: inline-flex; align-items: center; gap: 7px;
+  background: var(--acc); color: #fff; font-weight: 700; font-size: 13px;
+  padding: 11px 24px; border-radius: 99px; border: none;
+  box-shadow: 0 6px 16px rgba(214, 79, 10, .28);
+  position: relative;
+}
+.appview .btn.big{ width: calc(100% - 40px); margin: 14px 20px; padding: 15px; font-size: 15.5px; justify-content: center; }
+.appview .btn:disabled{ opacity: .4; box-shadow: none; }
+.appview .ghostbtn{
+  background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow-sm);
+  color: var(--sub); font-weight: 700; font-size: 12.5px;
+  padding: 10px 16px; border-radius: 99px;
+}
+.appview .sect{ display: flex; justify-content: space-between; align-items: baseline; padding: 24px 20px 12px; }
+.appview .sect h4{ font-size: 17px; font-weight: 700; }
+.appview .sect a{ font-size: 12px; color: var(--acc); font-weight: 700; text-decoration: none; }
+.appview .cats{ display: flex; gap: 12px; padding: 4px 20px; overflow-x: auto; }
+.appview .cat{ display: flex; flex-direction: column; align-items: center; gap: 7px; flex-shrink: 0; background: none; border: none; }
+.appview .cat .cic{
+  width: 54px; height: 54px; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--card); box-shadow: var(--shadow-sm); font-size: 22px;
+}
+.appview .cat span{ font-size: 11px; color: var(--sub); font-weight: 700; }
+.appview .grid{ display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 4px 20px; }
+.appview .card{
+  background: var(--card); border-radius: 18px; box-shadow: var(--shadow-sm);
+  overflow: hidden; text-align: right;
+}
+.appview .card .img{
+  height: 120px; display: flex; align-items: center; justify-content: center;
+  position: relative; overflow: hidden;
+  background: #EDECE8;
+  background-size: cover; background-position: center;
+}
+.appview .card .cond{ position: absolute; top: 10px; right: 10px; font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 99px; }
+.appview .cond.new{ background: rgba(20,22,25,.06); color: var(--sub); }
+.appview .cond.used{ background: var(--acc-soft); color: var(--acc); }
+.appview .card h5{ font-size: 13.5px; font-weight: 700; padding: 11px 12px 0; }
+.appview .card .spec{ font-size: 11.5px; color: var(--mut); padding: 3px 12px 0; }
+.appview .card .prow{ display: flex; align-items: center; justify-content: space-between; padding: 9px 12px 12px; }
+.appview .card .price{ font-size: 15px; font-weight: 700; }
+.appview .card .price small{ font-size: 10.5px; color: var(--mut); font-weight: 400; }
+.appview .card .addbtn{
+  width: 32px; height: 32px; border-radius: 50%; background: var(--acc); color: #fff;
+  border: none; font-size: 18px; font-weight: 700; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+}
+.appview .card .orderbtn{ width: calc(100% - 24px); margin: 0 12px 12px; }
+.appview .rows{ display: flex; flex-direction: column; gap: 12px; padding: 6px 20px; }
+.appview .row{
+  display: flex; gap: 14px; align-items: center;
+  background: var(--card); border-radius: 18px; box-shadow: var(--shadow-sm); padding: 12px;
+}
+.appview .row .thumb{
+  width: 64px; height: 64px; border-radius: 14px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: #EDECE8;
+  background-size: cover; background-position: center; font-size: 26px;
+}
+.appview .row .rinfo{ flex: 1; min-width: 0; }
+.appview .row h5{ font-size: 14px; font-weight: 700; }
+.appview .row .spec{ font-size: 11px; color: var(--mut); margin-top: 3px; }
+.appview .row .rprice{ font-size: 15px; font-weight: 700; margin-top: 5px; }
+.appview .row .rprice small{ font-size: 10.5px; color: var(--mut); font-weight: 400; }
+.appview .orderbtn{
+  background: var(--acc); color: #fff;
+  font-weight: 700; font-size: 12px; padding: 10px 16px;
+  border-radius: 99px; border: none; white-space: nowrap;
+}
+.appview .chips{ display: flex; gap: 10px; padding: 16px 20px 6px; overflow-x: auto; }
+.appview .chip{
+  font-size: 12px; font-weight: 700; padding: 7px 16px; border-radius: 99px;
+  background: var(--card); box-shadow: var(--shadow-sm);
+  color: var(--sub); white-space: nowrap; border: none;
+}
+.appview .chip.on{ background: var(--acc); color: #fff; }
+.appview .phead{ display: flex; align-items: center; gap: 12px; padding: 20px 20px 4px; }
+.appview .phead h3{ font-size: 18px; font-weight: 700; flex: 1; text-align: center; margin-left: 52px; }
+.appview .backbtn{
+  width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+  background: var(--card); box-shadow: var(--shadow-sm); border: none;
+  display: flex; align-items: center; justify-content: center; color: var(--text); font-size: 17px;
+}
+.appview .form{ padding: 14px 20px; display: flex; flex-direction: column; gap: 14px; }
+.appview .flabel{ font-size: 12.5px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.appview .flabel small{ color: var(--mut); font-weight: 400; }
+.appview .finput{
+  width: 100%; background: var(--card); border: 1px solid var(--line);
+  border-radius: 14px; padding: 13px 15px; color: var(--text); font-size: 14px; outline: none;
+}
+.appview .finput:focus{ border-color: var(--acc); }
+.appview textarea.finput{ resize: none; }
+.appview .note{
+  display: flex; gap: 10px; align-items: flex-start;
+  background: var(--acc-soft); border: 1px solid rgba(214,79,10,.18);
+  border-radius: 16px; padding: 12px 14px; font-size: 11.5px;
+  color: var(--sub); line-height: 1.7;
+}
+.appview .note .nic{ color: var(--acc); flex-shrink: 0; font-weight: 700; }
+.appview .svc{
+  display: flex; align-items: center; gap: 14px; margin: 0 20px 12px;
+  background: var(--card); border-radius: 18px; box-shadow: var(--shadow-sm);
+  padding: 14px; text-align: right; width: calc(100% - 40px); border: none;
+}
+.appview .svc .sic{
+  width: 48px; height: 48px; border-radius: 14px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 21px;
+  background: var(--bg);
+}
+.appview .svc h5{ font-size: 14px; font-weight: 700; }
+.appview .svc p{ font-size: 11px; color: var(--mut); margin-top: 3px; line-height: 1.6; }
+.appview .svc .grow{ flex: 1; }
+.appview .paycard{
+  margin: 2px 20px 0; background: var(--card);
+  border-radius: 18px; box-shadow: var(--shadow-sm); padding: 12px 16px;
+}
+.appview .payrow{ display: flex; align-items: center; gap: 12px; padding: 9px 2px 0; }
+.appview .payrow .pic{
+  width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center; font-size: 16px;
+}
+.appview .payrow b{ font-size: 12.5px; font-weight: 700; display: block; }
+.appview .payrow span{ font-size: 11px; color: var(--mut); }
+.appview .paynum{ direction: ltr; unicode-bidi: isolate; font-family: 'IBM Plex Mono', monospace; color: var(--acc); font-weight: 700; }
+.appview .radio{
+  display: flex; align-items: center; gap: 12px;
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: 16px; padding: 12px 14px; width: 100%; text-align: right; color: var(--text);
+}
+.appview .radio .rdot{
+  width: 19px; height: 19px; border-radius: 50%;
+  border: 2px solid var(--line); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.appview .radio.on{ border-color: var(--acc); background: var(--acc-soft); }
+.appview .radio.on .rdot{ border-color: var(--acc); }
+.appview .radio.on .rdot::after{ content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--acc); }
+.appview .radio b{ font-size: 13px; font-weight: 700; display: block; }
+.appview .radio small{ font-size: 11px; color: var(--mut); }
+.appview .amts{ display: flex; gap: 10px; }
+.appview .amt{
+  flex: 1; text-align: center; font-size: 13px; font-weight: 700; padding: 10px 0;
+  border-radius: 99px; background: var(--card); box-shadow: var(--shadow-sm);
+  border: none; color: var(--sub);
+}
+.appview .amt.on{ background: var(--acc); color: #fff; }
+.appview .shopcard{
+  display: flex; align-items: center; gap: 14px; margin: 10px 20px 12px;
+  background: var(--card); box-shadow: var(--shadow);
+  border-radius: 20px; padding: 16px;
+}
+.appview .shopcard .cic{
+  width: 46px; height: 46px; border-radius: 14px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--acc-soft); color: var(--acc); font-size: 20px;
+}
+.appview .shopcard h5{ font-size: 14.5px; font-weight: 700; }
+.appview .shopcard p{ font-size: 11.5px; color: var(--mut); margin-top: 3px; }
+.appview .codescard{ margin: 2px 20px; display: flex; flex-direction: column; gap: 10px; }
+.appview .crow{
+  display: flex; align-items: center; gap: 12px;
+  background: var(--card); box-shadow: var(--shadow-sm);
+  border-radius: 16px; padding: 12px 14px;
+}
+.appview .crow .ct{ flex: 1; min-width: 0; }
+.appview .crow b{ font-size: 12.5px; font-weight: 700; display: block; }
+.appview .code{
+  direction: ltr; unicode-bidi: isolate; display: inline-block;
+  font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 700;
+  color: var(--acc); letter-spacing: 1px; margin-top: 3px;
+}
+.appview .callbtn{
+  width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+  background: var(--acc);
+  display: flex; align-items: center; justify-content: center;
+  border: none; color: #fff; text-decoration: none; font-size: 16px;
+}
+.appview .reqcard{
+  margin: 0 20px 12px; background: var(--card);
+  border-radius: 18px; box-shadow: var(--shadow-sm); padding: 16px;
+}
+.appview .reqcard .rtype{ font-size: 10.5px; font-weight: 700; color: var(--acc); background: var(--acc-soft); padding: 3px 10px; border-radius: 99px; }
+.appview .reqcard h5{ font-size: 13.5px; font-weight: 700; margin-top: 8px; }
+.appview .reqcard p{ font-size: 12px; color: var(--sub); margin-top: 5px; line-height: 1.7; white-space: pre-wrap; }
+.appview .reqcard .when{ font-size: 10.5px; color: var(--mut); margin-top: 10px; }
+.appview .reqcard .status{ font-size: 10.5px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: rgba(20,22,25,.06); color: var(--sub); }
+.appview .reqcard .status.done{ background: rgba(22,163,74,.12); color: #16A34A; }
+.appview .namegate{
+  position: fixed; inset: 0; background: rgba(246,245,242,.98); z-index: 50;
+  display: flex; align-items: center; justify-content: center; padding: 24px;
+}
+.appview .namegate .box{
+  width: 100%; max-width: 340px; background: var(--card);
+  box-shadow: var(--shadow); border-radius: 24px; padding: 24px; text-align: center;
+}
+.appview .namegate h3{ font-size: 19px; font-weight: 700; margin-bottom: 8px; }
+.appview .namegate p{ font-size: 12.5px; color: var(--mut); margin-bottom: 16px; line-height: 1.7; }
+.appview .modal{ position: fixed; inset: 0; background: rgba(20,22,25,.4); z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
+.appview .modal .sheet{
+  width: 100%; max-width: 560px; background: var(--bg); border-radius: 26px 26px 0 0;
+  padding: 16px 20px 28px;
+  max-height: 88vh; overflow-y: auto;
+}
+.appview .modal .grab{ width: 40px; height: 4px; border-radius: 99px; background: rgba(20,22,25,.15); margin: 0 auto 14px; }
+.appview .sumcard{
+  display: flex; gap: 14px; align-items: center;
+  background: var(--card); box-shadow: var(--shadow-sm);
+  border-radius: 18px; padding: 14px; margin-bottom: 14px;
+}
+.appview .sumcard .thumb{
+  width: 58px; height: 58px; border-radius: 14px; flex-shrink: 0;
+  background: #EDECE8;
+  background-size: cover; background-position: center;
+}
+.appview .sumcard h5{ font-size: 14px; font-weight: 700; }
+.appview .sumcard .spec{ font-size: 11px; color: var(--mut); margin-top: 3px; }
+.appview .sumcard .p{ font-size: 14.5px; font-weight: 700; margin-top: 5px; }
+.appview .bottomnav{
+  position: relative; z-index: 30;
+  max-width: 528px; margin: 0 auto;
+  display: flex; justify-content: space-around; align-items: center;
+  padding: 10px 6px;
+  background: var(--card); border-radius: 99px; box-shadow: var(--shadow);
+}
+.appview .nitem{
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  color: var(--mut); font-size: 11px; font-weight: 700;
+  background: none; border: none; min-width: 58px; padding: 6px 4px; border-radius: 99px;
+}
+.appview .nitem svg{ width: 21px; height: 21px; }
+.appview .nitem.on{ color: var(--c, var(--acc)); }
+.appview .nitem.on .nic2, .appview .nitem.on svg{ color: var(--c, var(--acc)); }
+.appview .empty{ text-align: center; color: var(--mut); font-size: 13px; font-weight: 700; padding: 40px 20px; line-height: 1.8; }
+.appview .okmsg{ text-align: center; color: #16A34A; font-size: 13px; font-weight: 700; padding: 8px; }
+.appview .errmsg{ text-align: center; color: #DC2626; font-size: 12px; font-weight: 700; padding: 6px; }
+.appview .bellbtn{
+  width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+  background: var(--card); box-shadow: var(--shadow-sm); border: none;
+  display: flex; align-items: center; justify-content: center; color: var(--text); font-size: 17px;
+  position: relative;
+}
+.appview .bellbtn .doton{
+  position: absolute; top: 8px; left: 10px; width: 8px; height: 8px;
+  border-radius: 50%; background: var(--acc); border: 2px solid var(--card);
+}
+.appview .reqcard .wabtn{ display: block; margin-top: 10px; text-align: center; background: #22A95A; color: #fff; font-weight: 700; font-size: 12.5px; padding: 10px; border-radius: 99px; text-decoration: none; }
+.appview .nitem.on{ background: var(--tint, var(--acc-soft)); padding: 6px 12px; }
+.appview .greeting p, .appview .spec, .appview .svc p{ font-weight: 500; }
+.appview .card .spec, .appview .row .spec{ font-size: 12px; }
+.appview .when{ font-size: 11.5px !important; }
+.appview .itile{ border-radius: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.appview .svclist{ padding-top: 2px; }
+.appview .svc h5{ font-size: 15px; }
+.appview .svc p{ font-size: 12px; }
+.appview .svcgo{ font-size: 12px; font-weight: 700; color: var(--acc); background: var(--acc-soft); padding: 7px 14px; border-radius: 99px; }
+.appview .car{ display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 12px 20px 4px; scrollbar-width: none; }
+.appview .car::-webkit-scrollbar{ display: none; }
+.appview .slide{ flex: 0 0 100%; scroll-snap-align: center; border-radius: 24px; padding: 22px 20px 20px; color: #fff; position: relative; overflow: hidden; min-height: 168px; }
+.appview .slide::after{ content: ''; position: absolute; width: 160px; height: 160px; border-radius: 50%; background: rgba(255,255,255,.10); left: -50px; top: -50px; }
+.appview .hs1{ background: linear-gradient(135deg, #D64F0A, #F2781E); }
+.appview .hs2{ background: linear-gradient(135deg, #6D28D9, #8B5CF6); }
+.appview .hs3{ background: linear-gradient(135deg, #0F766E, #14B8A6); }
+.appview .hs4{ background: linear-gradient(135deg, #1D4ED8, #3B82F6); }
+.appview .sbadge{ display: inline-block; background: rgba(255,255,255,.22); font-size: 11.5px; font-weight: 700; padding: 4px 12px; border-radius: 99px; position: relative; }
+.appview .slide h3{ font-size: 21px; font-weight: 700; line-height: 1.45; margin-top: 10px; position: relative; }
+.appview .slide p{ font-size: 13px; line-height: 1.7; margin: 6px 0 14px; opacity: .95; position: relative; }
+.appview .sgo{ background: #fff; color: #15181B; border: none; font-weight: 700; font-size: 13.5px; padding: 10px 20px; border-radius: 99px; position: relative; }
+.appview .cdots{ display: flex; justify-content: center; gap: 6px; padding: 8px 0 0; }
+.appview .cdots i{ width: 7px; height: 7px; border-radius: 99px; background: rgba(20,22,25,.2); transition: all .2s; cursor: pointer; padding: 0; }
+.appview .cdots i.on{ width: 20px; background: var(--acc); }
+.appview .cats{ justify-content: space-between; }
+.appview .cat .cic{ color: var(--acc); }
+.appview .cat.pink .cic{ color: #DB2777; background: #DB27771A; }
+.appview .cat.teal .cic{ color: #0D9488; background: #0D94881A; }
+.appview .cat span{ font-size: 12px; max-width: 76px; text-align: center; line-height: 1.4; }
+.appview .fixbanner{ margin: 10px 20px 4px; border-radius: 24px; padding: 20px; background: linear-gradient(145deg, #0B1B1E, #123A3D); color: #fff; }
+.appview .fbtag{ display: inline-block; font-size: 11.5px; font-weight: 700; background: #14B8A633; color: #5EEAD4; padding: 4px 12px; border-radius: 99px; }
+.appview .fixbanner h3{ font-size: 20px; line-height: 1.5; margin: 10px 0 14px; }
+.appview .fbstats{ display: flex; gap: 8px; }
+.appview .fbs{ flex: 1; background: rgba(255,255,255,.08); border-radius: 14px; padding: 10px 6px; text-align: center; }
+.appview .fbs b{ display: block; font-size: 18px; color: #5EEAD4; }
+.appview .fbs span{ font-size: 11px; opacity: .9; }
+.appview .fbline{ font-size: 12.5px; margin-top: 12px; opacity: .92; line-height: 1.7; }
+.appview .fbwa{ display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; background: #1FA855; color: #fff; text-decoration: none; font-weight: 700; font-size: 13px; padding: 9px 16px; border-radius: 99px; }
+.appview .fixacts{ display: flex; gap: 12px; padding: 14px 20px 0; }
+.appview .fixact{ flex: 1; background: var(--card); border: none; border-radius: 20px; box-shadow: var(--shadow-sm); padding: 16px 12px; text-align: right; display: flex; flex-direction: column; gap: 6px; }
+.appview .fixact b{ font-size: 15px; }
+.appview .fixact span{ font-size: 11.5px; color: var(--mut); line-height: 1.6; }
+.appview .faic{ width: 48px; height: 48px; border-radius: 15px; display: flex; align-items: center; justify-content: center; }
+.appview .steps{ margin: 0 20px; background: var(--card); border-radius: 20px; box-shadow: var(--shadow-sm); padding: 8px 14px; }
+.appview .step{ display: flex; gap: 12px; padding: 10px 0; align-items: flex-start; }
+.appview .step + .step{ border-top: 1px solid var(--line); }
+.appview .snum{ width: 28px; height: 28px; border-radius: 50%; background: #0D94881F; color: #0D9488; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 13px; }
+.appview .step b{ display: block; font-size: 13.5px; }
+.appview .step span{ font-size: 12px; color: var(--mut); line-height: 1.6; }
+.appview .chips.wrap{ flex-wrap: wrap; overflow: visible; }
+.appview .statuscard{ margin: 12px 20px 4px; border-radius: 20px; padding: 16px 18px; }
+.appview .strow{ display: flex; align-items: center; gap: 8px; font-size: 16px; }
+.appview .stdot{ width: 11px; height: 11px; border-radius: 50%; }
+.appview .statuscard p{ font-size: 12.5px; margin-top: 6px; line-height: 1.7; }
+.appview .contactacts{ display: flex; gap: 12px; padding: 12px 20px 0; }
+.appview .cact{ flex: 1; background: var(--card); border-radius: 20px; box-shadow: var(--shadow-sm); padding: 16px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; }
+.appview .cact b{ font-size: 14.5px; }
+.appview .cact span{ font-size: 11.5px; color: var(--mut); direction: ltr; unicode-bidi: isolate; }
+.appview .pdetail{ padding: 8px 20px 0; }
+.appview .pdimg{ height: 240px; border-radius: 22px; background: #fff center/contain no-repeat; box-shadow: var(--shadow-sm); position: relative; display: flex; align-items: center; justify-content: center; }
+.appview .pdimg .cond{ position: absolute; top: 12px; right: 12px; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 99px; }
+.appview .pdetail h2{ font-size: 20px; margin-top: 14px; line-height: 1.5; }
+.appview .pdprice{ font-size: 22px; font-weight: 700; color: var(--acc); margin-top: 4px; }
+.appview .pdprice small{ font-size: 12px; color: var(--mut); font-weight: 500; }
+.appview .pddesc{ font-size: 13px; color: var(--sub); line-height: 1.8; margin-top: 10px; }
+.appview .batt{ margin-top: 14px; background: var(--card); border-radius: 16px; padding: 12px 14px; box-shadow: var(--shadow-sm); }
+.appview .battline{ display: flex; justify-content: space-between; font-size: 13px; }
+.appview .battbar{ height: 9px; border-radius: 99px; background: rgba(20,22,25,.08); margin-top: 8px; overflow: hidden; }
+.appview .battbar i{ display: block; height: 100%; border-radius: 99px; }
+.appview .specgrid{ margin-top: 14px; background: var(--card); border-radius: 16px; padding: 4px 14px; box-shadow: var(--shadow-sm); }
+.appview .sprow{ display: flex; justify-content: space-between; padding: 10px 0; font-size: 13px; }
+.appview .sprow + .sprow{ border-top: 1px solid var(--line); }
+.appview .sprow span{ color: var(--mut); }
+.appview .pdact{ display: flex; gap: 10px; padding: 16px 20px 0; }
+.appview .pdact .btn{ flex: 1; justify-content: center; padding: 14px; font-size: 15px; }
+.appview .pdwa{ text-decoration: none; padding: 14px 22px; text-align: center; }
+.appview .reply{ margin-top: 10px; background: #0D94881A; color: #0B5F58; border-radius: 12px; padding: 9px 12px; font-size: 13px; line-height: 1.7; white-space: pre-line; }
+.appview .rlabel{ display: block; font-size: 11px; font-weight: 700; margin-bottom: 2px; }
+.appview .app{ padding-bottom: 0; }
+.appview .slide.img{ background-color: #EDEBE7; background-size: cover; background-position: center; background-repeat: no-repeat; padding: 0; cursor: pointer; }
+.appview .slide.img::after{ display: none; }
+.appview .scap{ position: absolute; inset: auto 0 0 0; padding: 26px 18px 16px; background: linear-gradient(to top, rgba(8,10,12,.72), rgba(8,10,12,.32) 55%, rgba(8,10,12,0)); color: #fff; }
+.appview .scap span{ font-size: 15px; font-weight: 700; line-height: 1.5; display: block; text-shadow: 0 1px 6px rgba(0,0,0,.35); }
+.appview .wl{ position: fixed; inset: 0; z-index: 70; background: var(--bg); overflow: hidden; display: flex; flex-direction: column; contain: paint; height: 100vh; height: 100dvh; }
+.appview .wl-top{ position: relative; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; background: linear-gradient(160deg, #D64F0A, #F08A3C); border-radius: 0 0 40px 40px; overflow: hidden; transition: height .6s cubic-bezier(.5,.1,.2,1); }
+.appview .wl-c1, .appview .wl-c2{ position: absolute; border-radius: 50%; background: rgba(255,255,255,.14); }
+.appview .wl-c1{ width: 260px; height: 260px; left: -80px; top: -70px; }
+.appview .wl-c2{ width: 180px; height: 180px; right: -50px; bottom: -40px; background: rgba(255,255,255,.12); }
+.appview .wl-logo{ position: relative; height: 46%; max-height: 132px; aspect-ratio: 1; border-radius: 28%; background: #fff; box-shadow: 0 14px 34px rgba(0,0,0,.22); animation: appview-wllogo .9s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes appview-wllogo{ 0% { transform: scale(.2) rotate(-25deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+.appview .wl-logo.pulse{ animation: appview-wllogo .9s cubic-bezier(.2,1.4,.4,1) both, appview-wlpulse 2.6s ease-in-out 1s infinite; }
+@keyframes appview-wlpulse{ 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+.appview .wl-party{ position: relative; height: 50%; max-height: 120px; aspect-ratio: 1; animation: appview-wlpop .8s cubic-bezier(.2,1.5,.4,1) both; }
+.appview .wl-party svg{ width: 100%; height: 100%; }
+@keyframes appview-wlpop{ 0% { transform: scale(0) rotate(-40deg); } 100% { transform: scale(1) rotate(0); } }
+.appview .wl-stage{ flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: 20px 26px 12px; display: flex; flex-direction: column; animation: appview-wlslide .45s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes appview-wlslide{ from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: none; } }
+.appview .wl-body{ text-align: center; margin: auto 0; }
+.appview .wl h1{ font-size: clamp(22px, 3.6dvh, 28px); font-weight: 800; line-height: 1.35; color: var(--text); }
+.appview .wl p{ font-size: clamp(14px, 2.1dvh, 16px); color: var(--sub); line-height: 1.75; margin-top: 10px; }
+.appview .wl-h{ text-align: center; font-size: 21px; font-weight: 800; margin-bottom: 14px; }
+.appview .wl-in{ opacity: 0; animation: appview-wlup .6s cubic-bezier(.2,.8,.2,1) forwards; }
+.appview .d1{ animation-delay: .1s; }
+.appview .d2{ animation-delay: .25s; }
+.appview .d3{ animation-delay: .4s; }
+.appview .d4{ animation-delay: .55s; }
+@keyframes appview-wlup{ from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+.appview .wl-grid{ display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.appview .wl-card{ background: #fff; border-radius: 20px; padding: clamp(10px, 2dvh, 18px) 10px; text-align: center; box-shadow: var(--shadow-sm); font-weight: 700; font-size: 14.5px; opacity: 0; animation: appview-wlcard .6s cubic-bezier(.2,1.2,.4,1) forwards; }
+@keyframes appview-wlcard{ from { opacity: 0; transform: translateY(30px) scale(.85); } to { opacity: 1; transform: none; } }
+.appview .wl-ico{ display: block; margin-bottom: 4px; animation: appview-wlbob 2.4s ease-in-out infinite; }
+.appview .wl-ico svg{ width: 34px; height: 34px; }
+@keyframes appview-wlbob{ 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.appview .wl-input{ margin-top: 18px; width: 100%; height: 56px; border-radius: 18px; background: #fff; border: 2px solid var(--acc); padding: 0 18px; font-size: 19px; font-weight: 600; text-align: right; color: var(--text); outline: none; box-shadow: 0 0 0 5px rgba(214,79,10,.10); }
+.appview .wl-input::placeholder{ color: #4E555D; font-weight: 500; }
+.appview .wl-hint{ font-size: 13px; color: var(--mut); margin-top: 10px; }
+.appview .wl-chip{ display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; background: var(--acc-soft); color: var(--acc); border-radius: 22px; padding: 8px 16px; font-size: 14px; font-weight: 700; }
+.appview .wl-chip svg{ width: 22px; height: 22px; }
+.appview .wl-foot{ flex: 0 0 auto; padding: 8px 26px calc(22px + env(safe-area-inset-bottom)); }
+.appview .wl-dots{ display: flex; justify-content: center; gap: 8px; margin-bottom: 14px; }
+.appview .wl-dots i{ width: 8px; height: 8px; border-radius: 4px; background: #C9C6C0; transition: all .35s; }
+.appview .wl-dots i.on{ width: 26px; background: var(--acc); }
+.appview .wl-btn{ display: block; width: 100%; height: 54px; border: 0; border-radius: 18px; background: var(--acc); color: #fff; font-size: 18px; font-weight: 700; box-shadow: 0 10px 26px rgba(214,79,10,.35); transition: transform .15s, opacity .2s; }
+.appview .wl-btn:active{ transform: scale(.97); }
+.appview .wl-btn:disabled{ opacity: .45; }
+.appview .wl-conf{ position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.appview .wl-conf i{ position: absolute; top: -20px; opacity: 0; animation-name: wlfall; animation-timing-function: ease-in; animation-iteration-count: infinite; }
+@keyframes appview-wlfall{ 0% { transform: translateY(0) rotate(var(--r)); opacity: 1; } 100% { transform: translateY(105vh) rotate(calc(var(--r) + 540deg)); opacity: .9; } }
+@media (prefers-reduced-motion: reduce){.appview .wl *, .appview .wl{ animation-duration: .01ms !important; animation-iteration-count: 1 !important; }}
+.appview .wl-top.hide{ border-radius: 0; }
+.appview .wl-stage{ scroll-padding-bottom: 20px; }
+.appview .wl-body h1, .appview .wl-body p{ unicode-bidi: plaintext; }
+.appview .wl-conf{ z-index: 1; }
+.appview .ug{ position: fixed; inset: 0; z-index: 90; background: var(--bg); display: flex; flex-direction: column; height: 100vh; height: 100dvh; contain: paint; }
+.appview .ug-top{ position: relative; flex: 0 0 auto; height: clamp(120px, 26dvh, 230px); display: flex; align-items: center; justify-content: center; background: linear-gradient(160deg, #D64F0A, #F08A3C); border-radius: 0 0 40px 40px; overflow: hidden; }
+.appview .ug-ic{ position: relative; height: 56%; max-height: 104px; aspect-ratio: 1; border-radius: 28%; background: #fff; box-shadow: 0 14px 34px rgba(0,0,0,.22); display: flex; align-items: center; justify-content: center; animation: appview-ugbob 2s ease-in-out infinite; }
+@keyframes appview-ugbob{ 0%,100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+.appview .ug-stage{ flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 20px 26px 12px; display: flex; flex-direction: column; }
+.appview .ug-body{ margin: auto 0; text-align: center; }
+.appview .ug h1{ font-size: clamp(22px, 3.4dvh, 27px); font-weight: 800; color: var(--text); }
+.appview .ug p{ font-size: 15px; color: var(--sub); line-height: 1.75; margin-top: 10px; }
+.appview .ug .ug-ver{ color: var(--acc); font-weight: 700; margin-top: 6px; }
+.appview .ug-notes{ margin-top: 12px; background: #fff; border-radius: 16px; padding: 12px 14px; font-size: 14px; line-height: 1.8; color: var(--text); text-align: right; white-space: pre-wrap; box-shadow: var(--shadow-sm); }
+.appview .ug-bar{ margin-top: 14px; height: 10px; border-radius: 6px; background: #E4E1DB; overflow: hidden; }
+.appview .ug-bar i{ display: block; height: 100%; border-radius: 6px; background: var(--acc); transition: width .25s; }
+.appview .ug-err{ color: #B3261E !important; font-weight: 600; }
+.appview .ug-foot{ flex: 0 0 auto; padding: 8px 26px calc(22px + env(safe-area-inset-bottom)); }
+.appview .ug-later{ display: block; margin: 10px auto 0; background: none; border: 0; color: var(--mut); font-size: 14px; padding: 6px 14px; }
+.appview .ug-foot .wl-btn{ width: 100%; }
+.appview, .appview{ overscroll-behavior-y: none; }
+.appview .topbar{
+  position: sticky; top: 0; z-index: 20; background: var(--bg);
+  padding-top: calc(14px + env(safe-area-inset-top, 0px)); padding-bottom: 10px;
+  transition: box-shadow .2s ease;
+}
+.appview .topbar.scrolled{ box-shadow: 0 6px 16px rgba(20, 22, 25, .10); }
+.appview .phead{
+  position: sticky; top: 0; z-index: 20; background: var(--bg);
+  padding-top: calc(14px + env(safe-area-inset-top, 0px)); padding-bottom: 10px;
+}
+.appview .modal .phead{ position: static; }
+.appview .car, .appview .cats{ touch-action: pan-x pan-y; overflow-anchor: none; }
+.appview .car{ min-height: 190px; }
+.appview, .appview{ height: 100%; overflow: hidden; }
+.appview{ height: 100%; }
+.appview .app.shell{ display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+.appview .scroll{ flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: 28px; }
+.appview .navwrap{ flex: 0 0 auto; padding: 8px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--bg); position: relative; z-index: 30; }
+.appview .app.typing .navwrap{ display: none; }
+.appview .dcentry{ display: flex; align-items: center; gap: 14px; width: calc(100% - 40px); margin: 16px 20px 0; padding: 14px; border: 2px solid rgba(214,79,10,.3); background: var(--card); border-radius: 22px; box-shadow: var(--shadow-sm); text-align: right; font: inherit; color: var(--text); }
+.appview .dcring{ position: relative; width: 58px; height: 58px; border-radius: 18px; background: linear-gradient(135deg, #D64F0A, #F2781E); flex: none; box-shadow: 0 8px 18px rgba(214,79,10,.3); overflow: hidden; }
+.appview .dcring i{ position: absolute; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); inset: 12px; }
+.appview .dcring i:nth-child(2){ inset: 19px; }
+.appview .dcring i:nth-child(3){ inset: 26px; background: #fff; border: 0; }
+.appview .dcring::after{ content: ''; position: absolute; inset: 0; background: conic-gradient(from 0deg, transparent 0 300deg, rgba(255,255,255,.65) 360deg); animation: appview-dcspin 2.4s linear infinite; }
+.appview .dctxt{ flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.appview .dctxt b{ font-size: 16px; }
+.appview .dctxt b em{ font-style: normal; font-size: 11px; background: var(--acc); color: #fff; padding: 2px 9px; border-radius: 99px; margin-right: 6px; }
+.appview .dctxt small{ font-size: 12px; color: var(--mut); line-height: 1.6; }
+.appview .dcgo{ font-size: 24px; color: var(--acc); }
+@keyframes appview-dcspin{ to { transform: rotate(360deg); } }
+.appview .dchero{ position: relative; margin: 14px 20px 0; padding: 20px; border-radius: 26px; background: linear-gradient(135deg, #D64F0A, #F2781E); color: #fff; overflow: hidden; box-shadow: 0 16px 34px rgba(214,79,10,.3); }
+.appview .dchero .c1{ position: absolute; width: 190px; height: 190px; border-radius: 50%; background: rgba(255,255,255,.12); left: -60px; top: -60px; }
+.appview .dchero .c2{ position: absolute; width: 120px; height: 120px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); left: 20px; bottom: -40px; }
+.appview .dctag{ position: relative; display: inline-block; font-size: 12px; background: rgba(255,255,255,.25); padding: 3px 12px; border-radius: 99px; }
+.appview .dchero h3{ position: relative; font-size: 22px; margin: 10px 0 6px; }
+.appview .dchero p{ position: relative; font-size: 13.5px; line-height: 1.8; }
+.appview .dcstart{ position: relative; margin-top: 14px; background: #fff; color: #15181B; border: 0; font: inherit; font-size: 16px; padding: 12px 30px; border-radius: 16px; box-shadow: 0 8px 18px rgba(0,0,0,.18); }
+.appview .dcstart:disabled{ opacity: .6; }
+.appview .dcnote{ margin: 12px 20px 0; padding: 14px; border-radius: 18px; background: #FFF1D6; color: #5A3600; }
+.appview .dcnote.soft{ background: #EEF2F6; color: #15181B; }
+.appview .dcnote b{ font-size: 14px; }
+.appview .dcnote p{ font-size: 12.5px; line-height: 1.8; margin-top: 4px; }
+.appview .dcperm{ margin-top: 10px; border: 0; font: inherit; font-size: 14px; background: #15181B; color: #fff; padding: 10px 18px; border-radius: 14px; }
+.appview .dcfeat{ margin: 14px 20px 0; display: flex; flex-direction: column; gap: 8px; }
+.appview .dcf{ background: var(--card); border-radius: 16px; padding: 12px 14px; font-size: 13.5px; display: flex; gap: 10px; align-items: center; box-shadow: var(--shadow-sm); }
+.appview .dcfull{ position: fixed; inset: 0; z-index: 90; background: #0a0a10; color: #fff; overflow: hidden; display: flex; justify-content: center; }
+.appview .dcglow{ position: absolute; left: 50%; top: 22%; width: 520px; height: 520px; margin-left: -260px; background: radial-gradient(circle, rgba(242,120,30,.34), transparent 62%); animation: appview-dcpulse 3s ease-in-out infinite; }
+@keyframes appview-dcpulse{ 0%,100% { opacity: .7; transform: scale(1); } 50% { opacity: 1; transform: scale(1.08); } }
+.appview .dcfull-in{ position: relative; width: 100%; max-width: 480px; padding: calc(env(safe-area-inset-top, 0px) + 44px) 20px 30px; text-align: center; }
+.appview .dcfull h2{ font-size: 26px; font-weight: 700; }
+.appview .dcsub{ margin-top: 6px; font-size: 15px; color: #E3E5EA; min-height: 24px; }
+.appview .radar{ position: relative; width: 270px; height: 270px; margin: 24px auto 20px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.05), rgba(255,255,255,.02)); border: 1.5px solid rgba(242,120,30,.55); }
+.appview .radar .rg{ position: absolute; border-radius: 50%; border: 1px solid rgba(242,120,30,.35); }
+.appview .radar .r1{ inset: 36px; }
+.appview .radar .r2{ inset: 72px; }
+.appview .radar .r3{ inset: 104px; border-color: rgba(242,120,30,.5); }
+.appview .radar .r4{ inset: 124px; }
+.appview .radar .rl{ position: absolute; background: rgba(255,255,255,.12); }
+.appview .radar .rl.h{ left: 0; right: 0; top: 50%; height: 1px; }
+.appview .radar .rl.v{ top: 0; bottom: 0; left: 50%; width: 1px; }
+.appview .radar .sweep{ position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 255deg, rgba(242,120,30,.0) 255deg, rgba(242,120,30,.55) 358deg, #FFB070 360deg); animation: appview-dcspin 2.2s linear infinite; }
+.appview .radar .wave{ position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 2px solid #F2781E; opacity: 0; animation: appview-dcwave 2.6s ease-out infinite; }
+.appview .radar .w2{ animation-delay: .85s; }
+.appview .radar .w3{ animation-delay: 1.7s; }
+@keyframes appview-dcwave{ 0% { transform: scale(.4); opacity: .8; } 100% { transform: scale(6.4); opacity: 0; } }
+.appview .radar .blip{ position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #FFC857; box-shadow: 0 0 0 0 rgba(255,200,87,.7); animation: appview-dcblip 2.2s ease-out infinite; }
+.appview .radar .b1{ left: 62%; top: 22%; background: #F2781E; }
+.appview .radar .b2{ left: 24%; top: 34%; animation-delay: .5s; }
+.appview .radar .b3{ left: 70%; top: 66%; animation-delay: 1s; background: #fff; }
+.appview .radar .b4{ left: 34%; top: 72%; animation-delay: 1.5s; background: #F2781E; }
+.appview .radar .b5{ left: 50%; top: 12%; animation-delay: 1.8s; }
+@keyframes appview-dcblip{ 0% { box-shadow: 0 0 0 0 rgba(255,200,87,.7); } 70%,100% { box-shadow: 0 0 0 16px rgba(255,200,87,0); } }
+.appview .rcenter{ position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 120px; height: 120px; border-radius: 50%; background: rgba(10,10,16,.82); border: 1px solid rgba(255,255,255,.2); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.appview .rcenter b{ font-size: 34px; line-height: 1; direction: ltr; }
+.appview .rcenter span{ font-size: 11px; color: #D5D8DE; margin-top: 4px; }
+.appview .dcsteps{ display: flex; flex-direction: column; gap: 8px; }
+.appview .dcstep{ display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 16px; background: linear-gradient(135deg, rgba(255,255,255,.14), rgba(255,255,255,.05)); border: 1px solid rgba(255,255,255,.18); font-size: 14.5px; color: #F2F3F6; text-align: right; }
+.appview .dcstep .tick{ width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255,255,255,.3); display: flex; align-items: center; justify-content: center; font-size: 13px; transition: all .3s; }
+.appview .dcstep.done .tick{ background: #1FA855; border-color: #1FA855; color: #fff; }
+.appview .prings{ position: relative; width: 250px; height: 250px; margin: 22px auto 18px; }
+.appview .prings .pct{ position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.appview .prings .pct b{ font-size: 40px; direction: ltr; }
+.appview .pglass{ display: flex; flex-direction: column; gap: 9px; }
+.appview .glassrow{ display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-radius: 18px; background: linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.05)); border: 1px solid rgba(255,255,255,.2); font-size: 14.5px; transition: all .4s ease; }
+.appview .gtick{ width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.12); color: transparent; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: all .3s; }
+.appview .gtick.on{ background: #1FA855; color: #fff; }
+.appview .dcsum{ display: flex; align-items: center; gap: 16px; margin: 14px 20px 0; padding: 16px; background: var(--card); border-radius: 24px; box-shadow: var(--shadow-sm); }
+.appview .dcring2{ position: relative; flex: none; }
+.appview .dcring2 svg{ display: block; }
+.appview .dcring2c{ position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.appview .dcring2c b{ font-size: 30px; line-height: 1; }
+.appview .dcring2c small{ font-size: 11px; color: var(--mut); }
+.appview .dcsumt{ display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.appview .dcsumt b{ font-size: 16.5px; }
+.appview .dcsumt span{ font-size: 12.5px; color: var(--mut); line-height: 1.7; }
+.appview .dctabs{ display: flex; gap: 8px; margin: 0 20px; background: #ECE9E3; padding: 4px; border-radius: 16px; }
+.appview .dctabs button{ flex: 1; border: 0; font: inherit; font-size: 14px; padding: 10px; border-radius: 12px; background: transparent; color: var(--sub); }
+.appview .dctabs button.on{ background: #fff; color: var(--acc); box-shadow: var(--shadow-sm); }
+.appview .dctotal{ display: flex; align-items: baseline; gap: 8px; margin: 14px 24px 4px; flex-wrap: wrap; }
+.appview .dctotal b{ font-size: 44px; line-height: 1; direction: ltr; }
+.appview .dctotal span{ font-size: 17px; }
+.appview .dctotal small{ font-size: 12.5px; color: var(--mut); width: 100%; }
+.appview .dcrows{ display: flex; flex-direction: column; gap: 8px; margin: 8px 20px 0; }
+.appview .dcrow{ display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 18px; padding: 12px; box-shadow: var(--shadow-sm); animation: appview-dcin .5s ease both; }
+@keyframes appview-dcin{ from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.appview .dcai{ width: 42px; height: 42px; border-radius: 12px; flex: none; object-fit: cover; }
+.appview .dcai.let{ display: flex; align-items: center; justify-content: center; color: #fff; font-size: 18px; }
+.appview .dcrm{ flex: 1; min-width: 0; }
+.appview .dcrt{ display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.appview .dcrt b{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.appview .dcrt span{ color: var(--sub); font-size: 13px; flex: none; direction: ltr; }
+.appview .dcbar{ height: 9px; border-radius: 9px; background: #ECE9E3; overflow: hidden; margin: 7px 0 2px; }
+.appview .dcbar i{ display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #D64F0A, #F2781E); }
+.appview .dcbg{ display: inline-block; font-style: normal; font-size: 11.5px; background: #FFF1D6; color: #7A4A00; padding: 2px 10px; border-radius: 99px; margin-top: 4px; }
+.appview .dcempty{ text-align: center; padding: 18px; color: var(--mut); font-size: 13.5px; }
+.appview .dctip{ margin: 12px 20px 0; padding: 14px 16px; background: var(--card); border-radius: 20px; border-right: 6px solid var(--acc); box-shadow: var(--shadow-sm); }
+.appview .dctip-h{ color: var(--acc); font-size: 14px; }
+.appview .dctip p{ font-size: 13.5px; line-height: 1.8; margin: 6px 0 10px; }
+.appview .dctip button{ width: 100%; border: 0; font: inherit; font-size: 14.5px; color: #fff; padding: 12px; border-radius: 14px; background: linear-gradient(135deg, #D64F0A, #F2781E); }
+.appview .dcgrid{ display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 20px; }
+.appview .dccard{ background: var(--card); border-radius: 18px; padding: 13px 14px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 4px; }
+.appview .dccard.wide{ grid-column: 1 / -1; }
+.appview .dccard .dct{ font-size: 12.5px; color: var(--mut); }
+.appview .dccard b{ font-size: 24px; }
+.appview .dccard small{ font-size: 12.5px; color: var(--sub); }
+.appview .hv{ font-style: normal; }
+.appview .hv.good{ color: #12803A; }
+.appview .hv.warn{ color: #9A5B00; }
+.appview .hv.bad{ color: #B91C1C; }
+.appview .dcacts{ margin: 16px 20px 0; }
+.appview .dcsend{ display: block; text-align: center; text-decoration: none; background: #1FA855; color: #fff; padding: 15px; border-radius: 16px; font-size: 15.5px; box-shadow: 0 10px 22px rgba(31,168,85,.28); }
+.appview .dcacts2{ display: flex; gap: 10px; margin-top: 10px; }
+.appview .dcsec{ flex: 1; border: 0; font: inherit; font-size: 14.5px; color: var(--acc); background: #fff; padding: 13px; border-radius: 14px; box-shadow: inset 0 0 0 1.5px var(--acc); }
+.appview .dcfoot{ margin-top: 12px; font-size: 11.5px; color: var(--mut); text-align: center; line-height: 1.7; }
+@media (prefers-reduced-motion: reduce){.appview .dcring::after, .appview .radar .sweep, .appview .radar .wave, .appview .radar .blip, .appview .dcglow{ animation: none; }.appview .dcrow{ animation: none; }}
+.appview .techlist{ margin: 0 20px; display: flex; flex-direction: column; gap: 10px; }
+.appview .tech{ display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 18px; padding: 12px; box-shadow: var(--shadow-sm); }
+.appview .tav{ width: 44px; height: 44px; border-radius: 14px; background: linear-gradient(135deg, #D64F0A, #F2781E); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; flex: none; }
+.appview .tinfo{ flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.appview .tinfo b{ font-size: 15px; }
+.appview .tinfo span{ font-size: 12px; color: var(--mut); }
+.appview .tbtn{ width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 20px; flex: none; }
+.appview .tbtn.call{ background: #E8F0FE; }
+.appview .tbtn.wa{ background: #E3F4EA; }
+.appview .cashbox{ margin: 8px 20px 4px; padding: 14px; background: var(--card); border-radius: 22px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 14px; }
+.appview .cashhead{ display: flex; justify-content: space-between; align-items: center; }
+.appview .cashhead b{ font-size: 16px; }
+.appview .cashhead span{ font-size: 11px; color: #12803A; background: #E3F4EA; padding: 3px 10px; border-radius: 99px; }
+.appview .cashrow h5{ font-size: 14px; margin-bottom: 8px; }
+.appview .cashfields{ display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.appview .cashbtn{ display: block; width: 100%; text-align: center; border: 0; font: inherit; font-size: 14.5px; color: #fff; background: linear-gradient(135deg, #D64F0A, #F2781E); padding: 12px; border-radius: 14px; text-decoration: none; }
+.appview .cashbtn:disabled, .appview .cashbtn.off{ opacity: .4; }
+.appview .cashhint{ margin-top: 8px; font-size: 11.5px; color: var(--mut); line-height: 1.8; }
+.appview .cashnote{ margin-top: 6px; font-size: 12px; color: #7A4A00; background: #FFF1D6; padding: 8px 10px; border-radius: 12px; line-height: 1.8; }
+.appview .crow.col{ flex-direction: column; align-items: stretch; gap: 10px; }
+.appview .crow-top{ display: flex; align-items: center; gap: 10px; }
+.appview .pfields{ display: flex; flex-direction: column; gap: 8px; }
+.appview .shopcard.col{ flex-direction: column; align-items: stretch; gap: 10px; }
+.appview .shoprow{ display: flex; align-items: center; gap: 12px; }
+.appview .callbtn.off{ opacity: .4; }
+.appview .apptoast{
+  flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin: calc(10px + env(safe-area-inset-top, 0px)) 16px 0;
+  padding: 11px 14px;
+  background: var(--card);
+  border: 1px solid rgba(22, 163, 74, .22);
+  border-radius: 14px;
+  box-shadow: 0 8px 20px rgba(20, 22, 25, .10);
+  color: #15803D; font-size: 13px; font-weight: 700;
+  animation: appview-apptoastin .22s ease both;
+}
+.appview .apptoast .atic{
+  width: 22px; height: 22px; border-radius: 50%; flex: none;
+  background: rgba(22, 163, 74, .14); color: #16A34A;
+  display: flex; align-items: center; justify-content: center;
+}
+@keyframes appview-apptoastin{ from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce){.appview .apptoast{ animation: none; }}

@@ -3,8 +3,8 @@ import { db, ref, push, set, update, remove } from '../firebase';
 import { useNode } from '../hooks';
 import { usePagedNode, bumpStat, tmo } from '../lib/feed';
 import { safeImage } from '../lib/util';
-import { CATEGORIES, DEVICE_TYPES, fmtPrice } from '../defaults';
-import { ProductPreview } from '../Preview';
+import { CATEGORIES, DEVICE_TYPES, fmtPrice, catLabel } from '../defaults';
+import AppProductPreview from '../appview/AppProductPreview';
 import ImageUploader from '../components/ImageUploader';
 import { deletePhotos } from '../lib/upload';
 
@@ -17,6 +17,7 @@ export default function Products() {
   const [editId, setEditId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [savedPid, setSavedPid] = useState(''); // الصورة المحفوظة فعلًا للمنتج اللي بيتعدّل
+  const [formOpen, setFormOpen] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
@@ -72,6 +73,7 @@ export default function Products() {
     discardUnsaved();
     setEditId(p.id); setSavedPid(p.imagePublicId || '');
     setForm({ ...empty, ...Object.fromEntries(Object.keys(empty).map((k) => [k, p[k] == null ? empty[k] : p[k]])), category: p.category || CATEGORIES[0], condition: p.condition || '' });
+    setFormOpen(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -86,8 +88,29 @@ export default function Products() {
     setTimeout(() => setMsg(''), 5000);
   };
 
+  // الأقسام: أقسام التطبيق الأربعة بالترتيب، وأي قسم تاني موجود في البيانات بيظهر في الآخر
+  const sections = useMemo(() => {
+    const keys = [...CATEGORIES];
+    products.forEach((p) => { const c = p.category || ''; if (c && !keys.includes(c)) keys.push(c); });
+    return keys.map((k) => ({
+      key: k,
+      label: catLabel(k),
+      rows: products.filter((p) => (p.category || '') === k),
+    }));
+  }, [products]);
+  const [folded, setFolded] = useState({});
+
   return (
     <>
+      <div className="pagehead">
+        <div>
+          <h3>المنتجات ({products.length})</h3>
+          <div className="muted">مقسّمة على أقسام التطبيق — كل قسم في كارت لوحده.</div>
+        </div>
+        <button className="btn" onClick={() => { setFormOpen((v) => !v); if (!editId) setForm(empty); }}>{formOpen ? 'قفل الفورم' : '+ منتج جديد'}</button>
+      </div>
+
+      {formOpen && (
       <div className="pvwrap">
       <div className="formcard">
         <h3>{editId ? 'تعديل منتج' : 'إضافة منتج جديد'}</h3>
@@ -157,31 +180,44 @@ export default function Products() {
           {editId && <button className="btn ghost" onClick={() => { discardUnsaved(); setEditId(null); setSavedPid(''); setForm(empty); }}>إلغاء</button>}
         </div>
       </div>
-      <ProductPreview form={form} />
+      <AppProductPreview form={form} settings={settings} />
       </div>
+      )}
 
-      <div className="sectiontitle">المنتجات ({products.length})</div>
       {products.length === 0 && <div className="empty">مفيش منتجات لسه</div>}
-      {products.map((p) => (
-        <div key={p.id} className="card">
-          <div className="prodrow">
-            <div className="prodthumb" style={safeImage(p.image) ? { backgroundImage: `url(${safeImage(p.image)})` } : {}} />
-            <div className="grow">
-              <h4 dir="auto">{p.name}</h4>
-              {p.specs && <div className="muted" dir="auto">{p.specs}</div>}
-              <div className="row" style={{ marginTop: 4, gap: 8 }}>
-                <span className="price">{fmtPrice(p.price)} ج.م</span>
-                <span className="catbadge">{p.category}</span>
-                {p.condition && <span className="muted">({p.condition})</span>}
+
+      <div className="sections">
+        {sections.map((sec) => (
+          <section key={sec.key} className={`gcard ${folded[sec.key] ? 'folded' : ''}`}>
+            <div className="ghead" role="button" onClick={() => setFolded((f) => ({ ...f, [sec.key]: !f[sec.key] }))}>
+              <b>{sec.label}</b>
+              <span className="gcount">{sec.rows.length}</span>
+              <span className="gchev">{folded[sec.key] ? '▸' : '▾'}</span>
+            </div>
+            {!folded[sec.key] && (
+              <div className="gbody">
+                {sec.rows.length === 0 && <div className="gempty">مفيش منتجات في القسم ده</div>}
+                {sec.rows.map((p) => (
+                  <div key={p.id} className="pitem">
+                    <div className="prodthumb" style={safeImage(p.image) ? { backgroundImage: `url(${safeImage(p.image)})` } : {}} />
+                    <div className="grow">
+                      <h4 dir="auto">{p.name}</h4>
+                      {p.specs && <div className="muted" dir="auto">{p.specs}</div>}
+                      <div className="row" style={{ marginTop: 4, gap: 8 }}>
+                        <span className="price">{fmtPrice(p.price)} ج.م</span>
+                      </div>
+                    </div>
+                    <div className="row">
+                      <button className="btn small ghost" onClick={() => edit(p)}>تعديل</button>
+                      <button className="btn small danger" onClick={() => del(p)}>مسح</button>
+                    </div>
+                  </div>
+                ))}
               </div>
-            </div>
-            <div className="row">
-              <button className="btn small ghost" onClick={() => edit(p)}>تعديل</button>
-              <button className="btn small danger" onClick={() => del(p)}>مسح</button>
-            </div>
-          </div>
-        </div>
-      ))}
+            )}
+          </section>
+        ))}
+      </div>
       {hasMore && products.length > 0 && <button className="more" onClick={loadMore}>عرض المزيد <span>(١٠ كل مرة)</span></button>}
     </>
   );

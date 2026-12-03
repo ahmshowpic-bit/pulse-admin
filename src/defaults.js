@@ -26,7 +26,16 @@ export const DEFAULT_SETTINGS = {
   uploadPreset: '',
 };
 
-export const CATEGORIES = ['موبايلات جديدة', 'موبايلات مستعملة'];
+// نفس أقسام التطبيق الأربعة (شاشة الرئيسية > الأقسام)
+export const CATEGORIES = ['موبايلات جديدة', 'موبايلات مستعملة', 'جراب أو اسكرينة', 'صيانة'];
+// الاسم المختصر اللي بيتعرض في رأس القسم جوه اللوحة
+export const CAT_SHORT = {
+  'موبايلات جديدة': 'جديدة',
+  'موبايلات مستعملة': 'مستعملة',
+  'جراب أو اسكرينة': 'جراب أو اسكرينة',
+  'صيانة': 'صيانة',
+};
+export const catLabel = (c) => CAT_SHORT[c] || c || 'من غير قسم';
 export const DEVICE_TYPES = ['iPhone', 'Android', 'أخرى'];
 export const DESTS = [
   ['', 'من غير وجهة (يفتح الأقسام)'],

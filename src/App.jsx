@@ -15,20 +15,25 @@ const Push = React.lazy(() => import('./pages/Push'));
 const FixBanner = React.lazy(() => import('./pages/FixBanner'));
 const Fixes = React.lazy(() => import('./pages/Fixes'));
 const ContactSettings = React.lazy(() => import('./pages/ContactSettings'));
+const AppPreview = React.lazy(() => import('./pages/AppPreview'));
 
 // 6 مجموعات رئيسية، وتحت كل واحدة تبويبات فرعية
 const GROUPS = [
   { key: 'today', label: 'اليوم', icon: 'home', to: '/today', subs: [] },
   { key: 'requests', label: 'الطلبات', icon: 'requests', to: '/requests', subs: [] },
-  { key: 'store', label: 'المتجر', icon: 'cats', to: '/store/products', subs: [['/store/products', 'المنتجات'], ['/store/offers', 'العروض']] },
+  { key: 'store', label: 'المتجر', icon: 'cats', to: '/store/products', subs: [['/store/products', 'المنتجات'], ['/store/offers', 'العروض'], ['/store/preview', 'معاينة التطبيق']] },
   { key: 'services', label: 'الخدمات', icon: 'fix', to: '/services/fix', subs: [['/services/fix', 'بانر الصيانة'], ['/services/fixes', 'الأعطال'], ['/services/codes', 'أكواد الشبكات']] },
   { key: 'contact', label: 'التواصل', icon: 'contact', to: '/contact/status', subs: [['/contact/status', 'حالة المحل'], ['/contact/push', 'إشعارات العملاء']] },
   { key: 'settings', label: 'الإعدادات', icon: 'shield', to: '/settings', subs: [] },
 ];
 
+// الصفحات اللي بتستفيد من عرض الشاشة الكبيرة (أقسام جنب بعض / معاينة جنب المحرر)
+const WIDE = ['/requests', '/store/products', '/store/preview'];
+
 function Layout({ children }) {
   const { pathname } = useLocation();
   const group = GROUPS.find((g) => pathname === g.to || pathname.startsWith(`/${g.key}`)) || GROUPS[0];
+  const wide = WIDE.includes(pathname);
   return (
     <div className="shell">
       <aside className="side">
@@ -40,7 +45,7 @@ function Layout({ children }) {
         ))}
         <button className="logoutbtn side-out" onClick={() => signOut(auth)}>تسجيل الخروج</button>
       </aside>
-      <main className="main">
+      <main className={`main ${wide ? 'wide' : ''}`}>
         <div className="mhead">
           <h2>{group.label}</h2>
           <button className="logoutbtn top-out" onClick={() => signOut(auth)}>خروج</button>
@@ -83,6 +88,7 @@ export default function App() {
           <Route path="/requests" element={P(<Requests />)} />
           <Route path="/store/products" element={P(<Products />)} />
           <Route path="/store/offers" element={P(<Offers />)} />
+          <Route path="/store/preview" element={P(<AppPreview />)} />
           <Route path="/services/fix" element={P(<FixBanner />)} />
           <Route path="/services/fixes" element={P(<Fixes />)} />
           <Route path="/services/codes" element={P(<Codes />)} />
