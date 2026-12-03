@@ -11,7 +11,7 @@ import { deletePhotos } from '../lib/upload';
 // صفحة الأخبار والعروض: عرض نصي أو عرض بصورة (بانر) في نفس الشرائح
 export default function Offers() {
   const settings = useNode('settings', null);
-  const { items: offers, hasMore, loadMore, upsertLocal, removeLocal } = usePagedNode('offers');
+  const { items: offers, loading, error, hasMore, loadMore, reload, upsertLocal, removeLocal } = usePagedNode('offers');
   const countActive = (list) => list.filter((o) => o && o.active !== false).length;
 
   const empty = { type: 'text', title: '', text: '', badge: '', btnLabel: '', image: '', imagePublicId: '', caption: '', dest: '', hero: false };
@@ -59,6 +59,7 @@ export default function Offers() {
       bumpStat('offersActive', countActive(editId ? offers.map((x) => (x.id === editId ? { ...x, ...data } : x)) : [...offers, data]));
       await set(ref(db, 'settings/versions/offers'), Date.now());
       setForm(empty); setEditId(null); setSavedPid(''); setMsg('اتحفظ ✓ وظهر في التطبيق');
+      reload(); // القايمة تتحدث من الداتا نفسها بعد الإضافة
       setTimeout(() => setMsg(''), 3000);
     } catch (ex) { setErr('الحفظ ما تمش.'); }
     setBusy(false);
@@ -87,6 +88,7 @@ export default function Offers() {
     const target = offers.find((x) => x.id === id);
     await remove(ref(db, `offers/${id}`));
     await removeLocal(id);
+    reload(); // القايمة تتحدث بعد المسح
     bumpStat('offersActive', Math.max(0, countActive(offers.filter((o) => o.id !== id))));
     await set(ref(db, 'settings/versions/offers'), Date.now());
     const r = await deletePhotos([target && target.imagePublicId]);
@@ -175,8 +177,17 @@ export default function Offers() {
         <OfferPreview form={form} />
       </div>
 
-      <div className="sectiontitle">العروض ({offers.length})</div>
-      {offers.length === 0 && <div className="empty">مفيش عروض لسه</div>}
+      <div className="sectiontitle" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <span>العروض ({offers.length})</span>
+        <button className="btn small ghost" onClick={reload} disabled={loading} style={{ marginInlineStart: 'auto' }}>{loading ? 'بيحدّث…' : '↻ تحديث'}</button>
+      </div>
+      {error && (
+        <div className="errmsg" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span className="grow">{error}</span>
+          <button className="btn small ghost" onClick={reload}>حاول تاني</button>
+        </div>
+      )}
+      {!error && !loading && offers.length === 0 && <div className="empty">مفيش عروض لسه</div>}
       {offers.map((o) => (
         <div key={o.id} className="card">
           <div className="row">

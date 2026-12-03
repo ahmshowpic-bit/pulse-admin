@@ -142,7 +142,7 @@ export default async function handler(req, res) {
     }
   }
   const entries = [...latest.values(), ...loose];
-  const list = entries.map(([k, v]) => ({ key: k, name: v.name || '', platform: v.platform || '', updatedAt: v.updatedAt || 0 }));
+  const list = entries.map(([k, v]) => ({ key: k, name: v.name || '', platform: v.platform || '', deviceModel: v.deviceModel || '', updatedAt: v.updatedAt || 0 }));
   if (isList) return res.json({ devices: entries.length, pruned, list });
   const fcmUrl = `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`;
 

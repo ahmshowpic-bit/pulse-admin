@@ -52,30 +52,26 @@ export const TRANSFER_TEMPLATES = {
 export const DEFAULT_CODES = {
   'فودافون': [
     { label: 'معرفة رصيدك', code: '*868*1#' },
-    { label: 'رصيد فودافون كاش', code: '*9*13#' },
-    { label: 'تحويل فودافون كاش', code: '*9*7#' },
-    { label: 'شحن كارت', code: '*858#' },
+    { label: 'شحن كارت', code: '*858*{card}#' },
     { label: 'معرفة رقمك', code: '*878#' },
   ],
   'أورانج': [
     { label: 'معرفة رصيدك', code: '#100#' },
+    { label: 'شحن كارت', code: '#102#' },
     { label: 'أورانج كاش (القائمة)', code: '#7115#' },
     { label: 'باقات الإنترنت', code: '#222#' },
   ],
   'اتصالات': [
     { label: 'معرفة رصيدك', code: '*555#' },
-    { label: 'شحن كارت', code: '*555#' },
-    { label: 'تحويل رصيد', code: '*770#' },
-    { label: 'اتصالات كاش — تحويل', code: '*777*1#' },
-    { label: 'رصيد اتصالات كاش', code: '*777*4#' },
+    { label: 'شحن كارت', code: '*556*{card}#' },
+    { label: 'تحويل رصيد', code: '*557*{number}*{amount}#' },
     { label: 'معرفة رقمك', code: '*947#' },
   ],
   'وي': [
     { label: 'معرفة رصيدك', code: '*550#' },
-    { label: 'شحن كارت', code: '*555#' },
-    { label: 'تحويل رصيد', code: '*551#' },
+    { label: 'شحن كارت', code: '*555*{card}#' },
+    { label: 'تحويل رصيد', code: '*551*{number}*{amount}#' },
     { label: 'المتبقي من الباقة', code: '*414#' },
-    { label: 'محفظة WE Pay (القائمة)', code: '*7#' },
     { label: 'معرفة رقمك', code: '*688#' },
   ],
 };
@@ -90,4 +86,19 @@ export function fmtPrice(v) {
   if (!int) return s;
   const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return dot === -1 ? grouped : grouped + clean.slice(dot);
+}
+
+export function companiesFrom(raw) {
+  const fallback = NETWORKS.map((n, i) => ({ id: n, name: n, order: i + 1, active: true, builtin: true }));
+  const node = raw && raw.companies;
+  if (!node || typeof node !== 'object') return fallback;
+  const list = Object.entries(node).map(([id, v]) => ({
+    id,
+    name: String((v && v.name) || '').trim(),
+    order: Number(v && v.order) || 0,
+    active: !(v && v.active === false),
+    createdAt: Number(v && v.createdAt) || 0,
+  })).filter((c) => c.name);
+  list.sort((a, b) => (a.order - b.order) || (a.createdAt - b.createdAt) || a.name.localeCompare(b.name));
+  return list.length ? list : fallback;
 }

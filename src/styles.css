@@ -239,3 +239,10 @@ button { font: inherit; cursor: pointer; }
   .formcard { padding: 14px; }
   .cropbox { max-width: 100%; }
 }
+
+/* ── وضع التعديل (قفل/فتح) — الأعطال وأكواد الشركات ── */
+.lockbar { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; margin-bottom: 14px; }
+.lockbar.on { background: #FFF7ED; border-color: #F5C79A; }
+.lockic { width: 34px; height: 34px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; background: #F1EFEA; flex: none; }
+.lockbar.on .lockic { background: #FDE7CF; }
+.lockbar b { display: block; font-size: 13.5px; }

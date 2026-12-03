@@ -202,7 +202,11 @@ export function usePagedNode(node) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [hasMore, setHasMore] = useState(false);
+  const [error, setError] = useState('');
+  const [tick, setTick] = useState(0);
   const lastKeyRef = useRef(null);
+  // إعادة قراءة يدوية (زرار تحديث) — بتفضّي الخطأ وبتقرا من جديد
+  const reload = useCallback(() => { setError(''); setLoading(true); setTick((t) => t + 1); }, []);
 
   useEffect(() => {
     let alive = true;
@@ -225,12 +229,16 @@ export function usePagedNode(node) {
           });
           setHasMore(page.length === PAGE);
           if (page.length) lastKeyRef.current = page[page.length - 1].id;
+          setError('');
         }
-      } catch (e) { /* تجاهل */ }
+      } catch (e) {
+        // مهم: الخطأ لازم يبان — صفحة فاضية مش معناها إن مفيش بيانات
+        if (alive) setError(/timeout/.test(String(e && e.message)) ? 'الاتصال بطيء والقراءة خدت وقت طويل. جرّب تحديث.' : 'القراءة فشلت: ' + errText(e));
+      }
       if (alive) setLoading(false);
     })();
     return () => { alive = false; };
-  }, [node]);
+  }, [node, tick]);
 
   const loadMore = useCallback(async () => {
     const cursor = lastKeyRef.current;
@@ -266,7 +274,7 @@ export function usePagedNode(node) {
     try { await set(ref(db, `deletedIds/${node}/${id}`), serverTimestamp()); } catch (e) { /* تجاهل */ }
   }, [node]);
 
-  return { items, loading, hasMore, loadMore, upsertLocal, removeLocal };
+  return { items, loading, error, hasMore, loadMore, reload, upsertLocal, removeLocal };
 }
 
 /* عدادات صغيرة بتتخزن في settings/stats (اللوحة بس اللي بتكتبها) */

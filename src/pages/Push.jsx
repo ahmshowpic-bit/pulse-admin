@@ -97,6 +97,7 @@ export default function Push() {
         {(devices || []).map((d) => (
           <div key={d.key} className="row" style={{ gap: 10, alignItems: 'center' }}>
             <span style={{ flex: 1 }}><bdi>{d.name || 'بدون اسم'}</bdi> — {d.platform === 'android-native' ? 'تطبيق أندرويد' : 'ويب'} — آخر تسجيل {when(d.updatedAt)}</span>
+            <span className="catbadge" dir="ltr" title="موديل الجهاز">{d.deviceModel || '—'}</span>
             <button className="btn small danger" onClick={() => removeDevice(d)}>مسح</button>
           </div>
         ))}
