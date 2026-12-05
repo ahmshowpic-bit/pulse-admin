@@ -10,7 +10,6 @@ import Overview from './pages/Overview';
 const Products = React.lazy(() => import('./pages/Products'));
 const Offers = React.lazy(() => import('./pages/Offers'));
 const Requests = React.lazy(() => import('./pages/Requests'));
-const Codes = React.lazy(() => import('./pages/Codes'));
 const Settings = React.lazy(() => import('./pages/Settings'));
 const Push = React.lazy(() => import('./pages/Push'));
 const FixBanner = React.lazy(() => import('./pages/FixBanner'));
@@ -22,7 +21,7 @@ const GROUPS = [
   { key: 'today', label: 'اليوم', icon: 'home', to: '/today', subs: [] },
   { key: 'requests', label: 'الطلبات', icon: 'requests', to: '/requests', subs: [] },
   { key: 'store', label: 'المتجر', icon: 'cats', to: '/store/products', subs: [['/store/products', 'المنتجات'], ['/store/offers', 'العروض']] },
-  { key: 'services', label: 'الخدمات', icon: 'fix', to: '/services/fix', subs: [['/services/fix', 'بانر الصيانة'], ['/services/fixes', 'الأعطال'], ['/services/codes', 'أكواد الشبكات']] },
+  { key: 'services', label: 'الخدمات', icon: 'fix', to: '/services/fix', subs: [['/services/fix', 'بانر الصيانة'], ['/services/fixes', 'الأعطال']] },
   { key: 'contact', label: 'التواصل', icon: 'contact', to: '/contact/status', subs: [['/contact/status', 'حالة المحل'], ['/contact/push', 'إشعارات العملاء']] },
   { key: 'settings', label: 'الإعدادات', icon: 'shield', to: '/settings', subs: [] },
 ];
@@ -97,13 +96,11 @@ export default function App() {
           <Route path="/store/offers" element={P(<Offers />)} />
           <Route path="/services/fix" element={P(<FixBanner />)} />
           <Route path="/services/fixes" element={P(<Fixes />)} />
-          <Route path="/services/codes" element={P(<Codes />)} />
           <Route path="/contact/status" element={P(<ContactSettings />)} />
           <Route path="/contact/push" element={P(<Push />)} />
           <Route path="/settings" element={P(<Settings />)} />
           <Route path="/products" element={<Navigate to="/store/products" replace />} />
           <Route path="/offers" element={<Navigate to="/store/offers" replace />} />
-          <Route path="/codes" element={<Navigate to="/services/codes" replace />} />
           <Route path="/push" element={<Navigate to="/contact/push" replace />} />
           <Route path="*" element={<Navigate to="/today" replace />} />
         </Routes>
