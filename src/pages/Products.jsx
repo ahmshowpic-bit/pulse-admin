@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { db, ref, push, set, update, remove, serverTimestamp } from '../firebase';
 import { useNode } from '../hooks';
-import { usePagedNode, bumpStat, tmo } from '../lib/feed';
+import { bumpStat, tmo } from '../lib/feed';
+import { useRestList } from '../lib/rest';
 import { safeImage } from '../lib/util';
 import { CATEGORIES, DEVICE_TYPES, fmtPrice, catLabel } from '../defaults';
 import AppProductPreview from '../appview/AppProductPreview';
@@ -10,7 +11,7 @@ import { deletePhotos } from '../lib/upload';
 
 export default function Products() {
   const settings = useNode('settings', null);
-  const { items: products, hasMore, loadMore, upsertLocal, removeLocal, error, reload } = usePagedNode('products');
+  const { items: products, upsertLocal, removeLocal, error, reload } = useRestList('products');
 
   const empty = { name: '', category: CATEGORIES[0], price: '', specs: '', image: '', imagePublicId: '', condition: '', deviceType: DEVICE_TYPES[0], storage: '', ram: '', screen: '', chipset: '', color: '', warranty: '', battery: '', details: '' };
   const [form, setForm] = useState(empty);
@@ -260,7 +261,6 @@ export default function Products() {
           </section>
         ))}
       </div>
-      {hasMore && products.length > 0 && <button className="more" onClick={loadMore}>عرض المزيد <span>(١٠ كل مرة)</span></button>}
     </>
   );
 }

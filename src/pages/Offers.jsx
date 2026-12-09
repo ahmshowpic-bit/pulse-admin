@@ -1,7 +1,8 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { db, ref, push, set, update, remove, get } from '../firebase';
 import { useNode } from '../hooks';
-import { usePagedNode, bumpStat } from '../lib/feed';
+import { bumpStat } from '../lib/feed';
+import { useRestList } from '../lib/rest';
 import { safeImage } from '../lib/util';
 import { offerToMarkdown, importOffer, downloadText, safeFileName } from '../lib/portable';
 import DestPicker from '../DestPicker';
@@ -12,8 +13,8 @@ import { deletePhotos } from '../lib/upload';
 // صفحة الأخبار والعروض: عرض نصي أو عرض بصورة (بانر) في نفس الشرائح
 export default function Offers() {
   const settings = useNode('settings', null);
-  const { items: offers, loading, error, hasMore, loadMore, reload, upsertLocal, removeLocal } = usePagedNode('offers');
-  const { items: products } = usePagedNode('products'); // أول منتجين للمعاينة (كروت حقيقية مش مربعات فاضية)
+  const { items: offers, loading, error, reload, upsertLocal, removeLocal } = useRestList('offers');
+  const { items: products } = useRestList('products'); // أول منتجين للمعاينة (كروت حقيقية مش مربعات فاضية)
   const countActive = (list) => list.filter((o) => o && o.active !== false).length;
 
 
@@ -391,7 +392,6 @@ export default function Offers() {
                   <button type="button" className="btn small danger" onClick={() => del(o.id)}>مسح</button>
                 </div>
               ))}
-              {hasMore && offers.length > 0 && <button type="button" className="more" onClick={loadMore}>عرض المزيد <span>(١٠ كل مرة)</span></button>}
             </div>
           </div>
         </div>

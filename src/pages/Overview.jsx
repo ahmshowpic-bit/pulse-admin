@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useNode } from '../hooks';
 import { useRequestsFeed } from '../lib/feed';
+import { useRestList } from '../lib/rest';
 import { fmt } from '../lib/util';
 import { Icon } from '../icons';
 
@@ -23,11 +24,11 @@ export default function Overview() {
   const fresh = list.filter((r) => (r.status || 'new') === 'new');
   const today = list.filter((r) => (r.createdAt || 0) >= startOfDay.getTime());
   const fix = fresh.filter((r) => r.type === 'طلب صيانة' || r.type === 'سؤال سعر');
-  const productsNode = useNode('products', null);
-  const offersNode = useNode('offers', null);
+  const { items: productsList } = useRestList('products');
+  const { items: offersList } = useRestList('offers');
   // العدّ من الداتا الحقيقية مش من عدادات مخزنة (العدادات بتفضل قديمة)
-  const prodCount = Object.values(productsNode || {}).filter((x) => x && !x.sold).length;
-  const offerCount = Object.values(offersNode || {}).filter((x) => x && x.active !== false && x.hero).length;
+  const prodCount = productsList.filter((x) => x && !x.sold).length;
+  const offerCount = offersList.filter((x) => x && x.active !== false && x.hero).length;
   const shop = (settings && settings.shopStatus) || 'open';
   const shopLabel = { open: 'المحل مفتوح', busy: 'المحل مشغول', closed: 'المحل مقفول' }[shop] || 'المحل مفتوح';
 
