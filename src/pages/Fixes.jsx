@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { db, ref, push, set, update, remove } from '../firebase';
-import { useNode } from '../hooks';
+import { useNodeState } from '../hooks';
 import LockBar from '../components/LockBar';
 
 // الأعطال الشائعة اللي بتظهر للعميل في «حل مشكلة» جوه التطبيق.
 // العقدة: fixes/{id} = { title, steps (كل خطوة في سطر), warning, order, active, createdAt }
 export default function Fixes() {
-  const raw = useNode('fixes', null);
+  const { value: raw, loading: fxLoading, loaded: fxLoaded, error: fxError, reload: fxReload } = useNodeState('fixes', null);
   const items = useMemo(() => Object.entries(raw || {})
     .map(([id, v]) => ({ id, ...(v || {}) }))
     .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0) || (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0)), [raw]);
@@ -110,8 +110,14 @@ export default function Fixes() {
       </div>)}
 
       <div className="sectiontitle">الأعطال ({items.length})</div>
-      {!raw && <div className="empty">بيحمّل…</div>}
-      {raw && items.length === 0 && <div className="empty">مفيش أعطال لسه</div>}
+      {fxLoading && <div className="empty">بيحمّل…</div>}
+      {fxError && (
+        <div className="errmsg" style={{ margin: '0 0 8px' }}>
+          <span className="grow">{fxError}</span>
+          <button type="button" className="btn small ghost" onClick={fxReload}>حاول تاني</button>
+        </div>
+      )}
+      {fxLoaded && !fxError && items.length === 0 && <div className="empty">مفيش أعطال لسه — اضغط «إضافة العطل» عشان تضيف أول عطل.</div>}
       {items.map((f) => (
         <div key={f.id} className="card">
           <div className="row">

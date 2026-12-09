@@ -148,8 +148,11 @@ export default function Animations() {
         </div>
       )}
       {aLoading && !node && <div className="loading">جاري التحميل…</div>}
-      {node && items.length === 0 && (
-        <div className="card an-empty">مفيش حركات لسه. اضغط «حركة جديدة» وابدأ بطبقة نص أو صورة.</div>
+      {!aLoading && !aError && items.length === 0 && (
+        <div className="card an-empty">
+          <b>مفيش حركات لسه</b>
+          <div style={{ marginTop: 6 }}>اضغط «+ حركة جديدة» فوق عشان تعمل أول حركة.</div>
+        </div>
       )}
 
       <div className="an-list">

@@ -41,6 +41,7 @@ export function useNodeState(path, initial) {
   const [value, setValue] = useState(initial);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [loaded, setLoaded] = useState(false); // نجحنا نقرا النود (حتى لو فاضي)
   const [tick, setTick] = useState(0);
   const reload = useCallback(() => { setError(''); setLoading(true); setTick((t) => t + 1); }, []);
   useEffect(() => {
@@ -48,7 +49,7 @@ export function useNodeState(path, initial) {
     (async () => {
       try {
         const v = await restGet(path);
-        if (alive) { setValue(v == null ? initial : v); setError(''); }
+        if (alive) { setValue(v == null ? initial : v); setError(''); setLoaded(true); }
       } catch (e) {
         if (alive) setError(`مش قادر أقرا البيانات من السيرفر (${String((e && e.message) || e)}). جرّب تحديث.`);
       }
@@ -56,5 +57,5 @@ export function useNodeState(path, initial) {
     })();
     return () => { alive = false; };
   }, [path, tick]);
-  return { value, loading, error, reload };
+  return { value, loading, loaded, error, reload };
 }
