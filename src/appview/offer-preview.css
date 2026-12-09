@@ -1,0 +1,24 @@
+/* إطار معاينة العرض في اللوحة.
+   الأنماط دي للوحة بس — اللي جوه الإطار هي أنماط التطبيق نفسها (app-styles.css). */
+.pvoff {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 12px; align-self: start; min-width: 0;
+}
+.pvoff.compact { border: 0; padding: 0; background: transparent; }
+
+.pvoff-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 8px; }
+.pvoff-title { font-size: 12.5px; font-weight: 700; color: var(--sub); }
+.pvoff-sizes { display: inline-flex; gap: 4px; flex: none; }
+.pvoff-size {
+  font-family: inherit; font-size: 11.5px; font-weight: 700; direction: ltr;
+  color: var(--mut); background: #fff; border: 1px solid var(--line2);
+  border-radius: 8px; padding: 3px 8px; cursor: pointer; line-height: 1.4;
+}
+.pvoff-size.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+
+.pvoff-wrap { position: relative; width: 100%; overflow: hidden; border-radius: 12px; background: #F6F5F2; }
+.pvoff-scaler { position: absolute; top: 0; left: 50%; transform-origin: top center; }
+.pvoff-frame { display: block; border: 0; background: #F6F5F2; }
+
+.pvoff-note { font-size: 11.5px; color: var(--faint); text-align: center; margin-top: 8px; }
+.pvoff-scalenote { font-size: 11px; color: var(--faint); text-align: center; margin-top: 4px; }

@@ -1,0 +1,143 @@
+/* anim-renderer.css — أنماط محرّك الحركات
+   نفس الملف بالحرف في التطبيق (01-app/src) واللوحة (02-panel/src). مفيش نسختين.
+   الحركات كلها transform / opacity / clip-path بس، ومفيش أي خاصية بتعمل layout. */
+
+.ar-stage {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  background: #0F1419;
+}
+.ar-1x1 { aspect-ratio: 1 / 1; }
+.ar-4x5 { aspect-ratio: 4 / 5; }
+.ar-9x16 { aspect-ratio: 9 / 16; }
+
+.ar-scene { position: absolute; inset: 0; }
+/* وضع ملء الشاشة: الحركة تبقى خلفية التطبيق كله، والطبقة اللي فوقها بتخلي النص مقروء */
+.ar-fill { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; }
+.ar-hfix { aspect-ratio: auto; }
+
+
+.ar-layer {
+  position: absolute;
+  max-width: 100%;
+  will-change: transform, opacity;
+}
+
+.ar-anim {
+  width: 100%;
+  height: 100%;
+  transform-origin: center;
+  backface-visibility: hidden;
+}
+
+/* النص بيلف جوه عرض الطبقة دايمًا: أي كلمة طويلة أو مسافة جامدة تتكسر بدل ما تطلع بره الإطار */
+.ar-text {
+  width: 100%;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  hyphens: none;
+  letter-spacing: 0;
+  font-kerning: normal;
+}
+
+.ar-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+.ar-img-empty { background: rgba(255, 255, 255, .08); }
+
+.ar-shape { width: 100%; height: 100%; }
+.ar-shape-line { height: 100%; min-height: 2px; }
+
+/* ── الحركات ── */
+@keyframes ar-fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+@keyframes ar-slideUp { from { opacity: 0; transform: translateY(9%); } to { opacity: 1; transform: none; } }
+@keyframes ar-slideDown { from { opacity: 0; transform: translateY(-9%); } to { opacity: 1; transform: none; } }
+@keyframes ar-slideRight { from { opacity: 0; transform: translateX(14%); } to { opacity: 1; transform: none; } }
+@keyframes ar-slideLeft { from { opacity: 0; transform: translateX(-14%); } to { opacity: 1; transform: none; } }
+
+@keyframes ar-scaleIn { from { opacity: 0; transform: scale(.84); } to { opacity: 1; transform: none; } }
+
+@keyframes ar-write {
+  from { clip-path: inset(0 0 0 100%); -webkit-clip-path: inset(0 0 0 100%); }
+  to { clip-path: inset(0 0 0 0); -webkit-clip-path: inset(0 0 0 0); }
+}
+
+@keyframes ar-pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+  100% { transform: scale(1); }
+}
+
+@keyframes ar-float {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-6%); }
+  100% { transform: translateY(0); }
+}
+
+/* التوهج: نور radial-gradient بيتحرك حوالين العنصر. العنصر نفسه بيتنفّس بلطف،
+   والنور بيتحرك وراه — transform و opacity بس. */
+@keyframes ar-glowShift {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+@keyframes ar-glowMove {
+  0% { opacity: .2; transform: translate(-8%, 8%) scale(.95); }
+  50% { opacity: .9; transform: translate(8%, -8%) scale(1.1); }
+  100% { opacity: .2; transform: translate(-8%, 8%) scale(.95); }
+}
+
+.ar-anim-glowShift { position: relative; z-index: 0; }
+.ar-anim-glowShift::after {
+  content: "";
+  position: absolute;
+  inset: -22%;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 190, 120, .9), rgba(255, 122, 40, .3) 55%, rgba(255, 122, 40, 0) 78%);
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+  animation-name: ar-glowMove;
+  animation-duration: 2400ms;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-fill-mode: both;
+}
+
+/* وقفة: كل الحركات بتقف لما الشاشة مش ظاهرة */
+.ar-paused .ar-anim,
+.ar-paused .ar-anim-glowShift::after { animation-play-state: paused !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ar-anim { animation: none !important; }
+  .ar-anim-write { clip-path: none !important; -webkit-clip-path: none !important; }
+  .ar-anim-glowShift::after { animation: none !important; opacity: .45 !important; }
+}
+
+/* تبديل الحركة في آخر اللفة: الطبقتين فوق بعض في نفس الخانة، فمفيش قفزة ولا إعادة layout */
+.arswap { display: grid; }
+.arswap > * { grid-area: 1 / 1; min-width: 0; }
+.arswap-fill { position: absolute; inset: 0; display: block; }
+.arswap-fill > * { position: absolute; inset: 0; }
+.arswap-l.out { opacity: 1; transition: opacity 460ms ease; }
+.arswap-l.out.on { opacity: 0; }
+.arswap-l.in.fade { animation: arSwapIn 460ms ease both; }
+@keyframes arSwapIn { from { opacity: 0 } to { opacity: 1 } }
+
+/* الحالة المستقرة: من غير أنيميشن — دي حالة المحرر عشان كل عنصر يبان في مكانه ولونه ونصه
+   (من غيرها العناصر بتقعد على إطار البداية opacity:0 طول الوقت اللي هو بيظبط فيه) */
+.ar-stage.ar-settled .ar-anim,
+.ar-stage.ar-settled .ar-anim::after { animation: none !important; }
+
+/* سكراب التايم لاين: نفس الحركة بس واقفة على إطار وقت معين */
+.ar-stage.ar-scrub .ar-anim { animation-play-state: paused !important; }

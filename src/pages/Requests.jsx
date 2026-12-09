@@ -1,0 +1,164 @@
+import React, { useMemo, useState } from 'react';
+import { useRequestsFeed } from '../lib/feed';
+import { fmt, cleanText, waHref } from '../lib/util';
+
+// طلب واحد: ملخص من الـ feed، والتفاصيل الكاملة بتتجاب عند الفتح بس
+function Row({ item, patchEntry, deleteEntry, getFull, showType }) {
+  const [open, setOpen] = useState(false);
+  const [full, setFull] = useState(null);
+  const [missing, setMissing] = useState(false); // التفاصيل مش موجودة: رسالة بدل تحميل أبدي
+  const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false);
+  const st = item.status || 'new';
+
+  const toggle = async () => {
+    const next = !open;
+    setOpen(next);
+    if (next && !full) {
+      let f = null;
+      try { f = await getFull(item); } catch (e) { f = null; }
+      setFull(f);
+      setMissing(!f);
+      setDraft((f && f.reply) || '');
+    }
+  };
+  const saveReply = async () => {
+    setBusy(true);
+    try { await patchEntry(item, { reply: cleanText(draft, 300), status: 'done' }); setOpen(false); } catch (e) { /* تجاهل */ }
+    setBusy(false);
+  };
+  const markDone = async () => { setBusy(true); try { await patchEntry(item, { status: st === 'done' ? 'new' : 'done' }); } catch (e) { /* تجاهل */ } setBusy(false); };
+  const del = async () => {
+    if (!window.confirm('تمسح الطلب ده نهائي؟')) return;
+    await deleteEntry(item);
+  };
+  const wa = full && full.phone ? waHref(full.phone, `أهلاً ${full.name || ''}، بخصوص طلبك في المتخصص ستور`) : '';
+
+  return (
+    <div className={`rrow ${open ? 'open' : ''}`}>
+      <div className="rline" onClick={toggle} role="button">
+        <span className={`rdot ${st === 'done' ? 'done' : ''}`} />
+        <span className="rname"><bdi>{item.name || 'بدون اسم'}</bdi></span>
+        {showType && <span className="rtypetag">{item.type || 'طلب'}</span>}
+        <span className="rdate">{fmt(item.createdAt)}</span>
+        <span className={`rstate ${st === 'done' ? 'done' : 'new'}`}>{st === 'done' ? 'اتعامل' : 'جديد'}</span>
+        <button
+          className={`rreply ${open ? 'on' : ''}`}
+          onClick={(e) => { e.stopPropagation(); toggle(); }}
+          title={open ? 'اقفل تفاصيل الطلب' : 'رد على الطلب'}
+        >{open ? 'إغلاق' : 'رد'}</button>
+      </div>
+      {open && (
+        <div className="rbody">
+          {full ? (
+            <>
+              <div className="rdet">{full.details}</div>
+              {full.phone && <div className="rphone" dir="ltr">{full.phone}</div>}
+              <textarea className="finput" maxLength={300} rows={2} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="ردك للعميل (بيظهر له في التطبيق)" />
+              <div className="row">
+                <button className="btn small" onClick={saveReply} disabled={busy}>{busy ? 'جاري الحفظ…' : 'حفظ الرد'}</button>
+                <button className="btn small ghost" onClick={markDone} disabled={busy}>{st === 'done' ? 'رجّعه جديد' : 'اتعامل معاه ✓'}</button>
+                {wa && <a className="btn small wa" href={wa} target="_blank" rel="noopener noreferrer">واتساب</a>}
+                <button className="btn small danger" style={{ marginInlineStart: 'auto' }} onClick={del}>مسح</button>
+              </div>
+            </>
+          ) : missing ? (
+            <div className="muted">مش لاقي تفاصيل الطلب ده في قاعدة البيانات. جرّب تحديث الصفحة، ولو فضلت كده الطلب غالبًا اتمسح.</div>
+          ) : <div className="muted">جاري تحميل التفاصيل…</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Section({ title, count, fresh, children, open, onToggle }) {
+  return (
+    <section className={`gcard ${open ? '' : 'folded'}`}>
+      <div className="ghead" onClick={onToggle} role="button">
+        <b>{title}</b>
+        <span className="gcount">{count}</span>
+        {fresh > 0 && <span className="gfresh">{fresh} جديد</span>}
+        <span className="gchev">{open ? '▾' : '▸'}</span>
+      </div>
+      {open && <div className="gbody">{children}</div>}
+    </section>
+  );
+}
+
+export default function Requests() {
+  const { items, loading, error, hasMore, legacy, legacyRaw, loadMore, patchEntry, deleteEntry, getFull } = useRequestsFeed();
+  const [groupBy, setGroupBy] = useState('type'); // type | status
+  const [folded, setFolded] = useState({}); // أقسام مطوية
+
+  // وضع قديم (العملاء لسه على تطبيقات قبل الـ feed): نفس السلوك القديم
+  const legacyItems = useMemo(() => {
+    if (!legacyRaw) return [];
+    const list = [];
+    Object.entries(legacyRaw).forEach(([visitorId, reqs]) => {
+      if (!reqs) return;
+      Object.entries(reqs).forEach(([id, v]) => list.push({ id, visitorId, ...v }));
+    });
+    return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  }, [legacyRaw]);
+
+  const list = legacy ? legacyItems : items;
+
+  const groups = useMemo(() => {
+    const map = new Map();
+    list.forEach((r) => {
+      const key = groupBy === 'status' ? ((r.status || 'new') === 'done' ? 'اتعامل معاه' : 'جديد') : (r.type || 'طلب');
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(r);
+    });
+    const arr = [...map.entries()].map(([title, rows]) => ({
+      title,
+      rows: rows.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)),
+      fresh: rows.filter((r) => (r.status || 'new') !== 'done').length,
+    }));
+    if (groupBy === 'status') arr.sort((a, b) => (a.title === 'جديد' ? -1 : 1));
+    else arr.sort((a, b) => b.rows.length - a.rows.length);
+    return arr;
+  }, [list, groupBy]);
+
+  const newCount = list.filter((i) => (i.status || 'new') === 'new').length;
+  const busy = loading || (legacy && legacyRaw === null);
+
+  return (
+    <>
+      <div className="pagehead">
+        <div className="countline">
+          <b>{list.length}</b> طلب · <b className="acc">{newCount}</b> جديد
+        </div>
+        <div className="segbar">
+          <button className={`segbtn ${groupBy === 'type' ? 'on' : ''}`} onClick={() => setGroupBy('type')}>حسب النوع</button>
+          <button className={`segbtn ${groupBy === 'status' ? 'on' : ''}`} onClick={() => setGroupBy('status')}>حسب الحالة</button>
+        </div>
+      </div>
+
+      {error && <div className="denied">{error}</div>}
+      {busy && <div className="empty">جاري التحميل…</div>}
+      {!busy && list.length === 0 && <div className="empty">مفيش طلبات</div>}
+
+      <div className="sections">
+        {groups.map((g) => (
+          <Section
+            key={g.title}
+            title={g.title}
+            count={g.rows.length}
+            fresh={g.fresh}
+            open={!folded[g.title]}
+            onToggle={() => setFolded((f) => ({ ...f, [g.title]: !f[g.title] }))}
+          >
+            {g.rows.map((r) => (
+              <Row key={r.id} item={r} patchEntry={patchEntry} deleteEntry={deleteEntry} getFull={legacy ? async () => r : getFull} showType={groupBy === 'status'} />
+            ))}
+          </Section>
+        ))}
+      </div>
+
+      {!legacy && hasMore && list.length > 0 && (
+        <button className="more" onClick={loadMore}>عرض المزيد <span>(١٠ كل مرة)</span></button>
+      )}
+    </>
+  );
+}

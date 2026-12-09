@@ -1,0 +1,242 @@
+/* anim-renderer.jsx — محرّك الحركات
+   نفس الملف بالحرف في التطبيق (01-app/src) واللوحة (02-panel/src). مفيش نسختين.
+   كل الحركات بـ transform / opacity / clip-path بس: مفيش فيديو، مفيش GIF، ومفيش حاجة بتغيّر الـ layout.
+   المقاسات كلها نسبية (٪ من عرض الشاشة) عشان نفس الحركة تطلع زي بعضها على أي مقاس. */
+import React, { useEffect, useRef, useState } from 'react';
+import './anim-renderer.css';
+
+export const ANIM_TYPES = [
+  ['none', 'بدون'],
+  ['fadeIn', 'تلاشي'],
+  ['slideUp', 'من تحت'],
+  ['slideDown', 'من فوق'],
+  ['slideRight', 'من اليمين'],
+  ['slideLeft', 'من الشمال'],
+  ['scaleIn', 'تكبير'],
+  ['write', 'يكتب حرف'],
+  ['pulse', 'نبضة'],
+  ['float', 'عوم'],
+  ['glowShift', 'توهج متحرك'],
+];
+
+export const EASINGS = [
+  ['cubic-bezier(.2,.8,.2,1)', 'ناعم'],
+  ['linear', 'ثابت'],
+  ['ease-out', 'يبدأ سريع'],
+  ['ease-in', 'يبدأ بطيء'],
+  ['cubic-bezier(.35,0,.25,1)', 'قلم'],
+];
+
+export const ASPECTS = ['1:1', '4:5', '9:16'];
+export const SHAPES = [['rect', 'مستطيل'], ['circle', 'دايرة'], ['line', 'خط']];
+export const FONTS = [['IBM Plex Sans Arabic', 'IBM Plex Sans Arabic'], ['Noto Sans Arabic', 'Noto Sans Arabic'], ['system-ui', 'خط النظام']];
+
+export const DEFAULT_BG = { type: 'gradient', color: '#0F1419', from: '#241a12', to: '#0F1419', angle: 160 };
+
+let seq = 0;
+export function newLayerId() {
+  seq += 1;
+  return `l${Date.now().toString(36)}${seq}`;
+}
+
+export function newLayer(type = 'text') {
+  const base = {
+    id: newLayerId(),
+    type,
+    x: 8, y: 12, w: 84, h: 12, rotate: 0, opacity: 1,
+    anim: { type: 'fadeIn', delayMs: 0, durationMs: 800, easing: 'cubic-bezier(.2,.8,.2,1)', loop: false },
+  };
+  if (type === 'text') {
+    return { ...base, text: 'نص جديد', fontFamily: 'IBM Plex Sans Arabic', fontSize: 7, fontWeight: 700, color: '#ffffff', align: 'right', lineHeight: 1.4 };
+  }
+  if (type === 'image') {
+    return { ...base, url: '', radius: 16, objectFit: 'cover', y: 18, h: 44 };
+  }
+  return { ...base, shape: 'rect', fill: '#FF7A28', radius: 14, h: 6 };
+}
+
+export function defaultAnim(name) {
+  return {
+    name: name || 'حركة جديدة',
+    aspect: '4:5',
+    durationMs: 4000,
+    loop: true,
+    status: 'draft',
+    // الحركة دايمًا كارت في مكانه في أول الرئيسية. خلفية الشاشة كلها بقت شغل العروض (صورة عرض).
+    bannerH: 220,
+    bg: { ...DEFAULT_BG },
+    layers: [],
+  };
+}
+
+
+/* تطبيع النص قبل الرسم: أشكال العرض العربية (presentation forms) بتيجي من نسخ/لصق من PDF أو واتساب
+   وبتترسم حروف مفصولة ومقلوبة. NFKC بيرجّعها حروف عادية، وبيحوّل المسافة الجامدة (NBSP) لمسافة عادية
+   عشان النص يلف جوه إطاره بدل ما يطلع بره الشاشة. */
+export function normText(t) {
+  const s = String(t == null ? '' : t);
+  try { return s.normalize('NFKC'); } catch (e) { return s; }
+}
+
+function pct(v, fallback) {
+  const n = Number(v);
+  return `${Number.isFinite(n) ? n : fallback}%`;
+}
+
+function sizePx(v, w) {
+  if (!w) return undefined;
+  return `${(Number(v) || 0) / 100 * w}px`;
+}
+
+function AnimLayer({ layer, w, atMs = null }) {
+  const a = layer.anim || {};
+  const known = ANIM_TYPES.some((t) => t[0] === a.type);
+  const type = known ? a.type : 'none';
+  const dur = Math.max(80, Number(a.durationMs) || 800);
+  const delay = Math.max(0, Number(a.delayMs) || 0);
+  const easing = a.easing || 'cubic-bezier(.2,.8,.2,1)';
+  const iter = a.loop ? 'infinite' : '1';
+  const isText = layer.type === 'text';
+
+  // الطبقة ما تخرجش عن إطار الشاشة: العرض محدود بالمساحة الفاضلة، والبداية محصورة 0-100
+  const lx = Math.min(100, Math.max(0, Number(layer.x) || 0));
+  const lw = Math.min(100 - lx, Math.max(1, Number.isFinite(Number(layer.w)) ? Number(layer.w) : 100));
+  const box = {
+    left: pct(lx, 0),
+    top: pct(layer.y, 0),
+    width: pct(lw, 100),
+    transform: `rotate(${Number(layer.rotate) || 0}deg)`,
+    opacity: Number.isFinite(Number(layer.opacity)) ? Number(layer.opacity) : 1,
+    ...(isText ? {} : { height: pct(layer.h, 20) }),
+  };
+
+  const scrub = atMs != null;
+  const animStyle = type === 'none' ? undefined : {
+    animationName: `ar-${type}`,
+    animationDuration: `${dur}ms`,
+    animationDelay: `${scrub ? delay - Number(atMs) : delay}ms`,
+    animationTimingFunction: easing,
+    animationIterationCount: scrub ? '1' : iter,
+    animationFillMode: 'both',
+    ...(scrub ? { animationPlayState: 'paused' } : {}),
+  };
+
+  let content = null;
+  if (isText) {
+    content = (
+      <div
+        className="ar-text"
+        style={{
+          fontFamily: layer.fontFamily || 'IBM Plex Sans Arabic',
+          fontSize: sizePx(layer.fontSize || 7, w),
+          fontWeight: Number(layer.fontWeight) || 700,
+          color: layer.color || '#fff',
+          textAlign: layer.align || 'right',
+          lineHeight: Number(layer.lineHeight) || 1.4,
+        }}
+      >
+        {normText(layer.text)}
+      </div>
+    );
+  } else if (layer.type === 'image') {
+    content = layer.url ? (
+      <img
+        className="ar-img"
+        src={layer.url}
+        alt=""
+        draggable={false}
+        style={{ borderRadius: sizePx(layer.radius || 0, w), objectFit: layer.objectFit || 'cover' }}
+      />
+    ) : <div className="ar-img ar-img-empty" style={{ borderRadius: sizePx(layer.radius || 0, w) }} />;
+  } else {
+    const shape = layer.shape || 'rect';
+    content = (
+      <div
+        className={`ar-shape ar-shape-${shape}`}
+        style={{
+          background: layer.fill || '#FF7A28',
+          borderRadius: shape === 'circle' ? '50%' : shape === 'line' ? '99px' : sizePx(layer.radius || 0, w),
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className="ar-layer" style={box}>
+      <div className={`ar-anim ar-anim-${type}`} style={animStyle}>{content}</div>
+    </div>
+  );
+}
+
+export default function AnimScene({ anim, playing = true, className = '', fill = false, onCycle = null, settled = false, atMs = null, heightPx = null }) {
+  const ref = useRef(null);
+  const [w, setW] = useState(0);
+  const [inView, setInView] = useState(true);
+  const [hidden, setHidden] = useState(false);
+  const [cycle, setCycle] = useState(0);
+
+  const total = Math.max(600, Number(anim && anim.durationMs) || 4000);
+  const loop = !anim || anim.loop !== false;
+  const aspect = anim && ASPECTS.includes(anim.aspect) ? anim.aspect : '4:5';
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const measure = () => setW(el.clientWidth);
+    measure();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // وقفة لما الحركة تخرج من الشاشة أو التطبيق يروح الخلفية
+  useEffect(() => {
+    const el = ref.current;
+    let io = null;
+    if (el && typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver((entries) => setInView(!!(entries[0] && entries[0].isIntersecting)), { threshold: 0.05 });
+      io.observe(el);
+    }
+    const onVis = () => setHidden(!!document.hidden);
+    document.addEventListener('visibilitychange', onVis);
+    onVis();
+    return () => {
+      if (io) io.disconnect();
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
+
+  const active = playing && inView && !hidden;
+
+  useEffect(() => {
+    if (!active || !loop) return undefined;
+    const t = setTimeout(() => {
+      setCycle((c) => c + 1);
+      if (onCycle) onCycle(); // آخر لفة: دي اللحظة اللي التطبيق بيبدّل فيها لحركة جديدة
+    }, total);
+    return () => clearTimeout(t);
+  }, [active, loop, total, cycle]);
+
+  const layers = anim && Array.isArray(anim.layers) ? anim.layers : [];
+  const bg = (anim && anim.bg) || DEFAULT_BG;
+  const bgStyle = bg.type === 'gradient'
+    ? { backgroundImage: `linear-gradient(${Number(bg.angle) || 160}deg, ${bg.from || '#241a12'}, ${bg.to || '#0F1419'})` }
+    : { backgroundColor: bg.color || '#0F1419' };
+
+  return (
+    <div
+      ref={ref}
+      dir="rtl"
+      className={`ar-stage ${fill ? 'ar-fill' : heightPx ? 'ar-hfix' : `ar-${aspect.replace(':', 'x')}`} ${active ? '' : 'ar-paused'}${settled ? ' ar-settled' : ''}${atMs != null ? ' ar-scrub' : ''} ${className}`.trim()}
+      style={heightPx ? { ...bgStyle, height: `${Math.round(heightPx)}px` } : bgStyle}
+    >
+      <div className="ar-scene" key={cycle}>
+        {layers.map((l) => <AnimLayer key={l.id || `${l.type}-${l.y}-${l.x}`} layer={l} w={w} atMs={atMs} />)}
+      </div>
+    </div>
+  );
+}
