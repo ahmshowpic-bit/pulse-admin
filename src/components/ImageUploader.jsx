@@ -202,7 +202,21 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
     const w = dec.w || outW;
     const h = dec.h || outH;
     if (!dec.w || !dec.h) onMessage && onMessage('الصورة من غير مقاس معروف — هنرسمها بمقاس البانر كامل.');
-    srcUrlRef.current = url;
+    // على الموبايل بعض المتصفحات بتلغي blob URL قبل ما الصورة ترسم، فبنستخدم dataURL
+    // للملفات لحد ٦ ميجا (بتغطي صور الموبايل العادية) وبنسيب blob للأكبر منها.
+    let showUrl = url;
+    if (file.size <= 6 * 1024 * 1024) {
+      try {
+        const d = await new Promise((res) => {
+          const fr = new FileReader();
+          fr.onload = () => res(String(fr.result || ''));
+          fr.onerror = () => res('');
+          fr.readAsDataURL(file);
+        });
+        if (d) showUrl = d;
+      } catch (e) { /* بنكمل بالـ blob */ }
+    }
+    srcUrlRef.current = showUrl;
     // بنرسم من عنصر <img> دايمًا: لو فك الترميز رجع bitmap بنحوّله لعنصر صورة بنفس الـ URL
     if (dec.kind === 'img') {
       srcRef.current = dec.img;
@@ -210,7 +224,7 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
       try { srcRef.current = await loadImage(url); } catch (e) { srcRef.current = null; }
     }
     setNat({ w, h });
-    setSrcUrl(url);
+    setSrcUrl(showUrl);
     setOrig(file.size);
     setRot(0); setZoom(1); setErr(''); setEst(null);
     centerRef.current = true;
