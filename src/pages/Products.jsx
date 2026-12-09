@@ -10,7 +10,7 @@ import { deletePhotos } from '../lib/upload';
 
 export default function Products() {
   const settings = useNode('settings', null);
-  const { items: products, hasMore, loadMore, upsertLocal, removeLocal } = usePagedNode('products');
+  const { items: products, hasMore, loadMore, upsertLocal, removeLocal, error, reload } = usePagedNode('products');
 
   const empty = { name: '', category: CATEGORIES[0], price: '', specs: '', image: '', imagePublicId: '', condition: '', deviceType: DEVICE_TYPES[0], storage: '', ram: '', screen: '', chipset: '', color: '', warranty: '', battery: '', details: '' };
   const [form, setForm] = useState(empty);
@@ -129,6 +129,12 @@ export default function Products() {
 
   return (
     <>
+      {error && (
+        <div className="errmsg" style={{ margin: '0 10px 8px' }}>
+          <span className="grow">{error}</span>
+          <button type="button" className="btn small ghost" onClick={reload}>حاول تاني</button>
+        </div>
+      )}
       <div className="pagehead">
         <div>
           <h3>المنتجات <span className="count">({products.length})</span></h3>

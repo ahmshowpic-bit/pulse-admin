@@ -189,12 +189,22 @@ export function offerIn(raw) {
 
 /* ── الملفات (كائن) ── */
 
+// الحقول الداخلية اللي التطبيق بيضيفها (id/createdAt/...) مش جزء من الملف،
+// وكانت بتخلي المدقق يرفض التصدير. بنشيلها قبل التحقق.
+const INTERNAL = ['id', 'createdAt', 'updatedAt', 'savedAt', 'imagePublicId', 'deletedAt'];
+function stripInternal(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return v;
+  const out = { ...v };
+  INTERNAL.forEach((k) => { delete out[k]; });
+  return out;
+}
+
 export function animToFile(anim) {
-  return { kind: KIND_ANIMATION, schemaVersion: SCHEMA_VERSION, animation: animationIn(anim) };
+  return { kind: KIND_ANIMATION, schemaVersion: SCHEMA_VERSION, animation: animationIn(stripInternal(anim)) };
 }
 
 export function offerToFile(offer) {
-  return { kind: KIND_OFFER, schemaVersion: SCHEMA_VERSION, offer: offerIn(offer) };
+  return { kind: KIND_OFFER, schemaVersion: SCHEMA_VERSION, offer: offerIn(stripInternal(offer)) };
 }
 
 /* ── قراءة ملف .md أو .json ── */
