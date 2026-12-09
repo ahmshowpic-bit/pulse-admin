@@ -99,9 +99,14 @@ export function useRequestsFeed() {
         setLegacy(true);
         // الشاشة متتعلقش: بنوقف دوران التحميل ونفضل نستنى أول رد (الشبكة البطيئة)
         setLoading(false);
+        // حرس وقت: لو مفيش أي رد في ١٠ ثواني بنطلع خطأ بدل ما الشاشة تفضل معلّقة
+        let got = false;
+        const watchdog = setTimeout(() => {
+          if (alive && !got) setError('القراءة بتاخد وقت طويل. جرّب تحديث الصفحة.');
+        }, 10000);
         unsubLegacy = onValue(ref(db, 'requests'),
-          (snap) => { if (alive) { setLegacyRaw(snap.val() || {}); setError(''); } },
-          (e) => { if (alive) setError('القراءة اترفضت: ' + errText(e)); });
+          (snap) => { got = true; clearTimeout(watchdog); if (alive) { setLegacyRaw(snap.val() || {}); setError(''); } },
+          (e) => { clearTimeout(watchdog); if (alive) setError('القراءة اترفضت: ' + errText(e)); });
         return;
       }
 

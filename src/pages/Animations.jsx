@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { db, ref, push, set, update, remove } from '../firebase';
-import { useNode } from '../hooks';
+import { useNodeState } from '../hooks';
 import AnimScene, { defaultAnim, newLayer } from '../anim-renderer';
 import { animToMarkdown, importAnimation, downloadText, safeFileName } from '../lib/portable';
 import '../anim-editor.css';
@@ -18,7 +18,7 @@ const listOf = (node) => Object.entries(node || {})
 
 export default function Animations() {
   const nav = useNavigate();
-  const node = useNode('animations', null);
+  const { value: node, loading: aLoading, error: aError, reload: aReload } = useNodeState('animations', null);
   const items = useMemo(() => listOf(node), [node]);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
@@ -141,7 +141,13 @@ export default function Animations() {
 
       {msg && <div className="an-note ok">{msg}</div>}
       {err && <div className="an-note bad">{err}</div>}
-      {!node && <div className="loading">جاري التحميل…</div>}
+      {aError && (
+        <div className="errmsg" style={{ margin: '0 10px 8px' }}>
+          <span className="grow">{aError}</span>
+          <button type="button" className="btn small ghost" onClick={aReload}>حاول تاني</button>
+        </div>
+      )}
+      {aLoading && !node && <div className="loading">جاري التحميل…</div>}
       {node && items.length === 0 && (
         <div className="card an-empty">مفيش حركات لسه. اضغط «حركة جديدة» وابدأ بطبقة نص أو صورة.</div>
       )}

@@ -7,7 +7,14 @@ import { useCallback, useEffect, useState } from 'react';
 const BASE = 'https://ahmedpluse-e0454-default-rtdb.firebaseio.com';
 
 export async function restList(node) {
-  const res = await fetch(`${BASE}/${node}.json?ts=${Date.now()}`, { cache: 'no-store' });
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 10000);
+  let res;
+  try {
+    res = await fetch(`${BASE}/${node}.json?ts=${Date.now()}`, { cache: 'no-store', signal: ctrl.signal });
+  } catch (e) {
+    throw new Error(e && e.name === 'AbortError' ? 'timeout بعد ١٠ ثواني' : String((e && e.message) || e));
+  } finally { clearTimeout(t); }
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const val = await res.json();
   if (!val || typeof val !== 'object') return [];
