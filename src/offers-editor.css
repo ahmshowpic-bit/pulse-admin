@@ -240,3 +240,9 @@
 .oed-archh span { font-size: 11px; color: var(--mut); }
 .oed-archrow { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 8px; background: var(--panel3); }
 .oed-archname { flex: 1; min-width: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* على الموبايل مفيش سكرول داخلي في الفورم: الصفحة بتسكرول عادي وكل حقل بيبان */
+@media (max-width: 900px) {
+  .oed-form, .oed-fields, .oed-work, .oed-card { overflow: visible !important; max-height: none !important; height: auto !important; }
+  .uploader .btn, .uploader label.btn { min-height: 44px; display: inline-flex; align-items: center; padding-inline: 18px; }
+}
