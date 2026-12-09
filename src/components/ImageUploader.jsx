@@ -296,9 +296,11 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
     ctx.fillRect(0, 0, outW, outH);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    const im = srcRef.current;
-    // لو الصورة مش محمّلة بنرفض التصدير بدل ما نرفع كانفس أبيض فاضي
-    if (!im || !(im.naturalWidth || im.width)) throw new Error('no-image');
+    // بنرسم من نفس الصورة اللي باينة في الإطار. لو المرجع مش متحدّث بناخد العنصر الظاهر نفسه.
+    const okImg = (el) => el && ((el.naturalWidth || el.width || 0) > 0);
+    const im = okImg(srcRef.current) ? srcRef.current : (okImg(imgRef.current) ? imgRef.current : null);
+    // بنرفض التصدير بس لو فعلاً مفيش صورة مرسومة (بدل ما نرفع كانفس أبيض فاضي)
+    if (!im) throw new Error('no-image');
     const k = outW / frameW; // معامل التحويل من بكسل الإطار لبكسل الناتج
     const cx = off.x + (effW * scale) / 2 - frameW / 2;
     const cy = off.y + (effH * scale) / 2 - frameH / 2;
