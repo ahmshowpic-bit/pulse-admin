@@ -312,6 +312,7 @@ export function usePagedNode(node) {
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState('');
   const [tick, setTick] = useState(0);
+  const [dbg, setDbg] = useState({ net: 0, cache: 0 }); // تشخيص مؤقت
   const lastKeyRef = useRef(null);
   // إعادة قراءة يدوية (زرار تحديث) — بتفضّي الخطأ وبتقرا من جديد
   const reload = useCallback(() => { setError(''); setLoading(true); setTick((t) => t + 1); }, []);
@@ -321,6 +322,7 @@ export function usePagedNode(node) {
     (async () => {
       try {
         const cached = await tmo(itemsAll(node), 2500, 'cache');
+        if (alive) setDbg((d) => ({ ...d, cache: cached.length }));
         if (alive && cached.length) setItems(cached);
       } catch (e) { /* تجاهل */ }
       try {
@@ -336,6 +338,7 @@ export function usePagedNode(node) {
             return [...map.values()].sort(byNewest);
           });
           setHasMore(page.length === PAGE);
+          setDbg((d) => ({ ...d, net: page.length }));
           if (page.length) lastKeyRef.current = page[page.length - 1].id;
           setError('');
         }
@@ -359,6 +362,7 @@ export function usePagedNode(node) {
     for (const v of page) await itemPut(node, v.id, v);
     lastKeyRef.current = page[page.length - 1].id;
     setHasMore(page.length === PAGE);
+          setDbg((d) => ({ ...d, net: page.length }));
     setItems((cur) => {
       const map = new Map(cur.map((i) => [i.id, i]));
       page.forEach((v) => map.set(v.id, v));
@@ -382,7 +386,7 @@ export function usePagedNode(node) {
     try { await set(ref(db, `deletedIds/${node}/${id}`), serverTimestamp()); } catch (e) { /* تجاهل */ }
   }, [node]);
 
-  return { items, loading, error, hasMore, loadMore, reload, upsertLocal, removeLocal };
+  return { dbg, items, loading, error, hasMore, loadMore, reload, upsertLocal, removeLocal };
 }
 
 /* عدادات صغيرة بتتخزن في settings/stats (اللوحة بس اللي بتكتبها) */
