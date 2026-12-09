@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { db, ref, push, set, update, remove } from '../firebase';
+import { db, ref, push, set, update, remove, get } from '../firebase';
 import { useNode } from '../hooks';
 import { usePagedNode, bumpStat } from '../lib/feed';
 import { safeImage } from '../lib/util';
@@ -15,6 +15,17 @@ export default function Offers() {
   const { items: offers, loading, error, hasMore, loadMore, reload, upsertLocal, removeLocal } = usePagedNode('offers');
   const { items: products } = usePagedNode('products'); // أول منتجين للمعاينة (كروت حقيقية مش مربعات فاضية)
   const countActive = (list) => list.filter((o) => o && o.active !== false).length;
+
+  // أرشيف العروض الممسوحة: بننقلها هنا بدل الحذف النهائي، ونقدر نرجّعها بزرار
+  const [archive, setArchive] = useState([]);
+  const loadArchive = async () => {
+    try {
+      const snap = await get(ref(db, 'offers_archive'));
+      const v = snap && snap.exists && snap.exists() ? snap.val() : null;
+      setArchive(v ? Object.entries(v).map(([id, x]) => ({ id, ...x })).sort((a, b) => (b.archivedAt || 0) - (a.archivedAt || 0)) : []);
+    } catch (e) { /* الأرشيف مش حرج */ }
+  };
+  React.useEffect(() => { loadArchive(); }, []);
 
   const empty = { type: 'text', title: '', text: '', badge: '', btnLabel: '', image: '', imagePublicId: '', caption: '', dest: '', hero: false, appBg: false, bgOverlayColor: '#0F1419', bgOverlayOpacity: 0, bgTextColor: 'dark' };
   const [form, setForm] = useState(empty);
@@ -161,16 +172,35 @@ export default function Offers() {
     await set(ref(db, 'settings/versions/offers'), Date.now());
   };
   const del = async (id) => {
-    if (!window.confirm('تمسح العرض ده؟ صورته (لو فيه) هتتمسح كمان.')) return;
+    if (!window.confirm('تنقل العرض ده للأرشيف؟ (مش هيتشال نهائي، وتقدر ترجّعه)')) return;
     const target = offers.find((x) => x.id === id);
+    // نحفظ نسخة كاملة في الأرشيف الأول، وبعدها نشيله من العروض
+    try { if (target) await set(ref(db, `offers_archive/${id}`), { ...target, archivedAt: Date.now() }); } catch (e) { /* لو فشل الحفظ منمسحش */ return; }
     await remove(ref(db, `offers/${id}`));
     await removeLocal(id);
     reload(); // القايمة تتحدث بعد المسح
     bumpStat('offersActive', Math.max(0, countActive(offers.filter((o) => o.id !== id))));
     await set(ref(db, 'settings/versions/offers'), Date.now());
-    const r = await deletePhotos([target && target.imagePublicId]);
-    if (target && target.imagePublicId) setMsg(r && r.deleted ? 'اتمسح العرض والصورة ✓' : 'اتمسح العرض ✓ لكن مسح الصورة من Cloudinary ما تمش');
+    loadArchive();
+    setMsg('اتنقل للأرشيف ✓ — تقدر ترجّعه من «الأرشيف» تحت');
     setTimeout(() => setMsg(''), 5000);
+  };
+
+  // استرجاع عرض من الأرشيف: بيرجع بنفس الصورة والنصوص
+  const restore = async (id) => {
+    try {
+      const snap = await get(ref(db, `offers_archive/${id}`));
+      if (!snap || !snap.exists()) { setErr('العرض مش موجود في الأرشيف'); return; }
+      const v = snap.val() || {};
+      delete v.archivedAt;
+      await set(ref(db, `offers/${id}`), v);
+      await remove(ref(db, `offers_archive/${id}`));
+      await set(ref(db, 'settings/versions/offers'), Date.now());
+      loadArchive();
+      reload();
+      setMsg('رجع العرض ✓');
+      setTimeout(() => setMsg(''), 4000);
+    } catch (e) { setErr('الاسترجاع ما تمش: ' + String((e && e.message) || '')); }
   };
 
   // ── الشاشة الكاملة: الصفحة بتاخد ارتفاع الشاشة كلها من غير سكرول، والمعاينة ثابتة على الجنب ──
@@ -389,6 +419,17 @@ export default function Offers() {
                 </div>
               ))}
               {hasMore && offers.length > 0 && <button type="button" className="more" onClick={loadMore}>عرض المزيد <span>(١٠ كل مرة)</span></button>}
+              {archive.length > 0 && (
+                <div className="oed-arch">
+                  <div className="oed-archh"><b>الأرشيف ({archive.length})</b><span>عروض ممسوحة — تقدر ترجّعها</span></div>
+                  {archive.slice(0, 8).map((a) => (
+                    <div key={a.id} className="oed-archrow">
+                      <span className="oed-archname" dir="auto">{a.title || (a.type === 'image' ? 'عرض بصورة' : 'عرض')}</span>
+                      <button type="button" className="btn small ghost" onClick={() => restore(a.id)}>استرجاع</button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>

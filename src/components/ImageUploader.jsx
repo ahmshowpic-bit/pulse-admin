@@ -23,16 +23,41 @@ const extOf = (name) => String(name || '').split('.').pop().toLowerCase();
 const clampN = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const toBlob = (cv, type, q) => new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('crop'))), type, q));
 
-// فك ترميز الصورة بعنصر <img> — نفس العنصر اللي بيتعرض في إطار القص،
-// فمفيش فرق بين اللي المستخدم شايفه واللي بيتقص فعلاً.
+// فك ترميز الصورة: بنجرب createImageBitmap الأول (بيحترم اتجاه EXIF)،
+// ولو فشل بنرجع لـ <img> + objectURL، ولو الاتنين فشلوا بنرجّع سبب مفصّل.
 function loadImage(url) {
   return new Promise((res, rej) => {
     const im = new Image();
     im.decoding = 'async';
     im.onload = () => res(im);
-    im.onerror = () => rej(new Error('decode'));
+    im.onerror = () => {
+      const e = new Error('img-decode-failed');
+      e.stage = 'img';
+      rej(e);
+    };
     im.src = url;
   });
+}
+
+async function decodeAny(file, url) {
+  const notes = [];
+  // 1) createImageBitmap
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      if (bmp && bmp.width && bmp.height) return { kind: 'bitmap', bmp, w: bmp.width, h: bmp.height, notes };
+      notes.push('bitmap:empty');
+    } catch (e) { notes.push('bitmap:' + ((e && e.name) || 'err')); }
+  }
+  // 2) <img>
+  try {
+    const im = await loadImage(url);
+    if (im.naturalWidth && im.naturalHeight) return { kind: 'img', img: im, w: im.naturalWidth, h: im.naturalHeight, notes };
+    notes.push('img:zero');
+  } catch (e) { notes.push('img:' + ((e && e.message) || 'err')); }
+  const err = new Error('decode-failed');
+  err.notes = notes;
+  throw err;
 }
 
 export default function ImageUploader({ cloudName, uploadPreset, outW, outH, label = 'رفع صورة', onUploaded, onMessage, onPreview }) {
@@ -139,7 +164,9 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
     if (!cloudName || !uploadPreset) { onMessage && onMessage('لازم تحط Cloud Name و Upload Preset في الإعدادات الأول.'); return; }
     if (busyRef.current) { onMessage && onMessage('استنى الرفع الحالي يخلص الأول.'); return; }
     const ext = extOf(file.name);
-    const isImg = /^image\//.test(file.type) || EXT_OK.includes(ext);
+    // بنقبل أي حاجة المتصفح بيقول إنها صورة، أو امتدادها في القايمة.
+    // الرفض الحقيقي (لو حصل) بيكون من فك الترميز نفسه، وبنقول السبب بالظبط.
+    const isImg = /^image\//.test(file.type) || EXT_OK.includes(ext) || !file.type;
     if (!isImg) { onMessage && onMessage(`الصيغة «${ext || file.type || '؟'}» مش صورة مدعومة. المدعوم: JPG، PNG، WebP، AVIF، GIF، BMP، SVG، HEIC.`); return; }
     if (file.size > MAX_BYTES) { onMessage && onMessage(`الصورة ${mb(file.size)} ميجا، والحد الأقصى ١٠ ميجا.`); return; }
     const key = `${file.name}|${file.size}|${file.lastModified}`;
@@ -147,21 +174,27 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
 
     if (srcUrlRef.current) { URL.revokeObjectURL(srcUrlRef.current); srcUrlRef.current = ''; }
     const url = URL.createObjectURL(file);
-    let im;
+    let dec;
     try {
-      im = await loadImage(url);
+      dec = await decodeAny(file, url);
     } catch (ex) {
       URL.revokeObjectURL(url);
+      const meta = `${file.type || 'بدون نوع'} · ${ext || 'بدون امتداد'} · ${mb(file.size)} ميجا · ${(ex && ex.notes ? ex.notes.join(' ') : '')}`;
       onMessage && onMessage(HEIC_RE.test(file.type) || HEIC_RE.test(ext)
-        ? 'صيغة HEIC/HEIF مش مقروءة في المتصفح ده. حوّلها لـ JPG (آيفون: الإعدادات › الكاميرا › التنسيقات › الأكثر توافقًا) وارفعها تاني.'
-        : 'مش قادر أقرا الصورة دي. جرّب تحوّلها لـ JPG وارفعها تاني.');
+        ? `صيغة HEIC/HEIF مش مقروءة في المتصفح ده (${meta}). حوّلها لـ JPG (آيفون: الإعدادات › الكاميرا › التنسيقات › الأكثر توافقًا) وارفعها تاني.`
+        : `مش قادر أقرا الصورة دي (${meta}). جرّب تحوّلها لـ JPG وارفعها تاني.`);
       return;
     }
-    const w = im.naturalWidth || outW;
-    const h = im.naturalHeight || outH;
-    if (!im.naturalWidth || !im.naturalHeight) onMessage && onMessage('الصورة من غير مقاس معروف — هنرسمها بمقاس البانر كامل.');
+    const w = dec.w || outW;
+    const h = dec.h || outH;
+    if (!dec.w || !dec.h) onMessage && onMessage('الصورة من غير مقاس معروف — هنرسمها بمقاس البانر كامل.');
     srcUrlRef.current = url;
-    srcRef.current = im;
+    // بنرسم من عنصر <img> دايمًا: لو فك الترميز رجع bitmap بنحوّله لعنصر صورة بنفس الـ URL
+    if (dec.kind === 'img') {
+      srcRef.current = dec.img;
+    } else {
+      try { srcRef.current = await loadImage(url); } catch (e) { srcRef.current = null; }
+    }
     setNat({ w, h });
     setSrcUrl(url);
     setOrig(file.size);

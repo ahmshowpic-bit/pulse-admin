@@ -232,3 +232,11 @@
   .oed-fields { overflow: visible; max-height: none; }
   .oed-list { overflow: visible; }
 }
+
+/* أرشيف العروض الممسوحة */
+.oed-arch { margin-top: 10px; border: 1px dashed var(--line2); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.oed-archh { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.oed-archh b { font-size: 12.5px; }
+.oed-archh span { font-size: 11px; color: var(--mut); }
+.oed-archrow { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 8px; background: var(--panel3); }
+.oed-archname { flex: 1; min-width: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
