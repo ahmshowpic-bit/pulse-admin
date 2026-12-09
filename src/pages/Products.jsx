@@ -131,7 +131,7 @@ export default function Products() {
     <>
       <div className="pagehead">
         <div>
-          <h3>المنتجات ({products.length})</h3>
+          <h3>المنتجات <span className="count">({products.length})</span></h3>
           <div className="muted">مقسّمة على أقسام التطبيق — كل قسم في كارت لوحده.</div>
         </div>
         <button className="btn" onClick={() => { setFormOpen((v) => !v); if (!editId) setForm(empty); }}>{formOpen ? 'قفل الفورم' : '+ منتج جديد'}</button>

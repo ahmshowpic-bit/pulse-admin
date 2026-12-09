@@ -143,3 +143,22 @@
   .oed-main { grid-template-columns: 300px minmax(0, 1fr); }
   .oed-list { flex-basis: 172px; max-height: 172px; }
 }
+
+/* ═══ v40 — ثيم غامق (تصميم Muse) ═══ */
+.oed-top { background: var(--card); border: 1px solid var(--line); box-shadow: none; border-radius: 14px; }
+.oed-ttl b { font-family: 'Cairo', sans-serif; font-weight: 800; font-size: 16px; }
+.oed-sub { color: var(--mut); }
+.oed-seg { background: var(--panel3); border: 1px solid var(--line2); }
+.oed-seg button { color: var(--mut); }
+.oed-seg button:hover { color: var(--text); }
+.oed-seg button.on { background: var(--acc); color: #fff; }
+.oed-tag { background: var(--panel3); color: var(--mut); }
+.oed-row { background: var(--card); border: 1px solid var(--line); }
+.oed-row.on { border-color: rgba(242, 98, 15, .45); background: var(--accsoft); }
+.oed-thumb { background-color: var(--panel3); }
+.oed-stage { background: var(--bg); border: 1px solid var(--line); }
+.oed-phone { background: #f6f5f2; }
+.oed-hero, .oed-pcard, .oed-sect, .oed-greet { border-radius: inherit; }
+.oed-flash.err { background: rgba(229, 72, 77, .16); color: var(--bad); border: 1px solid rgba(229, 72, 77, .4); }
+.oed-flash.ok { background: var(--okbg); color: var(--ok); border: 1px solid rgba(47, 191, 113, .4); }
+.oed-card, .oed-chead, .oed-skel { background-color: var(--card); }

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useNode } from '../hooks';
 import { useRequestsFeed } from '../lib/feed';
 import { fmt } from '../lib/util';
+import { Icon } from '../icons';
 
 // صفحة "اليوم": ملخص سريع لأهم حاجة محتاجة ردك
 export default function Overview() {
@@ -31,12 +32,30 @@ export default function Overview() {
   return (
     <>
       <div className="stats">
-        <Link to="/requests" className="stat hot"><b>{fresh.length}</b><span>طلب جديد محتاج ردك</span></Link>
-        <Link to="/requests" className="stat"><b>{today.length}</b><span>طلبات النهارده</span></Link>
-        <Link to="/requests" className="stat"><b>{fix.length}</b><span>صيانة وأسعار مستنية</span></Link>
-        <Link to="/store/products" className="stat"><b>{prodCount}</b><span>منتج في المتجر</span></Link>
-        <Link to="/store/offers" className="stat"><b>{offerCount}</b><span>عرض ظاهر</span></Link>
-        <Link to="/contact/status" className="stat"><b style={{ fontSize: 16 }}>{shopLabel}</b><span>حالة المحل للعملاء</span></Link>
+        <Link to="/requests" className="stat hot">
+          <div className="top"><span className="type-ic"><Icon name="requests" size={19} /></span><span className="label">طلب جديد محتاج ردك</span></div>
+          <div className="value">{fresh.length}</div>
+        </Link>
+        <Link to="/requests" className="stat">
+          <div className="top"><span className="type-ic"><Icon name="requests" size={19} /></span><span className="label">طلبات النهارده</span></div>
+          <div className="value">{today.length}</div>
+        </Link>
+        <Link to="/requests" className="stat">
+          <div className="top"><span className="type-ic"><Icon name="fix" size={19} /></span><span className="label">صيانة وأسعار مستنية</span></div>
+          <div className="value">{fix.length}</div>
+        </Link>
+        <Link to="/store/products" className="stat">
+          <div className="top"><span className="type-ic"><Icon name="cats" size={19} /></span><span className="label">منتج في المتجر</span></div>
+          <div className="value">{prodCount}</div>
+        </Link>
+        <Link to="/store/offers" className="stat">
+          <div className="top"><span className="type-ic"><Icon name="tag" size={19} /></span><span className="label">عرض ظاهر</span></div>
+          <div className="value">{offerCount}</div>
+        </Link>
+        <Link to="/contact/status" className="stat">
+          <div className="top"><span className="type-ic"><Icon name="shield" size={19} /></span><span className="label">حالة المحل للعملاء</span></div>
+          <div className="shop-value"><span className={`dot ${shop === 'open' ? 'open' : ''}`} /><span className="value">{shopLabel}</span></div>
+        </Link>
       </div>
 
       <div className="sectiontitle">أحدث الطلبات</div>

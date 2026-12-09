@@ -99,7 +99,7 @@ export default function Push() {
       </div>
 
       <div className="formcard">
-        <h3>الأجهزة المسجلة {devices ? `(${devices.length})` : ''}</h3>
+        <h3>الأجهزة المسجلة {devices ? <span className="count">({devices.length})</span> : ''}</h3>
         <div className="muted">كل تثبيت للتطبيق بيتحسب جهاز واحد. لو لقيت جهاز قديم أو مكرر لنفس العميل امسحه، والتطبيق بيسجل نفسه تاني لوحده لو لسه شغال.</div>
         {devices === null && <div className="muted">بيحمّل…</div>}
         {devices && devices.length === 0 && <div className="muted">مفيش أجهزة مسجلة.</div>}
