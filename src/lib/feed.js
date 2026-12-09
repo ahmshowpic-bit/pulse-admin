@@ -312,7 +312,6 @@ export function usePagedNode(node) {
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState('');
   const [tick, setTick] = useState(0);
-  const [dbg, setDbg] = useState({ net: 0, cache: 0 }); // تشخيص مؤقت
   const lastKeyRef = useRef(null);
   // إعادة قراءة يدوية (زرار تحديث) — بتفضّي الخطأ وبتقرا من جديد
   const reload = useCallback(() => { setError(''); setLoading(true); setTick((t) => t + 1); }, []);
@@ -322,11 +321,12 @@ export function usePagedNode(node) {
     (async () => {
       try {
         const cached = await tmo(itemsAll(node), 2500, 'cache');
-        if (alive) setDbg((d) => ({ ...d, cache: cached.length }));
         if (alive && cached.length) setItems(cached);
       } catch (e) { /* تجاهل */ }
       try {
-        const snap = await tmo(get(query(ref(db, node), orderByKey(), limitToLast(PAGE))), 15000, 'page');
+        // قراءة عادية للنود: limitToLast كانت بترجع أحيانًا نتيجة ناقصة (مفتاح واحد من ١١).
+        // العدد صغير فبنقرا كله ونقسّم على العميل.
+        const snap = await tmo(get(ref(db, node)), 15000, 'page');
         const page = [];
         if (snap.exists()) snap.forEach((c) => page.push({ id: c.key, ...c.val() }));
         page.sort(byNewest);
@@ -337,8 +337,7 @@ export function usePagedNode(node) {
             page.forEach((v) => map.set(v.id, v));
             return [...map.values()].sort(byNewest);
           });
-          setHasMore(page.length === PAGE);
-          setDbg((d) => ({ ...d, net: page.length }));
+          setHasMore(false); // بنقرا النود كله، فمفيش صفحات زيادة
           if (page.length) lastKeyRef.current = page[page.length - 1].id;
           setError('');
         }
@@ -362,7 +361,6 @@ export function usePagedNode(node) {
     for (const v of page) await itemPut(node, v.id, v);
     lastKeyRef.current = page[page.length - 1].id;
     setHasMore(page.length === PAGE);
-          setDbg((d) => ({ ...d, net: page.length }));
     setItems((cur) => {
       const map = new Map(cur.map((i) => [i.id, i]));
       page.forEach((v) => map.set(v.id, v));
@@ -386,7 +384,7 @@ export function usePagedNode(node) {
     try { await set(ref(db, `deletedIds/${node}/${id}`), serverTimestamp()); } catch (e) { /* تجاهل */ }
   }, [node]);
 
-  return { dbg, items, loading, error, hasMore, loadMore, reload, upsertLocal, removeLocal };
+  return { items, loading, error, hasMore, loadMore, reload, upsertLocal, removeLocal };
 }
 
 /* عدادات صغيرة بتتخزن في settings/stats (اللوحة بس اللي بتكتبها) */
