@@ -81,6 +81,8 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
   const srcRef = useRef(null);       // عنصر الصورة المحمّل (بيترسم منه على الكانفس)
   const srcUrlRef = useRef('');      // objectURL بتاعه
   const previewRef = useRef('');     // آخر objectURL اتبعت للصفحة الأم
+  const fileRef = useRef(null);
+  const retriedRef = useRef(false);      // الملف الأصلي (لعشان نعيد بناء الرابط لو الموبايل لغاه)
   const cbRef = useRef({ onPreview });
   const busyRef = useRef(false);
   const lastRef = useRef({ key: '', t: 0 });
@@ -172,8 +174,11 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
     const key = `${file.name}|${file.size}|${file.lastModified}`;
     if (lastRef.current.key === key && Date.now() - lastRef.current.t < 15000) { onMessage && onMessage('الصورة دي اترفعت دلوقتي.'); return; }
 
-    if (srcUrlRef.current) { URL.revokeObjectURL(srcUrlRef.current); srcUrlRef.current = ''; }
+    // مش بنلغي الرابط القديم هنا: بعض المتصفحات على الموبايل بتلغي الصورة اللي بتترسم
+    // لو الرابط اتلغى في نفس اللحظة. بنسيبه والجارد بيلمّه بعدين.
     const url = URL.createObjectURL(file);
+    fileRef.current = file;
+    retriedRef.current = false;
     let dec;
     try {
       dec = await decodeAny(file, url);
@@ -297,10 +302,17 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
         const blob = await toBlob(drawCanvas(), format, quality);
         if (!alive) return;
         setEst({ bytes: blob.size });
-        const u = URL.createObjectURL(blob);
-        setPrevUrl((old) => { if (old) URL.revokeObjectURL(old); return u; });
-        if (previewRef.current) URL.revokeObjectURL(previewRef.current);
-        previewRef.current = u;
+        // dataURL مش objectURL: المتصفحات على الموبايل بتلغي الـ objectURL بعد الرسم
+        // فالمعاينة كانت بتطلع أيقونة صورة مكسورة.
+        const u = await new Promise((res) => {
+          const fr = new FileReader();
+          fr.onload = () => res(String(fr.result || ''));
+          fr.onerror = () => res('');
+          fr.readAsDataURL(blob);
+        });
+        if (!u) return;
+        setPrevUrl(u);
+        previewRef.current = '';
         if (cbRef.current.onPreview) cbRef.current.onPreview(u);
       } catch (e) { if (alive) setEst(null); }
     }, 180);
@@ -356,6 +368,13 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
           {srcUrl && (
             <div style={{ position: 'absolute', left: off.x, top: off.y, width: effW * scale, height: effH * scale }}>
               <img ref={imgRef} src={srcUrl} alt="" draggable={false}
+                onError={() => {
+                  // لو المتصفح لغى الرابط، بنعيد بناءه من الملف الأصلي مرة واحدة
+                  if (fileRef.current && !retriedRef.current) {
+                    retriedRef.current = true;
+                    try { const u2 = URL.createObjectURL(fileRef.current); srcUrlRef.current = u2; setSrcUrl(u2); } catch (e) {}
+                  }
+                }}
                 style={{
                   position: 'absolute', left: (effW * scale - nat.w * scale) / 2, top: (effH * scale - nat.h * scale) / 2,
                   width: nat.w * scale, height: nat.h * scale, transform: `rotate(${rot}deg)`, transformOrigin: 'center center', maxWidth: 'none',
