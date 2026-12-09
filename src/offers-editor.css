@@ -246,3 +246,20 @@
   .oed-form, .oed-fields, .oed-work, .oed-card { overflow: visible !important; max-height: none !important; height: auto !important; }
   .uploader .btn, .uploader label.btn { min-height: 44px; display: inline-flex; align-items: center; padding-inline: 18px; }
 }
+
+/* الموبايل: شريط المعاينة يبقى رفيع عشان زر رفع الصورة يبان من غير سكرول */
+@media (max-width: 900px) {
+  .oed-side { padding-bottom: 4px; }
+  .oed-stage { height: 150px !important; min-height: 0 !important; margin: 6px 6px 4px; }
+  .oed-side .oed-note, .oed-devnote { display: none !important; }
+  .oed-dev { padding: 2px 8px 0; }
+  .oed-chead { padding: 6px 10px; }
+  .oed-form .oed-chead { padding: 6px 10px; }
+  .oed-fields { padding: 6px 10px 10px; gap: 7px; }
+}
+
+/* مستعجل: على الموبايل محرر العرض يبقى أول حاجة بعد اختيار النوع، والمعاينة بعده */
+@media (max-width: 900px) {
+  .oed-work { order: 1 !important; }
+  .oed-side { order: 3 !important; position: static !important; top: auto !important; z-index: auto !important; background: transparent !important; }
+}
