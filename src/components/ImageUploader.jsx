@@ -75,6 +75,7 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
   const [prog, setProg] = useState({ pct: 0, loaded: 0, total: 0 });
   const [err, setErr] = useState('');
   const [prevUrl, setPrevUrl] = useState(''); // معاينة حية جوه المحرر
+  const [imgReady, setImgReady] = useState(0); // بيتزوّد لما صورة الإطار تحمّل
 
   const frameRef = useRef(null);
   const imgRef = useRef(null);
@@ -218,11 +219,14 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
     }
     srcUrlRef.current = showUrl;
     // بنرسم من عنصر <img> دايمًا: لو فك الترميز رجع bitmap بنحوّله لعنصر صورة بنفس الـ URL
-    if (dec.kind === 'img') {
-      srcRef.current = dec.img;
-    } else {
-      try { srcRef.current = await loadImage(url); } catch (e) { srcRef.current = null; }
+    // بنرسم من نفس اللي بيترسم في الإطار: bitmap لو موجود، وإلا عنصر <img> من نفس
+    // الرابط اللي بنعرضه (dataURL). قبل كده كنا بنحمّل من blob URL تاني وكان بيفشل على الموبايل.
+    if (dec.kind === 'img' && dec.img) srcRef.current = dec.img;
+    else if (dec.bmp) srcRef.current = dec.bmp;
+    if (!srcRef.current) {
+      try { srcRef.current = await loadImage(showUrl); } catch (e) { srcRef.current = null; }
     }
+    setImgReady((n) => n + 1);
     setNat({ w, h });
     setSrcUrl(showUrl);
     setOrig(file.size);
@@ -333,7 +337,7 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
     }, 180);
     return () => { alive = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, zoom, rot, off.x, off.y, quality, format, nat.w, nat.h, frameW]);
+  }, [stage, zoom, rot, off.x, off.y, quality, format, nat.w, nat.h, frameW, imgReady]);
 
   const confirm = async () => {
     if (busyRef.current) return;
@@ -383,6 +387,11 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
           {srcUrl && (
             <div style={{ position: 'absolute', left: off.x, top: off.y, width: effW * scale, height: effH * scale }}>
               <img ref={imgRef} src={srcUrl} alt="" draggable={false}
+                onLoad={() => {
+                  // الصورة اللي باينة في الإطار هي أضمن مصدر للرسم
+                  if (!srcRef.current && imgRef.current) srcRef.current = imgRef.current;
+                  setImgReady((n) => n + 1);
+                }}
                 onError={() => {
                   // لو المتصفح لغى الرابط، بنعيد بناءه من الملف الأصلي مرة واحدة
                   if (fileRef.current && !retriedRef.current) {
