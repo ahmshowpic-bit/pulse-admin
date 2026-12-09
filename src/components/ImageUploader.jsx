@@ -293,7 +293,8 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     const im = srcRef.current;
-    if (!im) return cv;
+    // لو الصورة مش محمّلة بنرفض التصدير بدل ما نرفع كانفس أبيض فاضي
+    if (!im || !(im.naturalWidth || im.width)) throw new Error('no-image');
     const k = outW / frameW; // معامل التحويل من بكسل الإطار لبكسل الناتج
     const cx = off.x + (effW * scale) / 2 - frameW / 2;
     const cy = off.y + (effH * scale) / 2 - frameH / 2;
@@ -352,7 +353,7 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
       busyRef.current = false;
       if (ex && ex.aborted) { setStage('crop'); return; }
       const m = ex && ex.message;
-      setErr(/network|timeout/.test(m) ? 'النت قطع أو بطيء. جرّب تاني.' : /preset|unsigned|Upload preset/i.test(m || '') ? 'الـ Preset غلط أو مش Unsigned.' : `الرفع فشل: ${String(m).slice(0, 80)}`);
+      setErr(m === 'no-image' ? 'الصورة مش محمّلة جوه المحرر. ارفعها تاني أو استنى ثانية وجرّب.' : /network|timeout/.test(m) ? 'النت قطع أو بطيء. جرّب تاني.' : /preset|unsigned|Upload preset/i.test(m || '') ? 'الـ Preset غلط أو مش Unsigned.' : `الرفع فشل: ${String(m).slice(0, 80)}`);
       setStage('crop');
     }
   };
