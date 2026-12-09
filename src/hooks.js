@@ -2,6 +2,7 @@
 // سبب التغيير: قراءة الـSDK كانت بترجع أحيانًا snapshot ناقص أو تفضل معلّقة،
 // فالصفحات كانت تقعد على «جاري التحميل…» للأبد. REST بيرجّع النود كامل أو خطأ واضح.
 import { useCallback, useEffect, useState } from 'react';
+import { authQuery } from './lib/authtoken';
 
 const BASE = 'https://ahmedpluse-e0454-default-rtdb.firebaseio.com';
 const TIMEOUT_MS = 10000;
@@ -10,7 +11,8 @@ export async function restGet(path) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(`${BASE}/${path}.json?ts=${Date.now()}`, { cache: 'no-store', signal: ctrl.signal });
+    const aq = await authQuery();
+    const res = await fetch(`${BASE}/${path}.json?${aq}ts=${Date.now()}`, { cache: 'no-store', signal: ctrl.signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await res.json();
   } finally {
