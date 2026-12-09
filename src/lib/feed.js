@@ -302,7 +302,7 @@ export function useRequestsFeed() {
     } catch (e) { return null; }
   }, []);
 
-  return { dbg, items, loading, error, hasMore, legacy, legacyRaw, loadMore, patchEntry, deleteEntry, getFull };
+  return { items, loading, error, hasMore, legacy, legacyRaw, loadMore, patchEntry, deleteEntry, getFull };
 }
 
 /* ─── قائمة عقدة مقسّمة (المنتجات/العروض): orderByKey + startAfter ─── */
@@ -312,7 +312,6 @@ export function usePagedNode(node) {
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState('');
   const [tick, setTick] = useState(0);
-  const [dbg, setDbg] = useState({ size: -1, keys: -1, cache: -1, url: '' }); // تشخيص مؤقت
   const lastKeyRef = useRef(null);
   // إعادة قراءة يدوية (زرار تحديث) — بتفضّي الخطأ وبتقرا من جديد
   const reload = useCallback(() => { setError(''); setLoading(true); setTick((t) => t + 1); }, []);
@@ -322,7 +321,6 @@ export function usePagedNode(node) {
     (async () => {
       try {
         const cached = await tmo(itemsAll(node), 2500, 'cache');
-        if (alive) setDbg((d) => ({ ...d, cache: cached.length }));
         if (alive && cached.length) setItems(cached);
       } catch (e) { /* تجاهل */ }
       try {
@@ -332,7 +330,6 @@ export function usePagedNode(node) {
         const page = [];
         if (snap.exists()) snap.forEach((c) => page.push({ id: c.key, ...c.val() }));
         page.sort(byNewest);
-        if (alive) setDbg((d) => ({ ...d, size: snap.size, keys: Object.keys(snap.val() || {}).length, url: String((db && db.app && db.app.options && db.app.options.databaseURL) || '').replace('https://', '') }));
         for (const v of page) await itemPut(node, v.id, v);
         if (alive) {
           setItems((cur) => {
