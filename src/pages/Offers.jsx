@@ -249,7 +249,7 @@ export default function Offers() {
             </div>
             <div className="oed-stage" ref={stageRef}>
               <div className="oed-phone"
-                style={{ width: bgW, height: 780, transform: `translate(-50%,-50%) scale(${sc})` }}>
+                style={{ width: bgW, height: 780, transform: `scale(${sc})` }}>
                 <div className="oed-chrome">
                   <div className="oed-hdr">
                     <span className="oed-logo">المتخصص <b>Store</b></span>

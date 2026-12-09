@@ -162,3 +162,52 @@
 .oed-flash.err { background: rgba(229, 72, 77, .16); color: var(--bad); border: 1px solid rgba(229, 72, 77, .4); }
 .oed-flash.ok { background: var(--okbg); color: var(--ok); border: 1px solid rgba(47, 191, 113, .4); }
 .oed-card, .oed-chead, .oed-skel { background-color: var(--card); }
+
+/* ═══ موبايل: كل حاجة تلفّ وتستوعب 360px، والمعاينة تنزل تحت المحرر ═══ */
+@media (max-width: 900px) {
+  .oed { height: auto !important; overflow: visible; }
+  .oed-top { flex-wrap: wrap; gap: 6px; }
+  .oed-ttl { flex: 1 1 100%; }
+  .oed-seg { flex: 1 1 100%; }
+  .oed-seg button { flex: 1 1 0; text-align: center; }
+  .oed-top > .grow { display: none; }
+  .oed-top .btn { flex: 1 1 auto; min-height: 40px; }
+  .oed-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; overflow: visible; gap: 10px; }
+  .oed-work { order: 1; overflow: visible; }
+  .oed-side { order: 2; overflow: visible; }
+  .oed-dev { flex-wrap: wrap; }
+  .oed-devnote { margin-inline-start: auto; }
+  .oed-stage { min-height: 430px; }
+  .oed-card, .oed-chead { min-width: 0; }
+  .oed input, .oed select, .oed textarea { font-size: 16px; }
+}
+
+/* المعاينة بتتوسّط بالـ flex بدل absolute + translate، فمفيش أي خروج برة الشاشة */
+.oed-stage { display: flex; align-items: center; justify-content: center; }
+.oed-phone { position: relative; left: auto; top: auto; flex: none; }
+
+/* ═══ موبايل: منع أي خروج عن الشاشة (الحالة المرجعية 360px) ═══ */
+@media (max-width: 900px) {
+  body { overflow-x: hidden; }
+  .oed-main { grid-template-columns: minmax(0, 1fr) !important; }
+  .oed, .oed-main, .oed-work, .oed-side, .oed-card, .oed-form, .oed-list, .oed-prev { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .oed input, .oed textarea, .oed select { width: 100%; max-width: 100%; box-sizing: border-box; }
+  .oed * { box-sizing: border-box; }
+  .oed-list { flex-basis: auto; max-height: none; }
+}
+
+/* المعاينة تفضل ظاهرة طول الوقت وقت التعديل */
+@media (min-width: 901px) {
+  .oed-side { position: sticky; top: 12px; align-self: start; }
+}
+@media (max-width: 900px) {
+  .oed-side { order: 0; position: sticky; top: 6px; z-index: 6; background: var(--bg); padding-bottom: 6px; }
+  .oed-stage { min-height: 210px; }
+}
+
+/* على الموبايل المعاينة تبقى شريط صغير ثابت فوق (مش تاخد الشاشة) */
+@media (max-width: 900px) {
+  .oed-stage { height: 250px; min-height: 0; overflow: hidden; }
+  .oed-prev { padding-bottom: 0; }
+}
+@media (max-width: 900px) { .oed-stage { flex: none; height: 250px; } }

@@ -687,3 +687,8 @@ select.finput { color: var(--text); }
 .cropprevbox img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .cbtn { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line2); background: var(--panel3); color: var(--text); font-size: 19px; line-height: 1; cursor: pointer; flex: 0 0 auto; }
 .cbtn:hover { border-color: var(--acc); }
+
+/* معاينة محرر الصورة تفضل ظاهرة وقت السكرول على الموبايل */
+@media (max-width: 900px) {
+  .cropprev { position: sticky; top: 6px; order: -1; background: var(--bg); padding-bottom: 6px; z-index: 5; }
+}
