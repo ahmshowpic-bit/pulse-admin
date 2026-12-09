@@ -692,3 +692,9 @@ select.finput { color: var(--text); }
 @media (max-width: 900px) {
   .cropprev { position: sticky; top: 6px; order: -1; background: var(--bg); padding-bottom: 6px; z-index: 5; }
 }
+
+/* موبايل: الصفحة هي اللي بتسكرول (مطلوب عشان sticky يشتغل) */
+@media (max-width: 900px) {
+  html, body { overflow-y: auto !important; height: auto !important; }
+  body { overflow-x: hidden; }
+}

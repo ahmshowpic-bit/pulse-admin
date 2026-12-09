@@ -225,3 +225,10 @@
   .oed-row .stchip { flex: 0 0 auto; }
   .catbadge { flex: 0 0 auto; }
 }
+
+/* sticky محتاج مفيش ancestor بـ overflow مخفي: على الموبايل الصفحة هي اللي بتسكرول */
+@media (max-width: 900px) {
+  body { overflow-y: visible; }
+  .oed-fields { overflow: visible; max-height: none; }
+  .oed-list { overflow: visible; }
+}
