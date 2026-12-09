@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { uploadWithProgress, MAX_BYTES } from '../lib/upload';
 
-/* اختيار صورة ← قص بمقاس ثابت (من غير تمطيط) ← ضغط ← رفع بشريط نسبة.
-   outW/outH = المقاس النهائي بالبكسل. onUploaded({url, publicId}).
-   onPreview(url) = صورة القص الجاهزة قبل الرفع (عشان تبان في معاينة العرض فورًا)، و('') لما تتلغي. */
+/* محرر صورة كامل: اختيار ← قص (تكبير/تصغير، سحب، تدوير ٩٠°) ← ضغط ← رفع بشريط نسبة.
+   المقاس النهائي مقفول على outW×outH (نسبة المكان اللي الصورة هتظهر فيه).
+   يشتغل باللمس (إصبع للسحب، إصبعين للتكبير) وبالماوس (سحب + عجلة + أزرار).
+   onUploaded({url, publicId}) • onPreview(objectURL) • onMessage(text) */
+
 const mb = (n) => (n / 1048576).toFixed(1);
 const kb = (n) => Math.max(1, Math.round(n / 1024));
 
-// الصيغ اللي بنقبلها. المتصفح بيقرا أغلبها لوحده، والباقي بنقول للعميل يحوّله.
 const EXT_OK = ['jpg', 'jpeg', 'jpe', 'png', 'webp', 'avif', 'gif', 'bmp', 'svg', 'heic', 'heif'];
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/avif,image/gif,image/bmp,image/svg+xml,image/heic,image/heif,.jpg,.jpeg,.jpe,.png,.webp,.avif,.gif,.bmp,.svg,.heic,.heif';
 const HEIC_RE = /(heic|heif)/i;
@@ -19,85 +20,108 @@ const FORMATS = [
 ];
 
 const extOf = (name) => String(name || '').split('.').pop().toLowerCase();
+const clampN = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const toBlob = (cv, type, q) => new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('crop'))), type, q));
 
-/* فك ترميز الصورة. createImageBitmap بيحترم اتجاه EXIF بتاع صور الموبايل،
-   فالصورة ما تطلعش مقلوبة زي ما كان بيحصل مع <img> لوحده. */
-async function decodeImage(file) {
-  const url = URL.createObjectURL(file);
-  try {
-    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    return { src: bmp, w: bmp.width, h: bmp.height, url };
-  } catch (e) { /* نجرّب <img> */ }
-  const img = await new Promise((res, rej) => {
+// فك ترميز الصورة بعنصر <img> — نفس العنصر اللي بيتعرض في إطار القص،
+// فمفيش فرق بين اللي المستخدم شايفه واللي بيتقص فعلاً.
+function loadImage(url) {
+  return new Promise((res, rej) => {
     const im = new Image();
+    im.decoding = 'async';
     im.onload = () => res(im);
     im.onerror = () => rej(new Error('decode'));
     im.src = url;
-  }).catch((err) => { URL.revokeObjectURL(url); throw err; });
-  return { src: img, w: img.naturalWidth || 0, h: img.naturalHeight || 0, url };
+  });
 }
-
-const toBlob = (cv, type, q) => new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('crop'))), type, q));
 
 export default function ImageUploader({ cloudName, uploadPreset, outW, outH, label = 'رفع صورة', onUploaded, onMessage, onPreview }) {
   const [stage, setStage] = useState('idle'); // idle | crop | upload | done
   const [srcUrl, setSrcUrl] = useState('');
   const [nat, setNat] = useState({ w: 0, h: 0 });
+  const [rot, setRot] = useState(0);      // 0 / 90 / 180 / 270
   const [zoom, setZoom] = useState(1);
   const [off, setOff] = useState({ x: 0, y: 0 });
   const [frameW, setFrameW] = useState(320);
   const [format, setFormat] = useState('image/jpeg');
   const [quality, setQuality] = useState(0.88);
-  const [est, setEst] = useState(null); // { bytes }
-  const [orig, setOrig] = useState(0); // حجم الملف الأصلي
+  const [est, setEst] = useState(null);
+  const [orig, setOrig] = useState(0);
   const [prog, setProg] = useState({ pct: 0, loaded: 0, total: 0 });
   const [err, setErr] = useState('');
+  const [prevUrl, setPrevUrl] = useState(''); // معاينة حية جوه المحرر
+
   const frameRef = useRef(null);
-  const imgRef = useRef(null);      // العنصر المعروض في إطار القص
-  const srcRef = useRef(null);      // الصورة المفكوكة اللي بنرسم منها
-  const srcUrlRef = useRef('');     // objectURL بتاعها (لو استخدمناها)
-  const previewRef = useRef('');    // آخر objectURL بعتناه للمعاينة
+  const imgRef = useRef(null);
+  const srcRef = useRef(null);       // عنصر الصورة المحمّل (بيترسم منه على الكانفس)
+  const srcUrlRef = useRef('');      // objectURL بتاعه
+  const previewRef = useRef('');     // آخر objectURL اتبعت للصفحة الأم
   const cbRef = useRef({ onPreview });
-  const busyRef = useRef(false);    // حارس: رفع واحد بس في نفس الوقت
+  const busyRef = useRef(false);
   const lastRef = useRef({ key: '', t: 0 });
   const handleRef = useRef({});
   const ptrs = useRef(new Map());
   const pinch = useRef(0);
   const centerRef = useRef(false);
-  const frameH = Math.round((frameW * outH) / outW);
+  const stateRef = useRef({});
+  stateRef.current = { nat, rot, zoom, off, frameW };
 
   useEffect(() => { cbRef.current.onPreview = onPreview; }, [onPreview]);
 
-  const base = nat.w ? Math.max(frameW / nat.w, frameH / nat.h) : 1;
+  const frameH = Math.round((frameW * outH) / outW);
+
+  // أبعاد الصورة بعد التدوير (اللي بتحدد المساحة اللي بتغطي الإطار)
+  const rotSwaps = rot % 180 !== 0;
+  const effW = rotSwaps ? nat.h : nat.w;
+  const effH = rotSwaps ? nat.w : nat.h;
+  const base = effW && effH ? Math.max(frameW / effW, frameH / effH) : 1;
   const scale = base * zoom;
-  const clamp = (o, sc) => {
-    const dw = nat.w * sc, dh = nat.h * sc;
-    return { x: Math.min(0, Math.max(frameW - dw, o.x)), y: Math.min(0, Math.max(frameH - dh, o.y)) };
+
+  const clampOff = (o, sc) => {
+    const dw = effW * sc;
+    const dh = effH * sc;
+    return {
+      x: dw <= frameW ? (frameW - dw) / 2 : clampN(o.x, frameW - dw, 0),
+      y: dh <= frameH ? (frameH - dh) / 2 : clampN(o.y, frameH - dh, 0),
+    };
   };
 
-  useEffect(() => { if (stage === 'crop' && frameRef.current) setFrameW(Math.min(420, frameRef.current.parentElement.clientWidth - 2)); }, [stage]);
+  const center = useCallback(() => {
+    const s = stateRef.current;
+    const rSwaps = s.rot % 180 !== 0;
+    const w = rSwaps ? s.nat.h : s.nat.w;
+    const h = rSwaps ? s.nat.w : s.nat.h;
+    if (!w || !h) return;
+    const fh = Math.round((s.frameW * outH) / outW);
+    const b = Math.max(s.frameW / w, fh / h);
+    setOff({ x: (s.frameW - w * b) / 2, y: (fh - h * b) / 2 });
+  }, [outW, outH]);
 
-  // أول ما الصورة تتحمّل (أو عرض الإطار يتغيّر) بنوسّطها في إطار القص
+  useEffect(() => {
+    if (stage === 'crop' && frameRef.current && frameRef.current.parentElement) {
+      const avail = frameRef.current.parentElement.clientWidth - 2;
+      if (avail > 80) setFrameW(Math.min(420, avail));
+    }
+  }, [stage]);
+
+  // توسيط عند أول تحميل أو تغيير التدوير/الإطار
   useEffect(() => {
     if (stage !== 'crop' || !nat.w) return;
-    const b = Math.max(frameW / nat.w, frameH / nat.h);
-    if (centerRef.current) {
-      centerRef.current = false;
-      setOff({ x: (frameW - nat.w * b) / 2, y: (frameH - nat.h * b) / 2 });
-    } else {
-      setOff((o) => clamp(o, b * zoom));
-    }
+    if (centerRef.current) { centerRef.current = false; center(); }
+    else setOff((o) => clampOff(o, base * zoom));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [frameW, frameH, nat.w, nat.h, stage]);
+  }, [frameW, frameH, nat.w, nat.h, rot, stage]);
 
   const clearPreview = useCallback(() => {
     if (previewRef.current) { URL.revokeObjectURL(previewRef.current); previewRef.current = ''; }
+    setPrevUrl('');
     if (cbRef.current.onPreview) cbRef.current.onPreview('');
   }, []);
 
   const reset = () => {
     if (srcUrlRef.current) { URL.revokeObjectURL(srcUrlRef.current); srcUrlRef.current = ''; }
     setStage('idle'); setSrcUrl(''); setErr(''); setEst(null); setOrig(0);
+    setRot(0); setZoom(1); setOff({ x: 0, y: 0 });
     busyRef.current = false;
     clearPreview();
   };
@@ -105,7 +129,6 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
   useEffect(() => () => {
     if (srcUrlRef.current) URL.revokeObjectURL(srcUrlRef.current);
     if (previewRef.current) { URL.revokeObjectURL(previewRef.current); previewRef.current = ''; }
-    // لو المكوّن اتشال والصورة لسه ما اترفعتش، بنرجّع المعاينة لصورة العرض المحفوظة
     if (cbRef.current.onPreview) cbRef.current.onPreview('');
   }, []);
 
@@ -122,26 +145,27 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
     const key = `${file.name}|${file.size}|${file.lastModified}`;
     if (lastRef.current.key === key && Date.now() - lastRef.current.t < 15000) { onMessage && onMessage('الصورة دي اترفعت دلوقتي.'); return; }
 
-    let dec;
+    if (srcUrlRef.current) { URL.revokeObjectURL(srcUrlRef.current); srcUrlRef.current = ''; }
+    const url = URL.createObjectURL(file);
+    let im;
     try {
-      dec = await decodeImage(file);
+      im = await loadImage(url);
     } catch (ex) {
+      URL.revokeObjectURL(url);
       onMessage && onMessage(HEIC_RE.test(file.type) || HEIC_RE.test(ext)
         ? 'صيغة HEIC/HEIF مش مقروءة في المتصفح ده. حوّلها لـ JPG (آيفون: الإعدادات › الكاميرا › التنسيقات › الأكثر توافقًا) وارفعها تاني.'
         : 'مش قادر أقرا الصورة دي. جرّب تحوّلها لـ JPG وارفعها تاني.');
       return;
     }
-    // SVG من غير مقاس ثابت: بنعتبره بمقاس البانر وبيرسم كامل بدون قص
-    const w = dec.w || outW;
-    const h = dec.h || outH;
-    if (!dec.w || !dec.h) onMessage && onMessage('الصورة SVG من غير مقاس — هنرسمها بمقاس البانر كامل.');
-
-    if (dec.url) srcUrlRef.current = dec.url;
-    srcRef.current = dec.src;
+    const w = im.naturalWidth || outW;
+    const h = im.naturalHeight || outH;
+    if (!im.naturalWidth || !im.naturalHeight) onMessage && onMessage('الصورة من غير مقاس معروف — هنرسمها بمقاس البانر كامل.');
+    srcUrlRef.current = url;
+    srcRef.current = im;
     setNat({ w, h });
-    setSrcUrl(dec.url || '');
+    setSrcUrl(url);
     setOrig(file.size);
-    setZoom(1); setErr(''); setEst(null);
+    setRot(0); setZoom(1); setErr(''); setEst(null);
     centerRef.current = true;
     setOff({ x: 0, y: 0 });
     lastRef.current = { key, t: 0 };
@@ -149,15 +173,22 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
     if (w < outW || h < outH) onMessage && onMessage(`الصورة ${w}×${h} أصغر من ${outW}×${outH}، هتبان أقل جودة.`);
   };
 
-  const applyZoom = (z) => {
-    const nz = Math.min(4, Math.max(1, z));
-    const ns = base * nz;
-    const cx = (frameW / 2 - off.x) / scale, cy = (frameH / 2 - off.y) / scale;
-    setZoom(nz);
-    setOff(clamp({ x: frameW / 2 - cx * ns, y: frameH / 2 - cy * ns }, ns));
+  // تكبير حول نقطة معينة (نسبة من الإطار): النقطة اللي تحت الإصبع/الماوس تفضل مكانها
+  const zoomAt = (nz, fx = 0.5, fy = 0.5) => {
+    const z = clampN(nz, 1, 5);
+    const s0 = base * zoom;
+    const s1 = base * z;
+    const px = (frameW * fx - off.x) / s0;   // نقطة في الصورة (بكسل مصدر بعد الدوران)
+    const py = (frameH * fy - off.y) / s0;
+    setZoom(z);
+    setOff(clampOff({ x: frameW * fx - px * s1, y: frameH * fy - py * s1 }, s1));
   };
 
-  const down = (e) => { e.currentTarget.setPointerCapture(e.pointerId); ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinch.current = 0; };
+  const down = (e) => {
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { /* تجاهل */ }
+    ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    pinch.current = 0;
+  };
   const move = (e) => {
     const p = ptrs.current.get(e.pointerId);
     if (!p) return;
@@ -166,27 +197,56 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
     if (ptrs.current.size === 2) {
       const [a, b] = [...ptrs.current.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (pinch.current) applyZoom(zoom * (d / pinch.current));
+      if (pinch.current) zoomAt(zoom * (d / pinch.current));
       pinch.current = d;
     } else {
-      setOff((o) => clamp({ x: o.x + (e.clientX - prev.x), y: o.y + (e.clientY - prev.y) }, scale));
+      setOff((o) => clampOff({ x: o.x + (e.clientX - prev.x), y: o.y + (e.clientY - prev.y) }, scale));
     }
   };
   const up = (e) => { ptrs.current.delete(e.pointerId); pinch.current = 0; };
+
+  const onWheel = (e) => {
+    e.preventDefault();
+    const r = e.currentTarget.getBoundingClientRect();
+    zoomAt(zoom * (e.deltaY < 0 ? 1.1 : 0.91), (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+  };
+
+  const rotate = () => {
+    setRot((r) => (r + 90) % 360);
+    setZoom(1);
+    centerRef.current = true;
+  };
+
+  const resetView = () => {
+    setRot(0); setZoom(1);
+    centerRef.current = true;
+    center();
+  };
 
   const drawCanvas = () => {
     const cv = document.createElement('canvas');
     cv.width = outW; cv.height = outH;
     const ctx = cv.getContext('2d');
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, outW, outH); // البانر بيتعرض فوق خلفية فاتحة، فبنثبّت الأبيض
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, outW, outH);
+    ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    if (srcRef.current) {
-      ctx.drawImage(srcRef.current, -off.x / scale, -off.y / scale, frameW / scale, frameH / scale, 0, 0, outW, outH);
-    }
+    const im = srcRef.current;
+    if (!im) return cv;
+    const k = outW / frameW; // معامل التحويل من بكسل الإطار لبكسل الناتج
+    const cx = off.x + (effW * scale) / 2 - frameW / 2;
+    const cy = off.y + (effH * scale) / 2 - frameH / 2;
+    ctx.save();
+    ctx.translate(outW / 2, outH / 2);
+    ctx.translate(cx * k, cy * k);
+    ctx.rotate((rot * Math.PI) / 180);
+    ctx.scale(scale * k, scale * k);
+    ctx.drawImage(im, -nat.w / 2, -nat.h / 2, nat.w, nat.h);
+    ctx.restore();
     return cv;
   };
 
-  // الحجم المتوقع + صورة المعاينة: بيتحسبوا بعد ما القص أو الجودة يتغيّروا (بـ debounce)
+  // الحجم المتوقع + المعاينة الحية (بعد أي تغيير في القص، بتأخير بسيط)
   useEffect(() => {
     if (stage !== 'crop' || !nat.w) return undefined;
     let alive = true;
@@ -195,16 +255,16 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
         const blob = await toBlob(drawCanvas(), format, quality);
         if (!alive) return;
         setEst({ bytes: blob.size });
-        if (cbRef.current.onPreview) {
-          if (previewRef.current) URL.revokeObjectURL(previewRef.current);
-          previewRef.current = URL.createObjectURL(blob);
-          cbRef.current.onPreview(previewRef.current);
-        }
+        const u = URL.createObjectURL(blob);
+        setPrevUrl((old) => { if (old) URL.revokeObjectURL(old); return u; });
+        if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+        previewRef.current = u;
+        if (cbRef.current.onPreview) cbRef.current.onPreview(u);
       } catch (e) { if (alive) setEst(null); }
-    }, 200);
+    }, 180);
     return () => { alive = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, zoom, off.x, off.y, quality, format, nat.w, nat.h]);
+  }, [stage, zoom, rot, off.x, off.y, quality, format, nat.w, nat.h, frameW]);
 
   const confirm = async () => {
     if (busyRef.current) return;
@@ -248,15 +308,41 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
 
   return (
     <div className="cropbox">
-      <div className="cropframe" ref={frameRef} style={{ width: frameW, height: frameH }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-        onWheel={(e) => applyZoom(zoom * (e.deltaY < 0 ? 1.08 : 0.93))}>
-        {srcUrl && <img ref={imgRef} src={srcUrl} alt="" draggable={false} style={{ width: nat.w * scale, height: nat.h * scale, left: off.x, top: off.y }} />}
-        <div className="cropgrid" />
-        <span className="croplbl" dir="ltr">{outW} × {outH}</span>
+      <div className="cropwrap">
+        <div className="cropframe" ref={frameRef} style={{ width: frameW, height: frameH }}
+          onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onWheel={onWheel}>
+          {srcUrl && (
+            <div style={{ position: 'absolute', left: off.x, top: off.y, width: effW * scale, height: effH * scale }}>
+              <img ref={imgRef} src={srcUrl} alt="" draggable={false}
+                style={{
+                  position: 'absolute', left: (effW * scale - nat.w * scale) / 2, top: (effH * scale - nat.h * scale) / 2,
+                  width: nat.w * scale, height: nat.h * scale, transform: `rotate(${rot}deg)`, transformOrigin: 'center center', maxWidth: 'none',
+                }} />
+            </div>
+          )}
+          <div className="cropgrid" />
+          <span className="croplbl" dir="ltr">{outW} × {outH}</span>
+        </div>
+        <div className="cropprev">
+          <span className="fhint">زي ما هتبان في التطبيق</span>
+          <div className="cropprevbox" style={{ aspectRatio: `${outW} / ${outH}` }}>
+            {prevUrl ? <img src={prevUrl} alt="" /> : <span className="fhint">…</span>}
+          </div>
+        </div>
       </div>
+
       {stage === 'crop' && (
         <>
-          <div className="cropctl"><span>تصغير</span><input type="range" min="1" max="4" step="0.02" value={zoom} onChange={(e) => applyZoom(Number(e.target.value))} /><span>تكبير</span></div>
+          <div className="cropctl">
+            <button type="button" className="cbtn" onClick={() => zoomAt(zoom / 1.15)} aria-label="تصغير">−</button>
+            <input type="range" min="1" max="5" step="0.01" value={zoom} onChange={(e) => zoomAt(Number(e.target.value))} />
+            <button type="button" className="cbtn" onClick={() => zoomAt(zoom * 1.15)} aria-label="تكبير">+</button>
+          </div>
+          <div className="cropctl" style={{ flexWrap: 'wrap', gap: 6 }}>
+            <button type="button" className="btn small ghost" onClick={rotate}>تدوير ٩٠°</button>
+            <button type="button" className="btn small ghost" onClick={resetView}>إعادة ضبط</button>
+            <span className="fhint" style={{ marginInlineStart: 'auto' }}>اسحب بإصبع أو ماوس • إصبعين أو عجلة الماوس للتكبير</span>
+          </div>
           <div className="cropctl" style={{ flexWrap: 'wrap', gap: 6 }}>
             <span>الصيغة</span>
             {FORMATS.map((f) => (
@@ -272,7 +358,7 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
             </div>
           ) : null}
           <div className="fhint" dir="auto">
-            اسحب الصورة لتحريكها • الصورة بتتقص بس، مش بتتمطّ.
+            الصورة بتتقص بس، مش بتتمطّ.
             {est ? ` • الحجم بعد الرفع ≈ ${kb(est.bytes)} ك.ب${orig ? ` (الأصلي ${mb(orig)} ميجا)` : ''}` : ''}
           </div>
           {err && <div className="errmsg">{err}</div>}

@@ -679,3 +679,11 @@ select.finput { color: var(--text); }
 .pagehead h3 .count, .sectiontitle .count { color: var(--acc2); font-weight: 900; }
 .oed-main { grid-template-columns: 348px minmax(0, 1fr) !important; }
 .oed-stage { width: 100%; }
+
+/* محرر الصورة: إطار القص + المعاينة الحية + أزرار التكبير */
+.cropwrap { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.cropprev { flex: 1 1 140px; min-width: 140px; display: flex; flex-direction: column; gap: 6px; }
+.cropprevbox { width: 100%; max-width: 230px; background: #fff; border: 1px solid var(--line2); border-radius: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.cropprevbox img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cbtn { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line2); background: var(--panel3); color: var(--text); font-size: 19px; line-height: 1; cursor: pointer; flex: 0 0 auto; }
+.cbtn:hover { border-color: var(--acc); }
