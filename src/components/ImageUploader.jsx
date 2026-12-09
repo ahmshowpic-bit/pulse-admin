@@ -179,11 +179,20 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
       dec = await decodeAny(file, url);
     } catch (ex) {
       URL.revokeObjectURL(url);
-      const meta = `${file.type || 'بدون نوع'} · ${ext || 'بدون امتداد'} · ${mb(file.size)} ميجا · ${(ex && ex.notes ? ex.notes.join(' ') : '')}`;
-      onMessage && onMessage(HEIC_RE.test(file.type) || HEIC_RE.test(ext)
-        ? `صيغة HEIC/HEIF مش مقروءة في المتصفح ده (${meta}). حوّلها لـ JPG (آيفون: الإعدادات › الكاميرا › التنسيقات › الأكثر توافقًا) وارفعها تاني.`
-        : `مش قادر أقرا الصورة دي (${meta}). جرّب تحوّلها لـ JPG وارفعها تاني.`);
-      return;
+      const meta = `${file.type || 'بدون نوع'} · ${ext || 'بدون امتداد'} · ${mb(file.size)} ميجا`;
+      // خطة بديلة: المتصفح مش قادر يفك الصورة (HEIC من آيفون، أو صيغة غريبة) — بنرفعها زي ما هي
+      // على Cloudinary (بيقبل أغلب الصيغ ويحوّلها عند العرض)، فالمستخدم مش بيتوقف.
+      try {
+        onMessage && onMessage(`الصورة بصيغة مش مقروءة في المتصفح (${meta}) — بترفع زي ما هي بدون قص…`);
+        const up3 = await uploadWithProgress(file, cloudName, uploadPreset, (pct, loaded, total) => setProg({ pct, loaded, total }), handleRef.current, `raw-${Date.now()}.${ext || 'img'}`);
+        lastRef.current = { key, t: Date.now() };
+        onUploaded && onUploaded(up3);
+        onMessage && onMessage('اترفعت ✓ (بدون قص — الصيغة مش مدعومة في المتصفح)');
+        return;
+      } catch (e2) {
+        onMessage && onMessage(`مش قادر أقرا ولا أرفع الصورة دي (${meta}). جرّب تصوّرها تاني من الكاميرا أو تحوّلها لـ JPG.`);
+        return;
+      }
     }
     const w = dec.w || outW;
     const h = dec.h || outH;
