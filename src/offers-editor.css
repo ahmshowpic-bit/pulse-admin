@@ -211,3 +211,17 @@
   .oed-prev { padding-bottom: 0; }
 }
 @media (max-width: 900px) { .oed-stage { flex: none; height: 250px; } }
+
+/* كارت العرض على الموبايل: الأزرار تلف على سطرين وتتقسم بعرض الكارت، مفيش زرار يتقص */
+@media (max-width: 900px) {
+  .oed-rows { overflow: visible; padding: 6px 4px 8px; }
+  .oed-row { flex-wrap: wrap; gap: 5px; padding: 7px 6px; }
+  .oed-thumb { width: 30px; height: 30px; }
+  .oed-rinfo { flex: 1 1 55%; }
+  .oed-row .btn.small {
+    flex: 1 1 calc(33.333% - 6px); min-width: 0; padding: 6px 4px;
+    font-size: 11px; white-space: nowrap; text-align: center; justify-content: center;
+  }
+  .oed-row .stchip { flex: 0 0 auto; }
+  .catbadge { flex: 0 0 auto; }
+}
