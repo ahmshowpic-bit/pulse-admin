@@ -335,11 +335,15 @@ export function usePagedNode(node) {
         if (alive) setDbg((d) => ({ ...(d || {}), size: (snap && typeof snap.size === 'number') ? snap.size : -1, valKeys: Object.keys((snap && snap.val && snap.val()) || {}).length }));
         for (const v of page) await itemPut(node, v.id, v);
         if (alive) {
-          setItems((cur) => {
-            const map = new Map(cur.map((i) => [i.id, i]));
-            page.forEach((v) => map.set(v.id, v));
-            return [...map.values()].sort(byNewest);
-          });
+          // نتيجة الشبكة هي المصدر الوحيد: الكاش للعرض المؤقت وقت التحميل بس.
+          // قبل كده كنا بنجمع الكاش مع الشبكة فالصفوف المحذوفة كانت تفضل ظاهرة.
+          setItems(page);
+          // تنضيف الكاش من أي صف مش موجود في الداتا
+          try {
+            const cachedAll = await tmo(itemsAll(node), 1500, 'cacheclean');
+            const live = new Set(page.map((x) => x.id));
+            for (const c of cachedAll) if (!live.has(c.id)) await itemDel(node, c.id);
+          } catch (e) { /* التنضيف مش حرج */ }
           setHasMore(false); // بنقرا النود كله، فمفيش صفحات زيادة
           if (page.length) lastKeyRef.current = page[page.length - 1].id;
           setError('');
