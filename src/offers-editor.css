@@ -282,3 +282,8 @@
   .oed-work { order: 1 !important; display: block !important; }
   .oed-side { order: 3 !important; display: block !important; }
 }
+
+/* تمييز زر الحفظ بعد رفع الصورة */
+.btn.attn { background: #D64F0A; color: #fff; box-shadow: 0 0 0 0 rgba(214, 79, 10, .55); animation: attnpulse 1.6s ease-out infinite; }
+@keyframes attnpulse { 0% { box-shadow: 0 0 0 0 rgba(214, 79, 10, .55); } 70% { box-shadow: 0 0 0 10px rgba(214, 79, 10, 0); } 100% { box-shadow: 0 0 0 0 rgba(214, 79, 10, 0); } }
+@media (prefers-reduced-motion: reduce) { .btn.attn { animation: none; } }

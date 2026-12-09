@@ -22,6 +22,7 @@ export default function Offers() {
   const [editId, setEditId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [savedPid, setSavedPid] = useState('');
+  const [needSave, setNeedSave] = useState(false); // الصورة اترفعت — الدور على «إضافة العرض»
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [previewImage, setPreviewImage] = useState(''); // صورة القص قبل الرفع (بتظهر في المعاينة فورًا)
@@ -36,7 +37,8 @@ export default function Offers() {
       return { ...f, image: up.url, imagePublicId: up.publicId };
     });
     setPreviewImage('');
-    setMsg('اترفعت الصورة ✓');
+    setNeedSave(true);
+    setMsg('اترفعت الصورة ✓ — اضغط «إضافة العرض» تحت عشان يتحفظ');
   };
   const discardUnsaved = () => { if (form.imagePublicId && form.imagePublicId !== savedPid) deletePhotos([form.imagePublicId]); };
 
@@ -135,7 +137,7 @@ export default function Offers() {
       }
       bumpStat('offersActive', countActive(editId ? offers.map((x) => (x.id === editId ? { ...x, ...data } : x)) : [...offers, data]));
       await set(ref(db, 'settings/versions/offers'), Date.now());
-      setForm(empty); setEditId(null); setSavedPid(''); setPreviewImage(''); setMsg('اتحفظ ✓ وظهر في التطبيق');      reload(); // القايمة تتحدث من الداتا نفسها بعد الإضافة
+      setForm(empty); setEditId(null); setSavedPid(''); setPreviewImage(''); setNeedSave(false); setMsg('اتحفظ ✓ وظهر في التطبيق');      reload(); // القايمة تتحدث من الداتا نفسها بعد الإضافة
       setTimeout(() => setMsg(''), 3000);
     } catch (ex) { setErr('الحفظ ما تمش.'); }
     setBusy(false);
@@ -232,7 +234,7 @@ export default function Offers() {
         <button type="button" className="btn small ghost" onClick={() => fileRef.current && fileRef.current.click()}>استيراد</button>
         <input ref={fileRef} type="file" accept=".md,.json,text/markdown,application/json" style={{ display: 'none' }} onChange={onImportFile} />
         {editId ? <button type="button" className="btn small ghost" onClick={reset}>إلغاء</button> : null}
-        <button type="button" className="btn small" onClick={save} disabled={busy}>{busy ? 'جاري الحفظ…' : editId ? 'حفظ التعديل' : 'إضافة العرض'}</button>
+        <button type="button" className={needSave ? 'btn small attn' : 'btn small'} onClick={save} disabled={busy}>{busy ? 'جاري الحفظ…' : editId ? 'حفظ التعديل' : 'إضافة العرض'}</button>
       </div>
 
       <div className="oed-main">
