@@ -263,3 +263,22 @@
   .oed-work { order: 1 !important; }
   .oed-side { order: 3 !important; position: static !important; top: auto !important; z-index: auto !important; background: transparent !important; }
 }
+
+/* إصلاح 12:39 — على الموبايل الفورم كان بيتفك من كارته: كل حاجة تبقى block عادي */
+@media (max-width: 900px) {
+  .oed { height: auto !important; min-height: 0 !important; display: block !important; }
+  .oed-main, .oed-work, .oed-side { display: block !important; height: auto !important; min-height: 0 !important; overflow: visible !important; }
+  .oed-card { display: block !important; height: auto !important; max-height: none !important; overflow: visible !important; margin-bottom: 9px; }
+  .oed-form, .oed-fields, .oed-list, .oed-rows, .oed-prev { display: block !important; height: auto !important; max-height: none !important; overflow: visible !important; }
+  .oed-fields > *, .oed-rows > * { margin-bottom: 9px; }
+  .oed-fields > *:last-child, .oed-rows > *:last-child { margin-bottom: 0; }
+  .oed-form .row, .oed-fields .row { display: flex !important; align-items: center; gap: 6px; }
+  .oed-stage { height: 180px !important; }
+}
+
+/* ترتيب الموبايل: محرر العرض الأول، المعاينة في الآخر */
+@media (max-width: 900px) {
+  .oed-main { display: flex !important; flex-direction: column !important; }
+  .oed-work { order: 1 !important; display: block !important; }
+  .oed-side { order: 3 !important; display: block !important; }
+}
