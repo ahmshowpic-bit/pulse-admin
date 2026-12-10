@@ -31,6 +31,17 @@ export function uploadWithProgress(blob, cloudName, uploadPreset, onProgress, ha
   });
 }
 
+// نسخة التشغيل: سقف 1080p. لو الفيديو أعلى من كده بنعمل نسخة 1080p H.264 بجودة عالية (q_auto:good)
+// والأصل بيفضل عندنا في Cloudinary للاستبدال. لو الفيديو 1080p أو أقل بنشغّل الأصل زي ما هو.
+export function playableUrl(url, w, h) {
+  const u = String(url || '');
+  if (!u) return '';
+  if (!/res\.cloudinary\.com/.test(u) || !u.includes('/video/upload/')) return u;
+  const over = Number(w) > 1920 || Number(h) > 1080;
+  if (!over) return u;
+  return u.replace('/video/upload/', '/video/upload/c_limit,w_1920,h_1080,q_auto:good,vc_h264/');
+}
+
 // رفع الفيديو (mp4/webm) بنفس الـunsigned preset. بيرجّع الحجم والأبعاد والمدة من Cloudinary نفسها.
 export function uploadVideoWithProgress(file, cloudName, uploadPreset, onProgress, handle, filename) {
   return new Promise((resolve, reject) => {

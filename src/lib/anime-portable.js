@@ -168,6 +168,7 @@ function videoIn(raw, label) {
   if (durationMs < 800 || durationMs > MAX_VIDEO_MS) fail(`${label}.durationMs: لازم بين 800 و ${MAX_VIDEO_MS}`);
   return {
     src,
+    playSrc: mediaUrl(raw.playSrc, `${label}.playSrc`) || src,
     fallbackSrc,
     publicId: str(raw.publicId, 200, `${label}.publicId`, ''),
     fallbackPublicId: str(raw.fallbackPublicId, 200, `${label}.fallbackPublicId`, ''),
@@ -181,7 +182,7 @@ function videoIn(raw, label) {
   };
 }
 const CLIP_KEYS = ['src', 'bytes', 'w', 'h', 'fps', 'durationMs', 'data'];
-const VIDEO_KEYS = ['src', 'fallbackSrc', 'publicId', 'fallbackPublicId', 'bytes', 'w', 'h', 'durationMs', 'loop', 'muted', 'transparent'];
+const VIDEO_KEYS = ['src', 'playSrc', 'fallbackSrc', 'publicId', 'fallbackPublicId', 'bytes', 'w', 'h', 'durationMs', 'loop', 'muted', 'transparent'];
 const MAX_VIDEO_BYTES = 52428800; // 50MB
 const MAX_VIDEO_MS = 120000; // 120 ثانية
 const BG_KEYS = ['type', 'color', 'from', 'to', 'angle'];
@@ -219,7 +220,7 @@ export function animeIn(raw, at) {
   if (bytes > MAX_BYTES) fail(`${label}.lottie.bytes: مجموع الملفات ${bytes} أكبر من ${MAX_BYTES}`);
   const durationMs = clips.reduce((n, c) => n + c.durationMs, 0);
   if (durationMs > MAX_DURATION) fail(`${label}.lottie.durationMs: مجموع المدة ${durationMs} أكبر من ${MAX_DURATION}`);
-  const video = isVideo ? videoIn(vRaw, `${label}.video`) : { src: '', fallbackSrc: '', publicId: '', fallbackPublicId: '', bytes: 0, w: 0, h: 0, durationMs: 0, loop: true, muted: true, transparent: false };
+  const video = isVideo ? videoIn(vRaw, `${label}.video`) : { src: '', playSrc: '', fallbackSrc: '', publicId: '', fallbackPublicId: '', bytes: 0, w: 0, h: 0, durationMs: 0, loop: true, muted: true, transparent: false };
 
   const out = {
     name: str(raw.name, 60, `${label}.name`, 'أنمي'),

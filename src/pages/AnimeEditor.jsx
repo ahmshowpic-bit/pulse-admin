@@ -5,7 +5,7 @@ import { useNodeState } from '../hooks';
 import AnimeCard, { defaultAnime, lottieMeta, animeClips, animeTotalMs, animeAsset, inSlot, slotOptions, slotLabel, slotWindow, slotCenter, normalizeSlots, ASPECTS, FITS } from '../anim-renderer';
 import { animeIn, lottieDataIn, byteLen, KB } from '../lib/anime-portable';
 import { useCloudinary } from '../lib/cloudinary';
-import { uploadVideoWithProgress } from '../lib/upload';
+import { uploadVideoWithProgress, playableUrl } from '../lib/upload';
 import { deleteAssets, markPending, clearPending, usedIn } from '../lib/assets';
 import '../anim-editor.css';
 
@@ -167,7 +167,9 @@ export default function AnimeEditor() {
   const save = async () => {
     setErr(''); setBusy('save');
     try {
-      const { id: drop, ...value } = animeIn({ ...a, id: 'x', asset: 'video', role: 'idle', timeSlot: 'any', aspect: '16:9', fit: 'cover' }).value;
+      const fixed = { ...a, asset: 'video', role: 'idle', timeSlot: 'any', aspect: '16:9', fit: 'cover' };
+      fixed.video = { ...(a.video || {}), playSrc: playableUrl(a.video && a.video.src, a.video && a.video.w, a.video && a.video.h) };
+      const { id: drop, ...value } = animeIn({ ...fixed, id: 'x' }).value;
       await set(ref(db, `animations/${id}`), { ...value, createdAt: (rec && rec.createdAt) || Date.now(), updatedAt: Date.now() });
       await touch();
       setDirty(false);
@@ -302,7 +304,7 @@ export default function AnimeEditor() {
                     {a.video.src ? <button className="btn small danger" onClick={() => { const pid = a.video.publicId; upIn('video', { src: '', publicId: '', bytes: 0, w: 0, h: 0, durationMs: 0, transparent: false }); clearPending(pendRef.current.main); pendRef.current.main = ''; dropAsset(pid, 'video'); }}>شيل الفيديو</button> : null}
                     <span className="muted">
                       {a.video.src
-                        ? `${KB(a.video.bytes)} كيلوبايت · ${Math.round((Number(a.video.durationMs) || 0) / 100) / 10}ث · ${a.video.w || '?'}×${a.video.h || '?'}${a.video.transparent ? ' · شفاف' : ''}`
+                        ? `${KB(a.video.bytes)} كيلوبايت · ${Math.round((Number(a.video.durationMs) || 0) / 100) / 10}ث · ${a.video.w || '?'}×${a.video.h || '?'}${a.video.transparent ? ' · شفاف' : ''}${(Number(a.video.w) > 1920 || Number(a.video.h) > 1080) ? ' · بيتشغّل بنسخة 1080p' : ' · بيتشغّل بجودته الكاملة'}`
                         : 'mp4 أو webm — حد 50 ميجا و120 ثانية'}
                     </span>
                   </div>

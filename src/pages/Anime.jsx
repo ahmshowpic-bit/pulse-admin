@@ -28,6 +28,9 @@ export default function Anime() {
   const items = useMemo(() => listOf(node), [node]);
   const { value: slotsRaw } = useNodeState('settings/animeSlots', null);
   const slots = useMemo(() => normalizeSlots(slotsRaw).slots, [slotsRaw]);
+  // حالة التنزيل على الأجهزة: التطبيق بيسجل كل جهاز خلّص تنزيل الإعلان
+  const { value: adCache } = useNodeState('adCache', null);
+  const devicesOf = (id) => Object.keys((adCache && adCache[id]) || {}).length;
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
@@ -169,7 +172,7 @@ export default function Anime() {
                 <b>{a.name || 'بدون اسم'}</b>
                 <div className="muted">
                   {ready ? `${secs(lt.durationMs)} ثانية · ${1 + ((a.sequence || []).length)} مشهد · ${KB(lt.bytes)} كيلوبايت · ` : 'لسه مرفعتش ملف Lottie · '}
-                  {a.asset === 'video' ? 'فيديو' : 'ملف Lottie (قديم)'} · ترتيب {Number(a.placement && a.placement.order) || 1}{a.video && a.video.bytes ? ` · ${Math.round(a.video.bytes / 1024)} كيلوبايت · ${Math.round((Number(a.video.durationMs) || 0) / 100) / 10}ث` : ''}
+                  {a.asset === 'video' ? 'فيديو' : 'ملف Lottie (قديم)'}{a.status === 'live' ? (devicesOf(a.id) ? ` · مستقر على ${devicesOf(a.id)} جهاز` : ' · بينزل على الأجهزة') : ''} · ترتيب {Number(a.placement && a.placement.order) || 1}{a.video && a.video.bytes ? ` · ${Math.round(a.video.bytes / 1024)} كيلوبايت · ${Math.round((Number(a.video.durationMs) || 0) / 100) / 10}ث` : ''}
                 </div>
               </div>
               <span className={`an-badge ${st.cls}`}>{st.label}</span>

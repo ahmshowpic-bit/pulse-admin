@@ -392,12 +392,13 @@ function VideoStage({ video, playing, box }) {
   const [url, setUrl] = useState('');
   const v = video || {};
   const transparent = !!v.transparent && !!v.fallbackSrc;
-  const pick = transparent && !webmAlphaOk() ? v.fallbackSrc : v.src;
+  const pick = transparent && !webmAlphaOk() ? v.fallbackSrc : (v.playSrc || v.src);
 
   useEffect(() => {
     let alive = true;
     if (!pick) { setUrl(''); return undefined; }
-    Promise.resolve(videoResolver(pick)).then((u) => { if (alive) setUrl(u || pick); }).catch(() => { if (alive) setUrl(pick); });
+    // مفيش تشغيل من السيرفر: لو الملف مش متحفظ على الجهاز، مفيش رابط (البانر بيختفي بدل ما ينزّل من النت)
+    Promise.resolve(videoResolver(pick)).then((u) => { if (alive) setUrl(u || ''); }).catch(() => { if (alive) setUrl(''); });
     return () => { alive = false; };
   }, [pick]);
 
@@ -421,6 +422,7 @@ function VideoStage({ video, playing, box }) {
         autoPlay={playing}
         preload="auto"
         disablePictureInPicture
+        disableRemotePlayback
         controls={false}
       />
     </div>
