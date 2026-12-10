@@ -157,10 +157,8 @@ const ANIME_KEYS = ['id', 'name', 'role', 'asset', 'timeSlot', 'fromHour', 'toHo
 function rot90(v, label) {
   if (v == null || v === '') return 0;
   const n = Number(v);
-  if (!Number.isFinite(n)) fail(`${label}: لازم 0 أو 90 أو 180 أو 270`);
-  const snapped = ((Math.round(n / 90) * 90) % 360 + 360) % 360;
-  if ([0, 90, 180, 270].indexOf(snapped) === -1) fail(`${label}: لازم 0 أو 90 أو 180 أو 270`);
-  return snapped;
+  if (!Number.isFinite(n) || n % 90 !== 0) fail(`${label}: لازم 0 أو 90 أو 180 أو 270`);
+  return ((n % 360) + 360) % 360;
 }
 
 export function animeIn(raw, at) {

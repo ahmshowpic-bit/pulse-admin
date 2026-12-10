@@ -187,6 +187,10 @@ export default function AnimeEditor() {
       if (!same(back.video && back.video.src, value.video && value.video.src)) diffs.push('رابط الفيديو');
       if (!same(back.video && back.video.playSrc, value.video && value.video.playSrc)) diffs.push('رابط التشغيل');
       if (!same(back.video && back.video.publicId, value.video && value.video.publicId)) diffs.push('ملف الفيديو');
+      if (!same(back.bannerH, value.bannerH)) diffs.push('ارتفاع الكارت');
+      if (!same(back.cropX, value.cropX) || !same(back.cropY, value.cropY)) diffs.push('القص');
+      if (!same(back.cropScale, value.cropScale)) diffs.push('التكبير');
+      if (!same(back.cropRotate, value.cropRotate)) diffs.push('التدوير');
       if (diffs.length) throw new Error(`السيرفر رجّع قيم مختلفة في: ${diffs.join('، ')}`);
       reload();
       setDirty(false);
