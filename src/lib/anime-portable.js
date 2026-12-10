@@ -301,6 +301,17 @@ export function animeIn(raw, at) {
 }
 
 
+
+// ── الفيديو اللي التطبيق بيطلبه: مقاس ثابت، وهامش آمن محسوب من مقاس البانر الحقيقي
+const APP_BANNER = { screenW: 412, bannerW: 372, bannerH: 209 };
+const VIDEO_SPEC = { w: 1920, h: 1080, minW: 1280, minH: 720, fps: 30, maxDurationMs: 120000, maxBytes: 52428800, format: 'mp4', codec: 'H.264', audio: false };
+const PALETTE = { primary: '#FF7A28' };
+
+const layerNames = (data, max = 8) => {
+  const ls = data && Array.isArray(data.layers) ? data.layers : [];
+  return ls.map((l) => (l && typeof l.nm === 'string' ? l.nm.trim() : '')).filter(Boolean).slice(0, max);
+};
+
 // ── logic: وصف الإعلان بلغة تفهمها أي أداة خارجية (Muse / أي AI) وتعرف تعمل منه فيديو أو إعلان جديد
 const AR_NAME = { greeting: 'ترحيب', idle: 'وقت الخمول' };
 const SLOT_AR = { any: 'أي وقت', custom: 'وقت مخصص' };
@@ -366,6 +377,58 @@ export function animLogic(a, opts = {}) {
     textsAr.length ? `Text: ${textsAr.join(' | ')}.` : 'No overlay text.',
     `Colors: background ${bg.type === 'gradient' ? `${bg.from} → ${bg.to}` : (bg.color || '#0B0F14')}, text ${ov.color || '#FFFFFF'}.`,
   ].join(' ');
+  // مدة الفيديو المطلوب: مدة الإعلان نفسه، بين 3 و120 ثانية
+  const durSec = Math.max(3, Math.min(120, Math.round(totalMs / 1000) || 10));
+  // الهامش الآمن: نسبة القطع الحقيقية (fit=cover) + 5% هامش أساسي
+  const contAspect = APP_BANNER.bannerW / APP_BANNER.bannerH;
+  const vidAspect = VIDEO_SPEC.w / VIDEO_SPEC.h;
+  const cropX = Math.max(0, 1 - vidAspect / contAspect);
+  const cropY = Math.max(0, 1 - contAspect / vidAspect);
+  const padX = 0.05 + cropX / 2;
+  const padY = 0.05 + cropY / 2;
+  const marginX = Math.round(VIDEO_SPEC.w * padX);
+  const marginY = Math.round(VIDEO_SPEC.h * padY);
+  const bgColor = bg.type === 'gradient' ? `${bg.from || '#241A12'} → ${bg.to || '#0F1419'}` : (bg.color || '#0B0F14');
+  const textColor = ov.color || '#FFFFFF';
+  const textsAr2 = [ov.title, ov.subtitle, ov.badge].filter(Boolean);
+  const scenesAr = scenes.map((sc) => {
+    const clip = clips[sc.index - 1] || {};
+    const names = layerNames(clip.data);
+    const fromS = Math.round(sc.fromMs / 100) / 10;
+    const toS = Math.round(sc.toMs / 100) / 10;
+    if (sc.asset === 'video') return `المشهد ${sc.index} (${fromS}–${toS} ثانية): فيديو جاهز ${sc.size.w}×${sc.size.h}.`;
+    const move = names.length
+      ? `حركة Lottie مقاسها ${sc.size.w}×${sc.size.h} وفيها ${names.length} طبقات (${names.join(' / ')})`
+      : `حركة Lottie مقاسها ${sc.size.w}×${sc.size.h}`;
+    return `المشهد ${sc.index} (${fromS}–${toS} ثانية): ${move} — المفروض تتحول فيديو بنفس الترتيب والتوقيت.`;
+  });
+  const scenesEn = scenes.map((sc) => {
+    const clip = clips[sc.index - 1] || {};
+    const names = layerNames(clip.data);
+    const fromS = Math.round(sc.fromMs / 100) / 10;
+    const toS = Math.round(sc.toMs / 100) / 10;
+    if (sc.asset === 'video') return `Scene ${sc.index} (${fromS}-${toS}s): existing video ${sc.size.w}x${sc.size.h}.`;
+    const move = names.length ? `${sc.size.w}x${sc.size.h} with ${names.length} layers (${names.join(' / ')})` : `${sc.size.w}x${sc.size.h}`;
+    return `Scene ${sc.index} (${fromS}-${toS}s): animation ${move}; convert to video with the same order and timing.`;
+  });
+  const textLineAr = textsAr2.length ? `النصوص جوه الكادر: «${textsAr2.join('» · «')}».` : 'من غير أي نص على الكادر.';
+  const textLineEn = textsAr2.length ? `Text inside the frame: "${textsAr2.join('" | "')}".` : 'No text on the frame.';
+  const promptAr = [
+    `اعمل فيديو إعلاني لـ«${nameAr}» بيتعرض في بانر التطبيق.`,
+    `المقاس 1920×1080 بنسبة 16:9، ${VIDEO_SPEC.fps} إطار في الثانية، بدون صوت، المدة ${durSec} ثانية، ملف ${VIDEO_SPEC.format} بكوديك ${VIDEO_SPEC.codec} وأقل من ${Math.round(VIDEO_SPEC.maxBytes / 1048576)} ميجا.`,
+    `الخلفية ${bgColor}، اللون الأساسي ${PALETTE.primary}، ولون النص ${textColor}.`,
+    `${textLineAr} مفيش نص بيتحط فوق الفيديو في التطبيق، فكل حاجة مهمة لازم تبقى جوه الفيديو نفسه.`,
+    `سيب هامش آمن ${marginX} بكسل يمين وشمال و${marginY} بكسل فوق وتحت (على مقاس 1920×1080) — البانر في التطبيق ${APP_BANNER.bannerW}×${APP_BANNER.bannerH} على شاشة ${APP_BANNER.screenW} بكسل وبيملأ الكادر، فأي حاجة بره الهامش ممكن تتقطع.`,
+    scenesAr.length ? `المشاهد: ${scenesAr.join(' ')}` : 'مفيش مشاهد متحركة — خلفية ونص بس.',
+  ].join(' ');
+  const promptEn = [
+    `Create a banner video ad for "${nameAr}" shown in the app home banner.`,
+    `1920x1080 at 16:9, ${VIDEO_SPEC.fps} fps, no audio, ${durSec}s long, ${VIDEO_SPEC.format} with ${VIDEO_SPEC.codec}, under ${Math.round(VIDEO_SPEC.maxBytes / 1048576)} MB.`,
+    `Background ${bgColor}, primary ${PALETTE.primary}, text color ${textColor}.`,
+    `${textLineEn} The app adds no overlay text, so everything important must be inside the video itself.`,
+    `Keep a safe margin of ${marginX}px left/right and ${marginY}px top/bottom at 1920x1080 — the in-app banner is ${APP_BANNER.bannerW}x${APP_BANNER.bannerH} on a ${APP_BANNER.screenW}px screen and fills the frame, so anything outside the margin may be cropped.`,
+    scenesEn.length ? `Scenes: ${scenesEn.join(' ')}` : 'No animated scenes; background and text only.',
+  ].join(' ');
   return {
     brief: { ar: briefAr, en: briefEn },
     scenes,
@@ -389,10 +452,48 @@ export function animLogic(a, opts = {}) {
       aspect: (a && a.aspect) || '16:9',
       font: 'IBM Plex Sans Arabic',
       palette: {
-        primary: '#FF7A28',
+        primary: PALETTE.primary,
         background: bg.type === 'gradient' ? bg.from || '#241A12' : (bg.color || '#0B0F14'),
         text: ov.color || '#FFFFFF',
       },
+      video: {
+        aspectRatio: '16/9',
+        size: { w: VIDEO_SPEC.w, h: VIDEO_SPEC.h },
+        minSize: { w: VIDEO_SPEC.minW, h: VIDEO_SPEC.minH },
+        maxDurationMs: VIDEO_SPEC.maxDurationMs,
+        maxBytes: VIDEO_SPEC.maxBytes,
+        fps: VIDEO_SPEC.fps,
+        format: VIDEO_SPEC.format,
+        codec: VIDEO_SPEC.codec,
+        audio: VIDEO_SPEC.audio,
+      },
+    },
+    safeArea: {
+      container: { screenW: APP_BANNER.screenW, w: APP_BANNER.bannerW, h: APP_BANNER.bannerH, aspect: '16:9' },
+      video: { w: VIDEO_SPEC.w, h: VIDEO_SPEC.h },
+      crop: { xPct: Math.round(cropX * 10000) / 100, yPct: Math.round(cropY * 10000) / 100 },
+      margin: { x: marginX, y: marginY, xPct: Math.round(padX * 1000) / 10, yPct: Math.round(padY * 1000) / 10 },
+      safeBox: { x: marginX, y: marginY, w: VIDEO_SPEC.w - marginX * 2, h: VIDEO_SPEC.h - marginY * 2 },
+      rule: {
+        ar: `أي نص أو عنصر مهم يبقى جوه الفيديو نفسه (مفيش نص فوقه في التطبيق) وجوه الصندوق الآمن ${VIDEO_SPEC.w - marginX * 2}×${VIDEO_SPEC.h - marginY * 2} بعد هامش ${marginX} بكسل من كل جنب و${marginY} من فوق وتحت.`,
+        en: `All text and key elements go inside the video (the app overlays nothing) and inside the safe box ${VIDEO_SPEC.w - marginX * 2}x${VIDEO_SPEC.h - marginY * 2}, after a ${marginX}px side margin and ${marginY}px top/bottom margin.`,
+      },
+    },
+    videoPrompt: {
+      ar: promptAr,
+      en: promptEn,
+      params: {
+        aspectRatio: '16/9', width: VIDEO_SPEC.w, height: VIDEO_SPEC.h, fps: VIDEO_SPEC.fps, durationSec: durSec,
+        audio: false, format: VIDEO_SPEC.format, codec: VIDEO_SPEC.codec, maxBytes: VIDEO_SPEC.maxBytes,
+        background: bg.type === 'gradient' ? { from: bg.from || '#241A12', to: bg.to || '#0F1419' } : bg.color || '#0B0F14',
+        palette: { primary: PALETTE.primary, text: textColor },
+        texts: textsAr2,
+      },
+    },
+    briefVideo: {
+      ar: scenesAr.length ? scenesAr.join(' ') : 'مفيش مشاهد متحركة — خلفية ونص بس، والفيديو المطلوب ثابت أو حركة بسيطة على الخلفية.',
+      en: scenesEn.length ? scenesEn.join(' ') : 'No animated scenes; background and text only. The video can be static or a light background move.',
+      scenes: scenes.map((sc, i) => ({ index: sc.index, fromMs: sc.fromMs, toMs: sc.toMs, durationMs: sc.durationMs, asset: sc.asset, ar: scenesAr[i], en: scenesEn[i] })),
     },
     generator: { app: ANIME_APP, schemaVersion: ANIME_SCHEMA, exportedAt: opts.exportedAt || new Date().toISOString() },
   };
@@ -489,7 +590,19 @@ export function animeFileOut(anims, opts = {}) {
       aspect: (firstL && firstL.specs.aspect) || '16:9',
       font: 'IBM Plex Sans Arabic',
       palette: (firstL && firstL.specs.palette) || { primary: '#FF7A28', background: '#0B0F14', text: '#FFFFFF' },
+      video: (firstL && firstL.specs.video) || {
+        aspectRatio: '16/9', size: { w: VIDEO_SPEC.w, h: VIDEO_SPEC.h }, minSize: { w: VIDEO_SPEC.minW, h: VIDEO_SPEC.minH },
+        maxDurationMs: VIDEO_SPEC.maxDurationMs, maxBytes: VIDEO_SPEC.maxBytes, fps: VIDEO_SPEC.fps,
+        format: VIDEO_SPEC.format, codec: VIDEO_SPEC.codec, audio: VIDEO_SPEC.audio,
+      },
     },
+    safeArea: firstL ? firstL.safeArea : null,
+    videoPrompt: firstL
+      ? { note: 'برومبت أول إعلان في الملف؛ كل إعلان له videoPrompt خاص بيه جوه animations[].logic', ar: firstL.videoPrompt.ar, en: firstL.videoPrompt.en, params: firstL.videoPrompt.params }
+      : null,
+    briefVideo: firstL
+      ? { note: 'وصف مشاهد أول إعلان؛ الباقي جوه animations[].logic.briefVideo', ar: firstL.briefVideo.ar, en: firstL.briefVideo.en }
+      : null,
     generator: { app: ANIME_APP, schemaVersion: ANIME_SCHEMA, exportedAt },
   };
   return {
