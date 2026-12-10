@@ -13,22 +13,30 @@ const MAX_BYTES = 819200;
 const MAX_VID_BYTES = 8 * 1024 * 1024; // 8 ميجا
 const MAX_VID_MS = 40000; // 40 ثانية
 
-// بنقرا مدة وأبعاد الفيديو من الملف نفسه قبل الرفع (عشان نرفض اللي أكبر من الحد بدل ما نرفعه وخلاص)
+// قراءة مدة/أبعاد الفيديو من الملف نفسه: مجرد معلومة إضافية، مش شرط للرفع.
+// على الموبايل الـ<video> بيرجع أخطاء كتير وهو سليم (الميتاداتا لسه متحملتش، codec string مختلف)،
+// فالتحقق الحقيقي بعد الرفع من رد Cloudinary نفسه.
 const probeVideo = (file) => new Promise((resolve) => {
-  const url = URL.createObjectURL(file);
-  const v = document.createElement('video');
+  let url = '';
+  let v = null;
   let done = false;
   const fin = (o) => {
     if (done) return;
     done = true;
-    try { URL.revokeObjectURL(url); } catch (e) { /* تجاهل */ }
-    resolve(o);
+    try { if (url) URL.revokeObjectURL(url); } catch (e) { /* تجاهل */ }
+    resolve(o || {});
   };
-  v.preload = 'metadata';
-  v.onloadedmetadata = () => fin({ durationMs: Math.round((Number(v.duration) || 0) * 1000), w: v.videoWidth || 0, h: v.videoHeight || 0 });
-  v.onerror = () => fin({ error: 'الملف مش فيديو صالح (جرّب mp4 H.264 أو webm)' });
-  v.src = url;
-  setTimeout(() => fin({ error: 'ما قدرناش نقرا مدة الفيديو' }), 8000);
+  try {
+    url = URL.createObjectURL(file);
+    v = document.createElement('video');
+    v.preload = 'metadata';
+    v.muted = true;
+    v.playsInline = true;
+    v.onloadedmetadata = () => fin({ durationMs: Math.round((Number(v.duration) || 0) * 1000), w: v.videoWidth || 0, h: v.videoHeight || 0 });
+    v.onerror = () => fin({});
+    v.src = url;
+  } catch (e) { fin({}); }
+  setTimeout(() => fin({}), 4000);
 });
 const ALIGN = [['right', 'يمين'], ['center', 'وسط'], ['left', 'شمال']];
 const ROLES = [['greeting', 'ترحيب (مرة واحدة)'], ['idle', 'لفة مستمرة']];
@@ -99,41 +107,59 @@ export default function AnimeEditor() {
     if (!f) return;
     setErr(''); setMsg('');
     const nm = String(f.name || '').toLowerCase();
-    const okExt = /\.(mp4|webm)$/.test(nm);
-    if (!okExt) { setErr('لازم ملف mp4 أو webm.'); return; }
-    if (which === 'fb' && !/\.mp4$/.test(nm)) { setErr('نسخة البديل لازم تكون mp4.'); return; }
+    const mime = String(f.type || '').toLowerCase();
+    // القبول بالامتداد أو بنوع الملف — مش بنعتمد على قدرة المتصفح على تشغيل الملف
+    const okExt = /\.(mp4|webm)$/.test(nm) || mime === 'video/mp4' || mime === 'video/webm';
+    if (!okExt) { setErr(`نوع الملف مش مدعوم (${mime || nm || 'غير معروف'}) — لازم mp4 أو webm.`); return; }
+    if (which === 'fb' && !(/\.mp4$/.test(nm) || mime === 'video/mp4')) { setErr('نسخة البديل لازم تكون mp4.'); return; }
     if (f.size > MAX_VID_BYTES) { setErr(`حجم الفيديو ${Math.round((f.size / 1048576) * 10) / 10} ميجا — الحد 8 ميجا.`); return; }
     if (!cloudName || !uploadPreset) { setErr('إعدادات Cloudinary مش متظبطة (adminConfig/cloudinary أو settings).'); return; }
-    const meta = await probeVideo(f);
-    if (meta.error) { setErr(meta.error); return; }
-    if (meta.durationMs > MAX_VID_MS) { setErr(`مدة الفيديو ${Math.round(meta.durationMs / 100) / 10} ثانية — الحد 40 ثانية.`); return; }
+    const meta = await probeVideo(f); // معلومة مساعدة بس — لو فشلت بنكمل عادي
     setVidUp(0); setVidWho(which);
+    let r = null;
     try {
-      const r = await uploadVideoWithProgress(f, cloudName, uploadPreset, (p) => setVidUp(p));
-      const pendKey = await markPending({ publicId: r.publicId, type: 'video', where: `anime:${id}` });
-      if (which === 'fb') {
-        const oldFb = a && a.video ? a.video.fallbackPublicId : '';
-        pendRef.current.fb = pendKey;
-        upIn('video', { fallbackSrc: r.url, fallbackPublicId: r.publicId });
-        if (oldFb && oldFb !== r.publicId) dropAsset(oldFb, 'video');
-        setMsg(`نسخة mp4 اترفعت ✓ ${Math.round((r.bytes || f.size) / 1024)} كيلوبايت`);
-      } else {
-        const oldMain = a && a.video ? a.video.publicId : '';
-        pendRef.current.main = pendKey;
-        upIn('video', {
-          src: r.url,
-          publicId: r.publicId,
-          bytes: r.bytes || f.size,
-          w: r.width || meta.w,
-          h: r.height || meta.h,
-          durationMs: r.durationMs || meta.durationMs,
-          transparent: r.format === 'webm',
-        });
-        if (oldMain && oldMain !== r.publicId) dropAsset(oldMain, 'video');
-        setMsg(`الفيديو اترفع ✓ ${Math.round((r.bytes || f.size) / 1024)} كيلوبايت · ${Math.round((r.durationMs || meta.durationMs) / 100) / 10}ث`);
-      }
+      r = await uploadVideoWithProgress(f, cloudName, uploadPreset, (p) => setVidUp(p));
     } catch (er) {
-      setErr(`الرفع ما تمش: ${(er && er.message) || 'خطأ'}`);
+      setErr(`الرفع ما تمش: ${(er && er.message) || 'خطأ'}${mime ? ` (نوع الملف: ${mime})` : ''}`);
+      setVidUp(-1); setVidWho('');
+      return;
+    }
+    const durMs = Number(r.durationMs) || Number(meta.durationMs) || 0;
+    const bytes = Number(r.bytes) || f.size;
+    // التحقق الحقيقي بعد الرفع: Cloudinary بيرجّع المدة والأبعاد لأي فيديو صالح
+    if (!r.width || !r.height) {
+      await deleteAssets([{ publicId: r.publicId, type: 'video' }]);
+      setErr(`Cloudinary مش قادر يقرا الفيديو ده كفيديو (${mime || nm}) — اترفع واتمسح. جرّب mp4 H.264.`);
+      setVidUp(-1); setVidWho('');
+      return;
+    }
+    if (durMs > MAX_VID_MS) {
+      await deleteAssets([{ publicId: r.publicId, type: 'video' }]);
+      setErr(`مدة الفيديو ${Math.round(durMs / 100) / 10} ثانية — الحد 40 ثانية. الملف اترفع واتمسح.`);
+      setVidUp(-1); setVidWho('');
+      return;
+    }
+    const pendKey = await markPending({ publicId: r.publicId, type: 'video', where: `anime:${id}` });
+    if (which === 'fb') {
+      const oldFb = a && a.video ? a.video.fallbackPublicId : '';
+      pendRef.current.fb = pendKey;
+      upIn('video', { fallbackSrc: r.url, fallbackPublicId: r.publicId });
+      if (oldFb && oldFb !== r.publicId) dropAsset(oldFb, 'video');
+      setMsg(`نسخة mp4 اترفعت ✓ ${Math.round(bytes / 1024)} كيلوبايت`);
+    } else {
+      const oldMain = a && a.video ? a.video.publicId : '';
+      pendRef.current.main = pendKey;
+      upIn('video', {
+        src: r.url,
+        publicId: r.publicId,
+        bytes,
+        w: r.width,
+        h: r.height,
+        durationMs: durMs,
+        transparent: r.format === 'webm',
+      });
+      if (oldMain && oldMain !== r.publicId) dropAsset(oldMain, 'video');
+      setMsg(`الفيديو اترفع ✓ ${Math.round(bytes / 1024)} كيلوبايت · ${Math.round(durMs / 100) / 10}ث · ${r.width}×${r.height}`);
     }
     setVidUp(-1); setVidWho('');
   };
