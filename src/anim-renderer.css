@@ -164,3 +164,8 @@
 .ar-bubble::after { content: ''; position: absolute; bottom: -6px; right: 14px; width: 12px; height: 12px; background: #fff; transform: rotate(45deg); border-radius: 2px; }
 /* فيديو البانر: بيملأ إطار الكارت زي الصورة (cover) وبدون كنترولز */
 .ar-video { width: 100%; height: 100%; object-fit: cover; display: block; background: transparent; }
+
+/* رسالة فوق مساحة الفيديو لما الملف مايتحملش (رابط غلط أو 404) */
+.ar-vfail { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 3; direction: rtl;
+  background: rgba(214, 40, 40, .92); color: #fff; font-size: 11px; font-weight: 700;
+  padding: 6px 8px; border-radius: 8px; text-align: center; }

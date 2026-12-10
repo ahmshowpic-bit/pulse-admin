@@ -260,6 +260,12 @@ export default function AnimeEditor() {
   // كل حاجة عن الفيديو بتتقرا من عنصره: التشغيل الحقيقي، والأبعاد، والمدة
   const onVidState = (st) => {
     if (!st) return;
+    // الملف نفسه مش بيتحمّل (رابط غلط / 404): رسالة واضحة بدل مساحة سودة وزرار تشغيل
+    if (st.error) {
+      setErr(`الفيديو مش بيتحمّل من الرابط المحفوظ (كود ${st.error}). الرابط اللي في الإعلان مش شغال — ارفع الفيديو تاني أو اتأكد من الـ public_id.`);
+      setBlocked(false); setPlaying(false);
+      return;
+    }
     if (st.blocked) { setBlocked(true); setPlaying(false); }
     if (typeof st.playing === 'boolean' && !st.blocked) { setPlaying(st.playing); if (st.playing) setBlocked(false); }
     if (st.w && st.h && a && a.video && (a.video.w !== st.w || a.video.h !== st.h)) upIn('video', { w: st.w, h: st.h });
@@ -418,6 +424,9 @@ export default function AnimeEditor() {
 
         <div className="an-col">
           <div className="an-coltitle">النص فوق الإعلان</div>
+          {a.video && a.video.src ? (
+            <div className="muted">الفيديو بيظهر لوحده مالي الكارت من غير أي نص أو زر. البلوك ده بيرجع تلقائي لما تشيل الفيديو.</div>
+          ) : (<>
           <div className="an-check" style={{ marginTop: 0 }}>
             <input id="oven" type="checkbox" checked={a.overlay.enabled !== false} onChange={(e) => upIn('overlay', { enabled: e.target.checked })} />
             <label htmlFor="oven">بيظهر</label>
@@ -436,6 +445,7 @@ export default function AnimeEditor() {
             <label>يمين x<input className="finput" type="number" min={0} max={100} value={a.overlay.x} onChange={(e) => upIn('overlay', { x: Number(e.target.value) })} /></label>
             <label>تحت y<input className="finput" type="number" min={0} max={100} value={a.overlay.y} onChange={(e) => upIn('overlay', { y: Number(e.target.value) })} /></label>
           </div>
+          </>)}
           <div className="an-divider" />
           <div className="an-coltitle">مصدر الملف وترخيصه</div>
           <div className="an-props">

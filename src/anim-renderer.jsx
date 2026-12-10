@@ -390,6 +390,7 @@ const webmAlphaOk = () => {
 function VideoStage({ video, playing, box, controls = false, onState = null, objectFit = 'contain' }) {
   const ref = useRef(null);
   const [url, setUrl] = useState('');
+  const [failed, setFailed] = useState(0); // كود خطأ الوسائط: الملف مش بيتحمّل من الرابط
   const v = video || {};
   const transparent = !!v.transparent && !!v.fallbackSrc;
   const pick = transparent && !webmAlphaOk() ? v.fallbackSrc : (v.playSrc || v.src);
@@ -404,7 +405,7 @@ function VideoStage({ video, playing, box, controls = false, onState = null, obj
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || !url) return; // لسه مفيش رابط: مفيش محاولة تشغيل، ومفيش «المتصفح رفض» كاذبة
     try {
       if (playing) {
         const p = el.play();
@@ -421,7 +422,8 @@ function VideoStage({ video, playing, box, controls = false, onState = null, obj
   };
 
   return (
-    <div className="ar-lottie" style={{ left: `${Number(box && box.x) || 0}%`, top: `${Number(box && box.y) || 0}%`, width: `${Number(box && box.w) || 100}%`, height: `${Number(box && box.h) || 100}%` }}>
+    // الفيديو بيملأ الكارت كله — بلوك lottieBox بتاع الحركات مش بيخصه
+    <div className="ar-lottie" style={{ inset: 0, width: '100%', height: '100%' }}>
       <video
         ref={ref}
         className="ar-video"
@@ -430,6 +432,13 @@ function VideoStage({ video, playing, box, controls = false, onState = null, obj
         poster={v.poster || undefined}
         controls={controls}
         onLoadedMetadata={report}
+        onLoadedData={() => { setFailed(0); report(); }}
+        onError={() => {
+          const el = ref.current;
+          const code = (el && el.error && el.error.code) || -1;
+          setFailed(code);
+          if (onState) onState({ error: code, blocked: false, playing: false });
+        }}
         onPlaying={() => onState && onState({ playing: true, blocked: false })}
         onPause={() => onState && onState({ playing: false })}
         muted={v.muted !== false}
@@ -440,6 +449,7 @@ function VideoStage({ video, playing, box, controls = false, onState = null, obj
         disablePictureInPicture
         disableRemotePlayback
       />
+      {failed ? <div className="ar-vfail">الفيديو مش بيتحمّل (كود {failed})</div> : null}
     </div>
   );
 }
@@ -545,7 +555,9 @@ export default function AnimeCard({ anim, playing = true, className = '', height
     setCi(0);
   }, [anim && anim.id, clips.length]);
 
-  const aspect = anim && (anim.aspect === 'auto' || ASPECTS.includes(anim.aspect)) ? anim.aspect : '3:2';
+  // إعلان الفيديو بيمشي بنسبة 16:9 بعرض الكارت (مش بارتفاع ثابت) والفريم كله بيبان
+  const isVideoAd = animeAsset(anim) === 'video';
+  const aspect = isVideoAd ? '16:9' : (anim && (anim.aspect === 'auto' || ASPECTS.includes(anim.aspect)) ? anim.aspect : '3:2');
   const AR = { '1:1': 1, '4:5': 4 / 5, '9:16': 9 / 16, '3:2': 3 / 2, '16:9': 16 / 9 };
   // auto = نسبة الفيديو نفسه (أفقي ولا رأسي) بدل نسبة ثابتة للبوكس
   const ar = (aspect === 'auto' && vidAR > 0) ? vidAR : (AR[aspect] || 3 / 2);
@@ -620,8 +632,8 @@ export default function AnimeCard({ anim, playing = true, className = '', height
     <div
       ref={ref}
       dir="rtl"
-      className={`ar-stage ${heightPx ? 'ar-hfix' : `ar-${aspect.replace(':', 'x')}`} ${active ? '' : 'ar-paused'} ${className}`.trim()}
-      style={heightPx ? { ...bgStyle, height: `${Math.round(heightPx)}px` } : bgStyle}
+      className={`ar-stage ${heightPx && !isVideoAd ? 'ar-hfix' : `ar-${aspect.replace(':', 'x')}`} ${active ? '' : 'ar-paused'} ${className}`.trim()}
+      style={heightPx && !isVideoAd ? { ...bgStyle, height: `${Math.round(heightPx)}px` } : bgStyle}
     >
       <div className="ar-frame" style={frameStyle}>
         {animeAsset(anim) === 'video' ? (
@@ -647,7 +659,7 @@ export default function AnimeCard({ anim, playing = true, className = '', height
           onEnd={onEnd}
         />
         )}
-        {ov.enabled !== false && (ov.title || ov.subtitle || ov.badge) ? (
+        {animeAsset(anim) !== 'video' && ov.enabled !== false && (ov.title || ov.subtitle || ov.badge) ? (
           <div
             className="ar-ov"
             style={{ left: `${Number(ov.x) || 96}%`, top: `${Number(ov.y) || 38}%`, transform: `translate(${ovShift}, -50%)`, textAlign: ov.align || 'right', color: ov.color || '#FFFFFF', alignItems: ov.align === 'center' ? 'center' : ov.align === 'left' ? 'flex-start' : 'flex-end' }}
@@ -657,7 +669,7 @@ export default function AnimeCard({ anim, playing = true, className = '', height
             {ov.subtitle ? <span style={{ fontSize: `${unit * 0.042}px` }}>{normText(ov.subtitle)}</span> : null}
           </div>
         ) : null}
-        {anim && anim.role === 'greeting' && ov.enabled !== false && ov.bubble ? (
+        {anim && anim.role === 'greeting' && animeAsset(anim) !== 'video' && ov.enabled !== false && ov.bubble ? (
           <div
             className="ar-bubble"
             style={{
