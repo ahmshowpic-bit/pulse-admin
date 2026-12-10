@@ -72,8 +72,8 @@ export default function AnimeEditor() {
     try { data = lottieDataIn(json, 'الملف'); } catch (er) { return { error: er.message }; }
     const meta = lottieMeta(data);
     if (!meta.w || !meta.h) return { error: 'الملف مفيهوش مقاس (w/h).' };
-    if (meta.durationMs < 800 || meta.durationMs > 20000) {
-      return { error: `مدة الملف ${Math.round(meta.durationMs / 100) / 10} ثانية. المسموح من 0.8 لـ20 ثانية.` };
+    if (meta.durationMs < 800 || meta.durationMs > 40000) {
+      return { error: `مدة الملف ${Math.round(meta.durationMs / 100) / 10} ثانية. المسموح من 0.8 لـ40 ثانية.` };
     }
     const bytes = byteLen(data);
     if (bytes > MAX_BYTES) return { error: `حجم الملف ${KB(bytes)} كيلوبايت، والحد ${KB(MAX_BYTES)}.` };
@@ -179,7 +179,7 @@ export default function AnimeEditor() {
             <div className="muted" style={{ marginTop: 8 }}>
               {hasFile
                 ? `${clips.length} مشهد · ${Math.round(totalMs / 100) / 10} ثانية · ${KB(totalBytes)} كيلوبايت`
-                : 'لازم ملف Lottie بحجم أقصى 800 كيلوبايت، من غير expressions ومن غير صور خارجية. المدة لحد 20 ثانية.'}
+                : 'لازم ملف Lottie بحجم أقصى 800 كيلوبايت، من غير expressions ومن غير صور خارجية. المدة لحد 40 ثانية.'}
             </div>
             {clips.length > 1 ? (
               <div className="an-layerlist" style={{ marginTop: 8 }}>
