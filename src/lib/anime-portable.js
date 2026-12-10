@@ -1,7 +1,8 @@
 // استيراد/تصدير قسم «الأنمي» كملف واحد (JSON أو TXT) فيه كل الأنمي + المواصفات الكاملة.
 // أي إيجنت خارجي يقدر يقرا الملف لوحده، يعدّل، ويرجّعه بالاستيراد من غير شرح إضافي.
 // التحقق صارم: أي مفتاح مش في المواصفات أو قيمة بره الحدود = رفض الملف كله برسالة فيها مسار الحقل.
-import { ASPECTS, lottieMeta, TIME_SLOTS } from '../anim-renderer';
+import { ASPECTS, lottieMeta } from '../anim-renderer';
+import { SLOT_ID_RE, normalizeSlots, LEGACY_SLOT_HOUR } from '../anim-slots';
 import { ANIME_KIND, ANIME_SCHEMA, ANIME_APP, ANIME_SPEC, ANIME_README } from './anim-spec';
 
 const byteLen = (o) => {
@@ -23,6 +24,15 @@ const BGS = ['solid', 'gradient'];
 const ALIGN = ['right', 'center', 'left'];
 const ANCHORS = ['center', 'bottom-left', 'bottom-right'];
 const SURFACES = ['home-hero'];
+
+// وقت الظهور: any / معرّف من جدول الأوقات (s1, s2, …) / custom
+const timeSlotId = (v, label) => {
+  const x = String(v == null ? '' : v).trim() || 'any';
+  if (x === 'any' || x === 'custom') return x;
+  if (SLOT_ID_RE.test(x)) return x;
+  if (LEGACY_SLOT_HOUR[x] != null) return x; // سجل قديم من النسخة اللي فاتت: بنقبله زي ما هو
+  return fail(`${label}: وقت غير معروف (any / معرّف وقت من جدول الأوقات / custom)`);
+};
 
 class Bad extends Error {}
 const fail = (m) => { throw new Bad(m); };
@@ -174,7 +184,6 @@ const MAX_VIDEO_BYTES = 8388608; // 8MB
 const BG_KEYS = ['type', 'color', 'from', 'to', 'angle'];
 const OV_KEYS = ['enabled', 'title', 'subtitle', 'badge', 'bubble', 'color', 'align', 'x', 'y'];
 const ROLES = ['greeting', 'idle'];
-const SLOTS = TIME_SLOTS.map(([k]) => k);
 const BOX_KEYS = ['x', 'y', 'w', 'h', 'anchor'];
 const PLACE_KEYS = ['surface', 'order'];
 const SRC_KEYS = ['author', 'license', 'url'];
@@ -213,7 +222,7 @@ export function animeIn(raw, at) {
     name: str(raw.name, 60, `${label}.name`, 'أنمي'),
     role: one(raw.role, ROLES, `${label}.role`, 'idle'),
     asset,
-    timeSlot: one(raw.timeSlot, SLOTS, `${label}.timeSlot`, 'any'),
+    timeSlot: timeSlotId(raw.timeSlot, `${label}.timeSlot`),
     fromHour: num(raw.fromHour, 0, 23, `${label}.fromHour`, 5),
     toHour: num(raw.toHour, 0, 23, `${label}.toHour`, 11),
     status: one(raw.status, STATUS, `${label}.status`, 'draft'),
@@ -277,7 +286,9 @@ export function animeFileIn(text) {
   let raw = null;
   try { raw = JSON.parse(String(text || '')); } catch (e) { return { ok: false, error: 'الملف مش JSON صالح' }; }
   try {
-    obj(raw, ['kind', 'schemaVersion', 'importMode', 'exportedAt', 'animations', '_readme', 'app', 'spec'], 'الملف');
+    obj(raw, ['kind', 'schemaVersion', 'importMode', 'exportedAt', 'animations', 'slots', '_readme', 'app', 'spec'], 'الملف');
+    const slotCheck = normalizeSlots(raw.slots);
+    if (slotCheck.error) fail(`slots: ${slotCheck.error}`);
     if (raw.kind !== ANIME_KIND) fail(`kind: لازم يكون ${ANIME_KIND}`);
     if (Number(raw.schemaVersion) !== ANIME_SCHEMA) fail(`schemaVersion: لازم ${ANIME_SCHEMA}`);
     const mode = one(raw.importMode, ['merge', 'replace'], 'importMode', 'merge');
@@ -291,7 +302,7 @@ export function animeFileIn(text) {
       return r;
     });
     if (total > MAX_TOTAL_BYTES) fail(`animations: حجم الأنمي كله أكبر من ${Math.round(MAX_TOTAL_BYTES / 1048576)} ميجا`);
-    return { ok: true, value: { importMode: mode, animations } };
+    return { ok: true, value: { importMode: mode, animations, slots: slotCheck.slots } };
   } catch (e) {
     if (e instanceof Bad) return { ok: false, error: e.message };
     return { ok: false, error: `الملف مرفوض: ${String((e && e.message) || e)}` };
@@ -318,6 +329,7 @@ export function animeFileOut(anims, opts = {}) {
     app: ANIME_APP,
     spec: ANIME_SPEC,
     animations: list,
+    slots: normalizeSlots(opts.slots).slots,
   };
 }
 

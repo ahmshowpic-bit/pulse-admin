@@ -137,6 +137,9 @@
 .arswap-l.out { opacity: 1; transition: opacity 460ms ease; }
 .arswap-l.out.on { opacity: 0; }
 .arswap-l.in.fade { animation: arSwapIn 460ms ease both; }
+/* تبديل الوقت لما الساعة تعدّي الحد والتطبيق مفتوح: فيد ٣٠٠ms بدل القطع */
+.arswap-fast .arswap-l.out { transition-duration: 300ms; }
+.arswap-fast .arswap-l.in.fade { animation-duration: 300ms; }
 @keyframes arSwapIn { from { opacity: 0 } to { opacity: 1 } }
 
 /* الحالة المستقرة: من غير أنيميشن — دي حالة المحرر عشان كل عنصر يبان في مكانه ولونه ونصه

@@ -2,7 +2,8 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { db, ref, push, set, update, remove } from '../firebase';
 import { useNodeState } from '../hooks';
-import AnimeCard, { defaultAnime, animeReady, SLOT_LABEL } from '../anim-renderer';
+import AnimeCard, { defaultAnime, animeReady, slotLabel, normalizeSlots } from '../anim-renderer';
+import AnimeSlots from './AnimeSlots';
 import { animeFileIn, animeFileOut, animeFileText, downloadText, safeFileName, KB } from '../lib/anime-portable';
 import '../anim-editor.css';
 
@@ -24,6 +25,8 @@ export default function Anime() {
   const nav = useNavigate();
   const { value: node, loading, error, reload } = useNodeState('animations', null);
   const items = useMemo(() => listOf(node), [node]);
+  const { value: slotsRaw } = useNodeState('settings/animeSlots', null);
+  const slots = useMemo(() => normalizeSlots(slotsRaw).slots, [slotsRaw]);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
@@ -70,7 +73,7 @@ export default function Anime() {
     try {
       const ready = items.filter(animeReady);
       if (!ready.length) { setErr('مفيش أنمي جاهز للتصدير (لازم ملف Lottie).'); return; }
-      const file = animeFileOut(ready);
+      const file = animeFileOut(ready, { slots });
       const ok = downloadText(`anime-${safeFileName(new Date().toISOString().slice(0, 10))}.json`, animeFileText(file));
       if (!ok) throw new Error('download');
       flash(`اتصدّر ${ready.length} أنمي مع المواصفات ✓`);
@@ -128,6 +131,8 @@ export default function Anime() {
         </div>
       </div>
 
+      <AnimeSlots />
+
       {msg && <div className="an-note ok">{msg}</div>}
       {err && <div className="an-note bad">{err}</div>}
       {error && (
@@ -158,7 +163,7 @@ export default function Anime() {
                 <b>{a.name || 'بدون اسم'}</b>
                 <div className="muted">
                   {ready ? `${secs(lt.durationMs)} ثانية · ${1 + ((a.sequence || []).length)} مشهد · ${KB(lt.bytes)} كيلوبايت · ` : 'لسه مرفعتش ملف Lottie · '}
-                  {a.asset === 'video' ? 'فيديو' : 'Lottie'} · {a.role === 'greeting' ? 'ترحيب مرة واحدة' : 'لفة مستمرة'} · {SLOT_LABEL[a.timeSlot || 'any']} · {a.aspect || '3:2'} · {a.fit === 'cover' ? 'يملأ ويقص' : 'داخل الكارت'}
+                  {a.asset === 'video' ? 'فيديو' : 'Lottie'} · {a.role === 'greeting' ? 'ترحيب مرة واحدة' : 'لفة مستمرة'} · {slotLabel(slots, a.timeSlot || 'any')} · {a.aspect || '3:2'} · {a.fit === 'cover' ? 'يملأ ويقص' : 'داخل الكارت'}
                 </div>
               </div>
               <span className={`an-badge ${st.cls}`}>{st.label}</span>

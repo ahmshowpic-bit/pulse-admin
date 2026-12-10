@@ -6,6 +6,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import lottie from 'lottie-web/build/player/lottie_light.min.js';
 import './anim-renderer.css';
+import { DEFAULT_SLOTS, normalizeSlots, slotById, slotByIdOrLegacy, legacySlotId, slotOfHour as slotAtHour, slotLabel as slotLabelOf, slotRange, inRange, slotCenter, slotOptions as slotOptionsOf, SLOT_ID_RE, LEGACY_SLOT_HOUR } from './anim-slots';
 
 export const ANIM_TYPES = [
   ['none', 'بدون'],
@@ -32,53 +33,50 @@ export const EASINGS = [
 export const ASPECTS = ['1:1', '4:5', '9:16', '3:2', '16:9'];
 // إزاي الحركة تتظبط جوه كارت التطبيق: contain = تبان كاملة وباقي الكارت خلفية، cover = تملأ الكارت وتقص الجناب
 export const FITS = [['contain', 'داخل الكارت'], ['cover', 'يملأ ويقص']];
-// أوقات اليوم: كل أنمي بينتمي لوقت، والتطبيق بيختار حسب ساعة الجهاز (محلي، مفيش سيرفر)
-export const TIME_SLOTS = [['any', 'أي وقت'], ['morning', 'صباح'], ['day', 'نهار'], ['evening', 'مساء'], ['night', 'ليل'], ['custom', 'وقت مخصص']];
-export const SLOT_HOURS = { morning: [5, 11], day: [11, 17], evening: [17, 21], night: [21, 5] };
-export const SLOT_LABEL = { any: 'أي وقت', morning: 'صباح (5–11)', day: 'نهار (11–17)', evening: 'مساء (17–21)', night: 'ليل (21–5)', custom: 'وقت مخصص' };
-
-export function slotOfHour(h) {
-  const x = ((Math.floor(Number(h) || 0) % 24) + 24) % 24;
-  if (x >= 5 && x < 11) return 'morning';
-  if (x >= 11 && x < 17) return 'day';
-  if (x >= 17 && x < 21) return 'evening';
-  return 'night';
-}
+// أوقات اليوم: الجدول بيتعدل من اللوحة (settings/animeSlots)؛ الافتراضي مدمج في anim-slots.js
+export { DEFAULT_SLOTS, normalizeSlots, slotRange, SLOT_ID_RE, LEGACY_SLOT_HOUR };
+export const slotOptions = (slots) => slotOptionsOf(slots);
+export const slotLabel = (slots, id) => slotLabelOf(slots, id);
+export const slotOfHour = (h, slots) => slotAtHour(slots, h);
+export const slotWindow = (slots, id) => slotByIdOrLegacy(Array.isArray(slots) && slots.length ? slots : DEFAULT_SLOTS, id);
+export { slotCenter };
 
 // هل الأنمي ده بيتعرض في الساعة دي؟
-export function inSlot(a, h) {
-  const x = ((Math.floor(Number(h) || 0) % 24) + 24) % 24;
+export function inSlot(a, h, slots) {
   const slot = (a && a.timeSlot) || 'any';
   if (slot === 'any') return true;
   if (slot === 'custom') {
     const from = Math.min(23, Math.max(0, Math.floor(Number(a.fromHour) || 0)));
     const to = Math.min(23, Math.max(0, Math.floor(Number(a.toHour) || 0)));
-    if (from === to) return true;
-    return from < to ? (x >= from && x < to) : (x >= from || x < to);
+    return inRange(from, to, h);
   }
-  const r = SLOT_HOURS[slot];
-  if (!r) return true;
-  const [from, to] = r;
-  return from < to ? (x >= from && x < to) : (x >= from || x < to);
+  const s = slotWindow(slots, slot);
+  if (!s) return true; // وقت مش في الجدول: نسيب الأنمي يظهر بدل ما يختفي
+  return inRange(s.from, s.to, h);
 }
 
-const SLOT_CENTER = { morning: 8, day: 14, evening: 19, night: 1 };
 const circleDist = (a, b) => { const d = Math.abs(a - b) % 24; return d > 12 ? 24 - d : d; };
 
-// اختيار الأنمي: وقت الجهاز → أي وقت → أقرب وقت
-export function pickForHour(list, role, hour) {
+// اختيار الأنمي: وقت الجهاز الحالي → أي وقت → أقرب وقت للساعة الحالية
+export function pickForHour(list, role, hour, slots) {
+  const tbl = Array.isArray(slots) && slots.length ? slots : DEFAULT_SLOTS;
   const same = (list || []).filter((a) => ((a && a.role) || 'idle') === role);
   if (!same.length) return null;
-  const exact = same.filter((a) => (a.timeSlot || 'any') !== 'any' && (a.timeSlot || 'any') !== 'custom' && inSlot(a, hour));
+  const curId = slotAtHour(tbl, hour);
+  const exact = same.filter((a) => {
+    const s = (a.timeSlot || 'any');
+    if (s === 'any' || s === 'custom') return false;
+    return s === curId || legacySlotId(tbl, s) === curId;
+  });
   if (exact.length) return exact[0];
   const anySlot = same.find((a) => !a.timeSlot || a.timeSlot === 'any');
   if (anySlot) return anySlot;
-  const cur = SLOT_CENTER[slotOfHour(hour)];
+  const cur = slotCenter(slotById(tbl, curId) || tbl[0]);
   let best = null;
   let bd = 99;
   same.forEach((a) => {
-    const s = (a.timeSlot === 'custom') ? null : SLOT_CENTER[a.timeSlot];
-    const d = s == null ? 13 : circleDist(s, cur);
+    const s = slotById(tbl, a.timeSlot) || slotById(tbl, legacySlotId(tbl, a.timeSlot));
+    const d = s ? circleDist(slotCenter(s), cur) : 13;
     if (d < bd) { bd = d; best = a; }
   });
   return best || same[0];

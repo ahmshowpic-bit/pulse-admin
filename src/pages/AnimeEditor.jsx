@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { db, ref, set } from '../firebase';
 import { useNodeState } from '../hooks';
-import AnimeCard, { defaultAnime, lottieMeta, animeClips, animeTotalMs, animeAsset, inSlot, TIME_SLOTS, SLOT_LABEL, ASPECTS, FITS } from '../anim-renderer';
+import AnimeCard, { defaultAnime, lottieMeta, animeClips, animeTotalMs, animeAsset, inSlot, slotOptions, slotLabel, slotWindow, slotCenter, normalizeSlots, ASPECTS, FITS } from '../anim-renderer';
 import { animeIn, lottieDataIn, byteLen, KB } from '../lib/anime-portable';
 import '../anim-editor.css';
 
@@ -39,6 +39,9 @@ export default function AnimeEditor() {
   const [nonce, setNonce] = useState(0);
   const fileRef = useRef(null);
   const seqRef = useRef(null);
+  // جدول أوقات اليوم: نفس اللي التطبيق بيقراه من settings/animeSlots
+  const { value: slotsRaw } = useNodeState('settings/animeSlots', null);
+  const slots = useMemo(() => normalizeSlots(slotsRaw).slots, [slotsRaw]);
 
   useEffect(() => { if (rec) { setA(fill(rec)); setDirty(false); } }, [rec]);
 
@@ -235,7 +238,7 @@ export default function AnimeEditor() {
           <div className="an-divider" />
           <div className="an-coltitle">وقت الظهور</div>
           <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-            {TIME_SLOTS.map(([v]) => <button key={v} className={`chipbtn${(a.timeSlot || 'any') === v ? ' on' : ''}`} onClick={() => up({ timeSlot: v })}>{SLOT_LABEL[v]}</button>)}
+            {slotOptions(slots).map(([v, l]) => <button key={v} className={`chipbtn${(a.timeSlot || 'any') === v ? ' on' : ''}`} onClick={() => up({ timeSlot: v })}>{l}</button>)}
           </div>
           {(a.timeSlot || 'any') === 'custom' ? (
             <div className="an-geo" style={{ marginTop: 6 }}>
@@ -320,11 +323,12 @@ export default function AnimeEditor() {
       <div className="an-col" style={{ marginTop: 10 }}>
         <div className="an-coltitle">معاينة كل وقت — الشكل اللي هيظهر في التطبيق في كل فترة</div>
         <div className="an-times">
-          {[['morning', 8], ['day', 14], ['evening', 19], ['night', 23]].map(([sl, h]) => {
-            const on = inSlot(a, h);
+          {slots.map((sl) => {
+            const h = slotCenter(sl);
+            const on = inSlot(a, h, slots);
             return (
-              <div className={`an-time${on ? ' on' : ''}`} key={sl}>
-                <div className="an-timelbl">{SLOT_LABEL[sl]} {on ? '✓ بيظهر' : '— مش بيظهر'}</div>
+              <div className={`an-time${on ? ' on' : ''}`} key={sl.id}>
+                <div className="an-timelbl">{slotLabel(slots, sl.id)} {on ? '✓ بيظهر' : '— مش بيظهر'}</div>
                 <div style={{ borderRadius: 12, overflow: 'hidden', opacity: on ? 1 : 0.3 }}>
                   <AnimeCard anim={{ ...preview, timeSlot: 'any' }} playing={false} heightPx={120} />
                 </div>
