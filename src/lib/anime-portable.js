@@ -164,8 +164,8 @@ function videoIn(raw, label) {
   const fallbackSrc = mediaUrl(raw.fallbackSrc, `${label}.fallbackSrc`);
   const bytes = num(raw.bytes, 1, MAX_VIDEO_BYTES, `${label}.bytes`, 0);
   if (bytes > MAX_VIDEO_BYTES) fail(`${label}.bytes: أكبر من ${MAX_VIDEO_BYTES}`);
-  const durationMs = num(raw.durationMs, 800, MAX_DURATION, `${label}.durationMs`, 0);
-  if (durationMs < 800 || durationMs > MAX_DURATION) fail(`${label}.durationMs: لازم بين 800 و ${MAX_DURATION}`);
+  const durationMs = num(raw.durationMs, 800, MAX_VIDEO_MS, `${label}.durationMs`, 0);
+  if (durationMs < 800 || durationMs > MAX_VIDEO_MS) fail(`${label}.durationMs: لازم بين 800 و ${MAX_VIDEO_MS}`);
   return {
     src,
     fallbackSrc,
@@ -182,7 +182,8 @@ function videoIn(raw, label) {
 }
 const CLIP_KEYS = ['src', 'bytes', 'w', 'h', 'fps', 'durationMs', 'data'];
 const VIDEO_KEYS = ['src', 'fallbackSrc', 'publicId', 'fallbackPublicId', 'bytes', 'w', 'h', 'durationMs', 'loop', 'muted', 'transparent'];
-const MAX_VIDEO_BYTES = 8388608; // 8MB
+const MAX_VIDEO_BYTES = 52428800; // 50MB
+const MAX_VIDEO_MS = 120000; // 120 ثانية
 const BG_KEYS = ['type', 'color', 'from', 'to', 'angle'];
 const OV_KEYS = ['enabled', 'title', 'subtitle', 'badge', 'bubble', 'color', 'align', 'x', 'y'];
 const ROLES = ['greeting', 'idle'];

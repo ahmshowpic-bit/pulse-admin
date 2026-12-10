@@ -24,7 +24,7 @@ const GROUPS = [
   { key: 'today', label: 'اليوم', icon: 'home', to: '/today', subs: [] },
   { key: 'requests', label: 'الطلبات', icon: 'requests', to: '/requests', subs: [] },
   { key: 'store', label: 'المتجر', icon: 'cats', to: '/store/products', subs: [['/store/products', 'المنتجات'], ['/store/offers', 'العروض']] },
-  { key: 'anime', label: 'الأنمي', icon: 'bolt', to: '/anime', subs: [] },
+  { key: 'anime', label: 'الإعلان', icon: 'bolt', to: '/anime', subs: [] },
   { key: 'services', label: 'الخدمات', icon: 'fix', to: '/services/fix', subs: [['/services/fix', 'بانر الصيانة'], ['/services/fixes', 'الأعطال']] },
   { key: 'contact', label: 'التواصل', icon: 'contact', to: '/contact/status', subs: [['/contact/status', 'حالة المحل'], ['/contact/push', 'إشعارات العملاء']] },
   { key: 'settings', label: 'الإعدادات', icon: 'shield', to: '/settings', subs: [] },

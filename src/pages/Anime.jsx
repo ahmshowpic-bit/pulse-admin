@@ -40,10 +40,10 @@ export default function Anime() {
     setBusy('new'); setErr('');
     try {
       const id = push(ref(db, 'animations')).key;
-      await set(ref(db, `animations/${id}`), { ...defaultAnime('أنمي جديد'), createdAt: Date.now(), updatedAt: Date.now() });
+      await set(ref(db, `animations/${id}`), { ...defaultAnime('إعلان جديد'), asset: 'video', aspect: '16:9', fit: 'cover', role: 'idle', timeSlot: 'any', createdAt: Date.now(), updatedAt: Date.now() });
       await touch();
       nav(`/anime/${id}`);
-    } catch (e) { setErr('ما قدرناش نعمل أنمي جديد.'); }
+    } catch (e) { setErr('ما قدرناش نعمل إعلان جديد.'); }
     setBusy('');
   };
 
@@ -62,7 +62,7 @@ export default function Anime() {
     try {
       const { id: drop, createdAt: c, updatedAt: u, ...rest } = a;
       const k = push(ref(db, 'animations')).key;
-      await set(ref(db, `animations/${k}`), { ...rest, name: `${String(a.name || 'أنمي').slice(0, 52)} (نسخة)`, status: 'draft', createdAt: Date.now(), updatedAt: Date.now() });
+      await set(ref(db, `animations/${k}`), { ...rest, name: `${String(a.name || 'إعلان').slice(0, 52)} (نسخة)`, status: 'draft', createdAt: Date.now(), updatedAt: Date.now() });
       await touch();
       flash('اتعملت نسخة مسودة ✓');
     } catch (e) { setErr('النسخ ما تمش.'); }
@@ -73,11 +73,11 @@ export default function Anime() {
     setErr('');
     try {
       const ready = items.filter(animeReady);
-      if (!ready.length) { setErr('مفيش أنمي جاهز للتصدير (لازم ملف Lottie).'); return; }
+      if (!ready.length) { setErr('مفيش إعلان جاهز للتصدير (لازم فيديو أو ملف).'); return; }
       const file = animeFileOut(ready, { slots });
       const ok = downloadText(`anime-${safeFileName(new Date().toISOString().slice(0, 10))}.json`, animeFileText(file));
       if (!ok) throw new Error('download');
-      flash(`اتصدّر ${ready.length} أنمي مع المواصفات ✓`);
+      flash(`اتصدّر ${ready.length} إعلان مع المواصفات ✓`);
     } catch (e) { setErr(`التصدير ما تمش: ${(e && e.message) || 'خطأ'}`); }
   };
 
@@ -104,13 +104,13 @@ export default function Anime() {
         await set(ref(db, `animations/${key}`), { ...value, createdAt: (node && node[key] && node[key].createdAt) || Date.now(), updatedAt: Date.now() });
       }
       await touch();
-      flash(`اتضاف ${animations.length} أنمي من الملف ✓ راجعهم قبل ما تنشرهم`);
+      flash(`اتضاف ${animations.length} إعلان من الملف ✓ راجعهم قبل ما تنشرهم`);
     } catch (er) { setErr('الاستيراد ما مشي.'); }
     setBusy('');
   };
 
   const del = async (a) => {
-    if (!window.confirm(`تمسح «${a.name || 'أنمي'}»؟ مش هينفع ترجعها.`)) return;
+    if (!window.confirm(`تمسح «${a.name || 'إعلان'}»؟ مش هينفع ترجعها.`)) return;
     setBusy(a.id);
     try {
       await remove(ref(db, `animations/${a.id}`));
@@ -130,16 +130,14 @@ export default function Anime() {
   return (
     <>
       <div className="an-head">
-        <div className="muted">الأنمي ملف Lottie (.json) بيتحط فوق خلفية الكارت، والتطبيق بيلعبه بنفس الشكل اللي شايفه هنا. التصدير بيطلّع ملف واحد فيه كل الأنمي + المواصفات الكاملة.</div>
+        <div className="muted">الإعلان فيديو (mp4 أو webm) بيترفع هنا وبيتعرض في أول الرئيسية. حد الرفع 50 ميجا والمدة 120 ثانية. التصدير بيطلّع ملف واحد فيه كل الإعلانات + المواصفات الكاملة.</div>
         <div className="row" style={{ gap: 8 }}>
           <button className="btn ghost" onClick={() => fileRef.current && fileRef.current.click()} disabled={busy === 'import'}>استيراد ملف</button>
           <input ref={fileRef} type="file" accept=".json,.txt,application/json,text/plain" style={{ display: 'none' }} onChange={onImport} />
           <button className="btn ghost" onClick={exportAll}>تصدير الملف</button>
-          <button className="btn" onClick={create} disabled={busy === 'new'}>+ أنمي جديد</button>
+          <button className="btn" onClick={create} disabled={busy === 'new'}>+ إعلان جديد</button>
         </div>
       </div>
-
-      <AnimeSlots />
 
       {msg && <div className="an-note ok">{msg}</div>}
       {err && <div className="an-note bad">{err}</div>}
@@ -152,8 +150,8 @@ export default function Anime() {
       {loading && !node && <div className="loading">جاري التحميل…</div>}
       {!loading && !error && items.length === 0 && (
         <div className="card an-empty">
-          <b>مفيش أنمي لسه</b>
-          <div style={{ marginTop: 6 }}>اضغط «+ أنمي جديد» وارفع ملف Lottie، أو «استيراد ملف» لو معاك ملف تصدير جاهز.</div>
+          <b>مفيش إعلان لسه</b>
+          <div style={{ marginTop: 6 }}>اضغط «+ إعلان جديد» وارفع ملف Lottie، أو «استيراد ملف» لو معاك ملف تصدير جاهز.</div>
         </div>
       )}
 
@@ -171,7 +169,7 @@ export default function Anime() {
                 <b>{a.name || 'بدون اسم'}</b>
                 <div className="muted">
                   {ready ? `${secs(lt.durationMs)} ثانية · ${1 + ((a.sequence || []).length)} مشهد · ${KB(lt.bytes)} كيلوبايت · ` : 'لسه مرفعتش ملف Lottie · '}
-                  {a.asset === 'video' ? 'فيديو' : 'Lottie'} · {a.role === 'greeting' ? 'ترحيب مرة واحدة' : 'لفة مستمرة'} · {slotLabel(slots, a.timeSlot || 'any')} · {a.aspect || '3:2'} · {a.fit === 'cover' ? 'يملأ ويقص' : 'داخل الكارت'}
+                  {a.asset === 'video' ? 'فيديو' : 'ملف Lottie (قديم)'} · ترتيب {Number(a.placement && a.placement.order) || 1}{a.video && a.video.bytes ? ` · ${Math.round(a.video.bytes / 1024)} كيلوبايت · ${Math.round((Number(a.video.durationMs) || 0) / 100) / 10}ث` : ''}
                 </div>
               </div>
               <span className={`an-badge ${st.cls}`}>{st.label}</span>
@@ -189,7 +187,7 @@ export default function Anime() {
       </div>
 
       <div className="an-note">
-        الأنمي بيظهر في التطبيق بس لما حالته «ظاهر في التطبيق» ومعه ملف Lottie. لو أكتر من أنمي ظاهر، التطبيق بيلف بينهم بالترتيب (order) وبيبدّل في آخر لفة.
+        الإعلان بيظهر في التطبيق بس لما حالته «ظاهر في التطبيق» ومعه فيديو. لو أكتر من إعلان ظاهر، التطبيق بيعرض اللي ترتيبه أصغر. لو مفيش إعلان ظاهر، البانر بيتشال من الرئيسية خالص.
       </div>
     </>
   );

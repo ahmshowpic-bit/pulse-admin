@@ -10,8 +10,8 @@ import { deleteAssets, markPending, clearPending, usedIn } from '../lib/assets';
 import '../anim-editor.css';
 
 const MAX_BYTES = 819200;
-const MAX_VID_BYTES = 8 * 1024 * 1024; // 8 ميجا
-const MAX_VID_MS = 40000; // 40 ثانية
+const MAX_VID_BYTES = 50 * 1024 * 1024; // 50 ميجا
+const MAX_VID_MS = 120000; // 120 ثانية
 
 // قراءة مدة/أبعاد الفيديو من الملف نفسه: مجرد معلومة إضافية، مش شرط للرفع.
 // على الموبايل الـ<video> بيرجع أخطاء كتير وهو سليم (الميتاداتا لسه متحملتش، codec string مختلف)،
@@ -112,7 +112,7 @@ export default function AnimeEditor() {
     const okExt = /\.(mp4|webm)$/.test(nm) || mime === 'video/mp4' || mime === 'video/webm';
     if (!okExt) { setErr(`نوع الملف مش مدعوم (${mime || nm || 'غير معروف'}) — لازم mp4 أو webm.`); return; }
     if (which === 'fb' && !(/\.mp4$/.test(nm) || mime === 'video/mp4')) { setErr('نسخة البديل لازم تكون mp4.'); return; }
-    if (f.size > MAX_VID_BYTES) { setErr(`حجم الفيديو ${Math.round((f.size / 1048576) * 10) / 10} ميجا — الحد 8 ميجا.`); return; }
+    if (f.size > MAX_VID_BYTES) { setErr(`حجم الفيديو ${Math.round((f.size / 1048576) * 10) / 10} ميجا — الحد 50 ميجا.`); return; }
     if (!cloudName || !uploadPreset) { setErr('إعدادات Cloudinary مش متظبطة (adminConfig/cloudinary أو settings).'); return; }
     const meta = await probeVideo(f); // معلومة مساعدة بس — لو فشلت بنكمل عادي
     setVidUp(0); setVidWho(which);
@@ -135,7 +135,7 @@ export default function AnimeEditor() {
     }
     if (durMs > MAX_VID_MS) {
       await deleteAssets([{ publicId: r.publicId, type: 'video' }]);
-      setErr(`مدة الفيديو ${Math.round(durMs / 100) / 10} ثانية — الحد 40 ثانية. الملف اترفع واتمسح.`);
+      setErr(`مدة الفيديو ${Math.round(durMs / 100) / 10} ثانية — الحد 120 ثانية. الملف اترفع واتمسح.`);
       setVidUp(-1); setVidWho('');
       return;
     }
@@ -167,7 +167,7 @@ export default function AnimeEditor() {
   const save = async () => {
     setErr(''); setBusy('save');
     try {
-      const { id: drop, ...value } = animeIn({ ...a, id: 'x' }).value;
+      const { id: drop, ...value } = animeIn({ ...a, id: 'x', asset: 'video', role: 'idle', timeSlot: 'any', aspect: '16:9', fit: 'cover' }).value;
       await set(ref(db, `animations/${id}`), { ...value, createdAt: (rec && rec.createdAt) || Date.now(), updatedAt: Date.now() });
       await touch();
       setDirty(false);
@@ -245,8 +245,8 @@ export default function AnimeEditor() {
   const clips = animeClips(a);
   const totalMs = animeTotalMs(a);
   const totalBytes = clips.reduce((n, c) => n + (Number(c.bytes) || 0), 0);
-  const isVideo = animeAsset(a) === 'video';
-  const hasFile = isVideo ? !!(a.video && a.video.src) : clips.length > 0;
+  const isVideo = true; // القسم بقى إعلان فيديو بس — كود Lottie فاضل في الملف بس مفيش خيار للمستخدم
+  const hasFile = isVideo ? !!(a && a.video && a.video.src) : clips.length > 0;
 
   if (loading && !a) return <div className="loading">جاري التحميل…</div>;
   if (error && !a) {
@@ -257,13 +257,13 @@ export default function AnimeEditor() {
       </div>
     );
   }
-  if (!a) return <div className="card an-empty">الأنمي ده مش موجود.</div>;
+  if (!a) return <div className="card an-empty">الإعلان ده مش موجود.</div>;
 
   return (
     <div className="an-edit">
       <div className="an-top">
         <button className="btn small ghost" onClick={() => nav('/anime')}>رجوع</button>
-        <input className="finput an-name" value={a.name || ''} maxLength={60} onChange={(e) => up({ name: e.target.value })} placeholder="اسم الأنمي" />
+        <input className="finput an-name" value={a.name || ''} maxLength={60} onChange={(e) => up({ name: e.target.value })} placeholder="اسم الإعلان" />
         <span className={`an-badge ${a.status === 'live' ? 'live' : a.status === 'paused' ? 'paused' : 'draft'}`}>
           {a.status === 'live' ? 'ظاهر في التطبيق' : a.status === 'paused' ? 'متوقف' : 'مسودة'}
         </span>
@@ -303,7 +303,7 @@ export default function AnimeEditor() {
                     <span className="muted">
                       {a.video.src
                         ? `${KB(a.video.bytes)} كيلوبايت · ${Math.round((Number(a.video.durationMs) || 0) / 100) / 10}ث · ${a.video.w || '?'}×${a.video.h || '?'}${a.video.transparent ? ' · شفاف' : ''}`
-                        : 'mp4 أو webm — حد 8 ميجا و40 ثانية'}
+                        : 'mp4 أو webm — حد 50 ميجا و120 ثانية'}
                     </span>
                   </div>
                   <input ref={vidRef} type="file" accept="video/mp4,video/webm,.mp4,.webm" style={{ display: 'none' }} onChange={(e) => onVideoFile(e, 'main')} />
@@ -338,7 +338,7 @@ export default function AnimeEditor() {
                     <label className="ved-f">رابط الفيديو<input className="finput" dir="ltr" value={a.video.src || ''} onChange={(e) => upIn('video', { src: e.target.value.trim() })} placeholder="https://res.cloudinary.com/.../anime.mp4" /></label>
                     <label className="ved-f">رابط نسخة mp4 البديلة<input className="finput" dir="ltr" value={a.video.fallbackSrc || ''} onChange={(e) => upIn('video', { fallbackSrc: e.target.value.trim() })} placeholder="https://…/anime-fallback.mp4" /></label>
                     <div className="an-geo">
-                      <label>المدة (ثانية)<input className="finput" type="number" min={0.8} max={40} step={0.1} value={Math.round((Number(a.video.durationMs) || 0) / 100) / 10} onChange={(e) => upIn('video', { durationMs: Math.round((Number(e.target.value) || 0) * 1000) })} /></label>
+                      <label>المدة (ثانية)<input className="finput" type="number" min={0.8} max={120} step={0.1} value={Math.round((Number(a.video.durationMs) || 0) / 100) / 10} onChange={(e) => upIn('video', { durationMs: Math.round((Number(e.target.value) || 0) * 1000) })} /></label>
                       <label>الحجم (كيلوبايت)<input className="finput" type="number" min={1} value={KB(a.video.bytes)} onChange={(e) => upIn('video', { bytes: (Number(e.target.value) || 0) * 1024 })} /></label>
                       <label>العرض<input className="finput" type="number" min={1} max={1920} value={a.video.w} onChange={(e) => upIn('video', { w: Number(e.target.value) || 0 })} /></label>
                       <label>الارتفاع<input className="finput" type="number" min={1} max={1920} value={a.video.h} onChange={(e) => upIn('video', { h: Number(e.target.value) || 0 })} /></label>
@@ -381,46 +381,13 @@ export default function AnimeEditor() {
         </div>
 
         <div className="an-col">
-          <div className="an-coltitle">دور الأنمي في البانر</div>
-          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-            {ROLES.map(([v, l]) => <button key={v} className={`chipbtn${(a.role || 'idle') === v ? ' on' : ''}`} onClick={() => up({ role: v })}>{l}</button>)}
-          </div>
-          <div className="muted" style={{ marginTop: 6 }}>الترحيب بيتشغّل مرة واحدة كل فتحة تطبيق (٢-٣ ثواني)، وبعده الشخصية تكمّل على اللفة المستمرة.</div>
-          <div className="an-divider" />
-          <div className="an-coltitle">نوع الأصل</div>
-          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-            <button className={`chipbtn${!isVideo ? ' on' : ''}`} onClick={() => up({ asset: 'lottie' })}>أنمي Lottie</button>
-            <button className={`chipbtn${isVideo ? ' on' : ''}`} onClick={() => up({ asset: 'video' })}>فيديو (mp4/webm)</button>
-          </div>
-          <div className="an-divider" />
-          <div className="an-coltitle">وقت الظهور</div>
-          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-            {slotOptions(slots).map(([v, l]) => <button key={v} className={`chipbtn${(a.timeSlot || 'any') === v ? ' on' : ''}`} onClick={() => up({ timeSlot: v })}>{l}</button>)}
-          </div>
-          {(a.timeSlot || 'any') === 'custom' ? (
-            <div className="an-geo" style={{ marginTop: 6 }}>
-              <label>من ساعة<input className="finput" type="number" min={0} max={23} value={a.fromHour} onChange={(e) => up({ fromHour: Math.min(23, Math.max(0, Number(e.target.value) || 0)) })} /></label>
-              <label>لـ ساعة<input className="finput" type="number" min={0} max={23} value={a.toHour} onChange={(e) => up({ toHour: Math.min(23, Math.max(0, Number(e.target.value) || 0)) })} /></label>
-            </div>
-          ) : null}
-          <div className="an-divider" />
-          <div className="an-coltitle">المقاس والشكل</div>
-          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-            {ASPECTS.map((v) => <button key={v} className={`chipbtn${a.aspect === v ? ' on' : ''}`} onClick={() => up({ aspect: v })}>{v}</button>)}
-          </div>
-          <div className="an-divider" />
-          <div className="an-coltitle">داخل الكارت</div>
-          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-            {FITS.map(([v, l]) => <button key={v} className={`chipbtn${a.fit === v ? ' on' : ''}`} onClick={() => up({ fit: v })}>{l}</button>)}
-          </div>
-          <div className="an-divider" />
           <div className="an-coltitle">ارتفاع الكارت في التطبيق: <b>{a.bannerH}px</b></div>
           <input className="an-range" type="range" min={120} max={420} step={4} value={Number(a.bannerH) || 240} onChange={(e) => up({ bannerH: Number(e.target.value) })} />
           <div className="an-divider" />
-          <div className="an-coltitle">الترتيب لو فيه أكتر من أنمي ظاهر</div>
+          <div className="an-coltitle">الترتيب لو فيه أكتر من إعلان ظاهر</div>
           <input className="finput an-num" type="number" min={1} max={20} value={Number(a.placement.order) || 1} onChange={(e) => upIn('placement', { order: Math.min(20, Math.max(1, Number(e.target.value) || 1)) })} />
           <div className="an-divider" />
-          <div className="an-coltitle">لون الخلفية ورا الأنمي</div>
+          <div className="an-coltitle">لون الخلفية ورا الإعلان</div>
           <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
             <button className={`chipbtn${a.bg.type === 'solid' ? ' on' : ''}`} onClick={() => upIn('bg', { type: 'solid' })}>لون واحد</button>
             <button className={`chipbtn${a.bg.type === 'gradient' ? ' on' : ''}`} onClick={() => upIn('bg', { type: 'gradient' })}>تدرّج</button>
@@ -429,25 +396,7 @@ export default function AnimeEditor() {
         </div>
 
         <div className="an-col">
-          <div className="an-coltitle">مكان الأنمي جوه الكارت (٪)</div>
-          <div className="an-geo">
-            <label>يمين x<input className="finput" type="number" min={0} max={100} value={a.lottieBox.x} onChange={(e) => upIn('lottieBox', { x: Number(e.target.value) })} /></label>
-            <label>تحت y<input className="finput" type="number" min={0} max={100} value={a.lottieBox.y} onChange={(e) => upIn('lottieBox', { y: Number(e.target.value) })} /></label>
-            <label>عرض w<input className="finput" type="number" min={5} max={100} value={a.lottieBox.w} onChange={(e) => upIn('lottieBox', { w: Number(e.target.value) })} /></label>
-            <label>ارتفاع h<input className="finput" type="number" min={5} max={100} value={a.lottieBox.h} onChange={(e) => upIn('lottieBox', { h: Number(e.target.value) })} /></label>
-          </div>
-          <div className="an-divider" />
-          <div className="an-coltitle">السرعة</div>
-          <input className="an-range" type="range" min={0.25} max={2} step={0.05} value={Number(a.lottie.speed) || 1} onChange={(e) => upIn('lottie', { speed: Number(e.target.value) })} />
-          <div className="muted">×{Number(a.lottie.speed || 1).toFixed(2)}</div>
-          <div className="an-check">
-            <input id="loop" type="checkbox" checked={a.lottie.loop !== false} onChange={(e) => upIn('lottie', { loop: e.target.checked })} />
-            <label htmlFor="loop">يتكرر</label>
-          </div>
-        </div>
-
-        <div className="an-col">
-          <div className="an-coltitle">النص فوق الأنمي</div>
+          <div className="an-coltitle">النص فوق الإعلان</div>
           <div className="an-check" style={{ marginTop: 0 }}>
             <input id="oven" type="checkbox" checked={a.overlay.enabled !== false} onChange={(e) => upIn('overlay', { enabled: e.target.checked })} />
             <label htmlFor="oven">بيظهر</label>
@@ -456,7 +405,6 @@ export default function AnimeEditor() {
             <label className="ved-f">العنوان<input className="finput" maxLength={24} value={a.overlay.title || ''} onChange={(e) => upIn('overlay', { title: e.target.value })} /></label>
             <label className="ved-f">سطر صغير<input className="finput" maxLength={40} value={a.overlay.subtitle || ''} onChange={(e) => upIn('overlay', { subtitle: e.target.value })} /></label>
             <label className="ved-f">شارة<input className="finput" maxLength={16} value={a.overlay.badge || ''} onChange={(e) => upIn('overlay', { badge: e.target.value })} placeholder="فاضية = مفيش شارة" /></label>
-            <label className="ved-f">فقاعة الترحيب<input className="finput" maxLength={40} value={a.overlay.bubble || ''} onChange={(e) => upIn('overlay', { bubble: e.target.value })} placeholder="أهلًا بيك (فاضية = مفيش فقاعة)" /></label>
             <div className="muted">نص عادي بدون إيموجي — الإيموجي مش مضمون يظهر على كل الأجهزة.</div>
           </div>
           <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
@@ -477,23 +425,6 @@ export default function AnimeEditor() {
         </div>
       </div>
 
-      <div className="an-col" style={{ marginTop: 10 }}>
-        <div className="an-coltitle">معاينة كل وقت — الشكل اللي هيظهر في التطبيق في كل فترة</div>
-        <div className="an-times">
-          {slots.map((sl) => {
-            const h = slotCenter(sl);
-            const on = inSlot(a, h, slots);
-            return (
-              <div className={`an-time${on ? ' on' : ''}`} key={sl.id}>
-                <div className="an-timelbl">{slotLabel(slots, sl.id)} {on ? '✓ بيظهر' : '— مش بيظهر'}</div>
-                <div style={{ borderRadius: 12, overflow: 'hidden', opacity: on ? 1 : 0.3 }}>
-                  <AnimeCard anim={{ ...preview, timeSlot: 'any' }} playing={false} heightPx={120} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
     </div>
   );
 }
