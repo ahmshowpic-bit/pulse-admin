@@ -215,6 +215,11 @@ export function animeIn(raw, at) {
       align: one(ovRaw.align, ALIGN, `${label}.overlay.align`, 'right'),
       x: num(ovRaw.x, 0, 100, `${label}.overlay.x`, 96),
       y: num(ovRaw.y, 0, 100, `${label}.overlay.y`, 38),
+      // شكل النص: الخط والحجم والخلفية والظل — كانت بتتشال عند الحفظ فترجع للافتراضي
+      font: one(ovRaw.font, OV_FONTS, `${label}.overlay.font`, 'plex'),
+      size: num(ovRaw.size, 3, 14, `${label}.overlay.size`, 7),
+      bg: hex(ovRaw.bg, `${label}.overlay.bg`, ''),
+      shadow: bool(ovRaw.shadow, `${label}.overlay.shadow`, true),
     },
     placement: {
       surface: one(plRaw.surface, SURFACES, `${label}.placement.surface`, 'home-hero'),

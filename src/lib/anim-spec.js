@@ -157,6 +157,32 @@ export const ANIME_SPEC = {
           "limit": "0–40 حرف",
           "default": "",
           "note": "فقاعة كلام جانب الشخصية وقت الترحيب بس. فاضية = مفيش فقاعة. مش بتظهر في الـidle."
+        },
+        "font": {
+          "values": [
+            "plex",
+            "cairo",
+            "tajawal"
+          ],
+          "default": "plex",
+          "note": "خط النص — الثلاثة مدمجين في اللوحة والتطبيق"
+        },
+        "size": {
+          "type": "number",
+          "min": 3,
+          "max": 14,
+          "default": 7,
+          "note": "حجم الخط ٪ من أصغر بُعد للكارت"
+        },
+        "bg": {
+          "type": "color",
+          "default": "",
+          "note": "خلفية النص #RRGGBB — فاضي = مفيش خلفية"
+        },
+        "shadow": {
+          "type": "boolean",
+          "default": true,
+          "note": "ظل تحت النص يبان على الفيديو الفاتح"
         }
       }
     },

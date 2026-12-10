@@ -191,6 +191,15 @@ export default function AnimeEditor() {
       if (!same(back.cropX, value.cropX) || !same(back.cropY, value.cropY)) diffs.push('القص');
       if (!same(back.cropScale, value.cropScale)) diffs.push('التكبير');
       if (!same(back.cropRotate, value.cropRotate)) diffs.push('التدوير');
+      // النص: لازم يرجع بنفس الشكل اللي اتكتب (خط، حجم، خلفية، ظل) مش بالافتراضي
+      const bo = back.overlay || {};
+      const vo = value.overlay || {};
+      if (!same(bo.enabled, vo.enabled) || !same(bo.title, vo.title) || !same(bo.subtitle, vo.subtitle)) diffs.push('النص');
+      if (!same(bo.font, vo.font)) diffs.push('خط النص');
+      if (!same(bo.size, vo.size)) diffs.push('حجم النص');
+      if (!same(bo.bg, vo.bg)) diffs.push('خلفية النص');
+      if (!same(bo.shadow, vo.shadow)) diffs.push('ظل النص');
+      if (!same(bo.align, vo.align) || !same(bo.x, vo.x) || !same(bo.y, vo.y)) diffs.push('مكان النص');
       if (diffs.length) throw new Error(`السيرفر رجّع قيم مختلفة في: ${diffs.join('، ')}`);
       reload();
       setDirty(false);
