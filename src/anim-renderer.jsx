@@ -450,15 +450,14 @@ export default function AnimeCard({ anim, playing = true, className = '', height
   const [h, setH] = useState(0);
   const [inView, setInView] = useState(true);
   const [hidden, setHidden] = useState(false);
-  const [vidAR, setVidAR] = useState(0); // نسبة الفيديو الحقيقية من العنصر نفسه
   const reduced = useReducedMotion();
 
   // إعلان الفيديو بيمشي بنسبة 16:9 بعرض الكارت (مش بارتفاع ثابت) والفريم كله بيبان
   const isVideoAd = !!(anim && anim.video && anim.video.src);
-  const aspect = anim && (anim.aspect === 'auto' || ASPECTS.includes(anim.aspect)) ? anim.aspect : '16:9';
+  // نسبة الكارت: لازم تكون واحدة من النسب المعروفة، وإلا 16:9 (نسبة الإعلان في التطبيق)
+  const aspect = anim && ASPECTS.includes(anim.aspect) ? anim.aspect : '16:9';
   const AR = { '1:1': 1, '4:5': 4 / 5, '9:16': 9 / 16, '3:2': 3 / 2, '16:9': 16 / 9 };
-  // auto = نسبة الفيديو نفسه (أفقي ولا رأسي) بدل نسبة ثابتة للبوكس
-  const ar = (aspect === 'auto' && vidAR > 0) ? vidAR : (AR[aspect] || 3 / 2);
+  const ar = AR[aspect] || 16 / 9;
   const cover = !!(anim && anim.fit === 'cover');
   let frameW = 0;
   let frameH = 0;
@@ -525,10 +524,7 @@ export default function AnimeCard({ anim, playing = true, className = '', height
           box={box}
           controls={videoControls}
           objectFit={cover ? 'cover' : 'contain'}
-          onState={(st) => {
-            if (st && st.w && st.h) setVidAR(st.w / st.h);
-            if (onVideoState) onVideoState(st || {});
-          }}
+          onState={(st) => { if (onVideoState) onVideoState(st || {}); }}
         />
       </div>
     </div>
