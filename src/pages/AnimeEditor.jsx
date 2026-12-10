@@ -168,14 +168,23 @@ export default function AnimeEditor() {
   const save = async () => {
     setErr(''); setBusy('save');
     try {
-      const fixed = { ...a, asset: 'video', role: 'idle', timeSlot: 'any', aspect: '16:9', fit: 'cover' };
-      // البوستر صورة مش فيديو: لو الرابط المولّد مش صورة بنسيبه فاضي بدل ما الحفظ يترفض
-      const posterGuess = (a.video && a.video.poster) || posterUrlOf(a.video && a.video.src, a.video && a.video.publicId);
-      fixed.video = {
-        ...(a.video || {}),
-        playSrc: playableUrl(a.video && a.video.src, a.video && a.video.w, a.video && a.video.h),
-        poster: /\.(jpe?g|png|webp|avif|gif)(\?.*)?$/i.test(posterGuess || '') ? posterGuess : '',
-      };
+      let fixed;
+      if (isLottie) {
+        // إعلان Lottie: بيتحفظ زي ما هو — مفيش فيديو ولا بوستر ولا تحويل
+        const lt = a.lottie || {};
+        if (!lt.data && !lt.src) throw new Error('الإعلان Lottie ومفيش ملف: ارفع ملف Lottie الأول');
+        fixed = { ...a, asset: 'lottie', role: a.role || 'idle', timeSlot: a.timeSlot || 'any', video: { ...(a.video || {}) } };
+        fixed.video = { ...fixed.video, src: '', playSrc: '', poster: '', fallbackSrc: '', publicId: '', fallbackPublicId: '' };
+      } else {
+        fixed = { ...a, asset: 'video', role: 'idle', timeSlot: 'any', aspect: '16:9', fit: 'cover' };
+        // البوستر صورة مش فيديو: لو الرابط المولّد مش صورة بنسيبه فاضي بدل ما الحفظ يترفض
+        const posterGuess = (a.video && a.video.poster) || posterUrlOf(a.video && a.video.src, a.video && a.video.publicId);
+        fixed.video = {
+          ...(a.video || {}),
+          playSrc: playableUrl(a.video && a.video.src, a.video && a.video.w, a.video && a.video.h),
+          poster: /\.(jpe?g|png|webp|avif|gif)(\?.*)?$/i.test(posterGuess || '') ? posterGuess : '',
+        };
+      }
       const { id: drop, ...value } = animeIn({ ...fixed, id: 'x' }).value;
       await set(ref(db, `animations/${id}`), { ...value, createdAt: (rec && rec.createdAt) || Date.now(), updatedAt: Date.now() });
       await touch();
@@ -187,9 +196,16 @@ export default function AnimeEditor() {
       const diffs = [];
       if (!same(back.name, value.name)) diffs.push('الاسم');
       if (!same(back.status, value.status)) diffs.push('الحالة');
-      if (!same(back.video && back.video.src, value.video && value.video.src)) diffs.push('رابط الفيديو');
-      if (!same(back.video && back.video.playSrc, value.video && value.video.playSrc)) diffs.push('رابط التشغيل');
-      if (!same(back.video && back.video.publicId, value.video && value.video.publicId)) diffs.push('ملف الفيديو');
+      if (!same(back.asset, value.asset)) diffs.push('النوع');
+      if (isLottie) {
+        const bl = (back.lottie || {});
+        if (!bl.data && !bl.src) diffs.push('ملف Lottie');
+        if (!same(Number(bl.bytes) || 0, Number((value.lottie || {}).bytes) || 0)) diffs.push('حجم Lottie');
+      } else {
+        if (!same(back.video && back.video.src, value.video && value.video.src)) diffs.push('رابط الفيديو');
+        if (!same(back.video && back.video.playSrc, value.video && value.video.playSrc)) diffs.push('رابط التشغيل');
+        if (!same(back.video && back.video.publicId, value.video && value.video.publicId)) diffs.push('ملف الفيديو');
+      }
       if (diffs.length) throw new Error(`السيرفر رجّع قيم مختلفة في: ${diffs.join('، ')}`);
       reload();
       setDirty(false);
@@ -262,12 +278,14 @@ export default function AnimeEditor() {
 
   const clearFile = () => { setA((cur) => ({ ...cur, lottie: { ...defaultAnime().lottie, loop: cur.lottie.loop, speed: cur.lottie.speed }, sequence: [] })); setDirty(true); setNonce((n) => n + 1); };
 
-  const preview = useMemo(() => (a ? { ...a, aspect: 'auto' } : null), [a, nonce]);
+  const preview = useMemo(() => (a ? { ...a, aspect: a.asset === 'lottie' ? (a.aspect || '16:9') : 'auto' } : null), [a, nonce]);
   const lt = (a && a.lottie) || {};
   const clips = animeClips(a);
   const totalMs = animeTotalMs(a);
   const totalBytes = clips.reduce((n, c) => n + (Number(c.bytes) || 0), 0);
-  const isVideo = true; // القسم بقى إعلان فيديو بس — كود Lottie فاضل في الملف بس مفيش خيار للمستخدم
+  // نوع الإعلان من المستند نفسه: lottie أو فيديو. ملفات Lottie المستوردة بتفضل Lottie.
+  const isLottie = !!(a && a.asset === 'lottie');
+  const isVideo = !isLottie;
   const hasFile = isVideo ? !!(a && a.video && a.video.src) : clips.length > 0;
 
   // كل حاجة عن الفيديو بتتقرا من عنصره: التشغيل الحقيقي، والأبعاد، والمدة
@@ -320,7 +338,7 @@ export default function AnimeEditor() {
         <div className="an-col">
           <div className="an-coltitle">المعاينة — زي ما بتظهر في التطبيق</div>
           <div className="an-stagebox">
-            <AnimeCard key={`${a.aspect}-${a.fit}-${nonce}`} anim={preview} playing={playing && hasFile} heightPx={Number(a.bannerH) || 240} videoControls onVideoState={onVidState} />
+            <AnimeCard key={`${a.aspect}-${a.fit}-${nonce}`} anim={preview} playing={playing && hasFile} heightPx={isVideo ? (Number(a.bannerH) || 240) : null} videoControls={isVideo} onVideoState={onVidState} />
             {blocked && isVideo ? (
               <button className="an-bigplay" onClick={() => { setBlocked(false); setPlaying(true); setNonce((n) => n + 1); }}>▶ شغّل الفيديو</button>
             ) : null}
@@ -437,8 +455,8 @@ export default function AnimeEditor() {
 
         <div className="an-col">
           <div className="an-coltitle">النص فوق الإعلان</div>
-          {a.video && a.video.src ? (
-            <div className="muted">الفيديو بيظهر لوحده مالي الكارت من غير أي نص أو زر. البلوك ده بيرجع تلقائي لما تشيل الفيديو.</div>
+          {(isVideo && a.video && a.video.src) || isLottie ? (
+            <div className="muted">الإعلان بيظهر لوحده مالي الكارت من غير أي نص أو زر. البلوك ده بيرجع تلقائي لما تشيل الملف.</div>
           ) : (<>
           <div className="an-check" style={{ marginTop: 0 }}>
             <input id="oven" type="checkbox" checked={a.overlay.enabled !== false} onChange={(e) => upIn('overlay', { enabled: e.target.checked })} />
