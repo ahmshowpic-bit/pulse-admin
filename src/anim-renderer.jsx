@@ -458,19 +458,9 @@ export default function AnimeCard({ anim, playing = true, className = '', height
   const aspect = anim && ASPECTS.includes(anim.aspect) ? anim.aspect : '16:9';
   const AR = { '1:1': 1, '4:5': 4 / 5, '9:16': 9 / 16, '3:2': 3 / 2, '16:9': 16 / 9 };
   const ar = AR[aspect] || 16 / 9;
-  const cover = !!(anim && anim.fit === 'cover');
-  let frameW = 0;
-  let frameH = 0;
-  if (w > 0 && h > 0) {
-    const wider = w / h > ar;
-    if (cover) {
-      if (wider) { frameW = w; frameH = w / ar; } else { frameH = h; frameW = h * ar; }
-    } else if (wider) { frameH = h; frameW = h * ar; } else { frameW = w; frameH = w / ar; }
-  }
-  const unit = Math.min(frameW, frameH) || w || 0;
-  const frameStyle = frameW > 0 && frameH > 0
-    ? { width: `${Math.round(frameW * 100) / 100}px`, height: `${Math.round(frameH * 100) / 100}px` }
-    : { width: '100%', height: '100%' };
+  // الإطار بيملأ الكارت كله، والفيديو بيتعرض كامل جواه (contain) من غير أي قص أو زوم —
+  // المساحة الزيادة بتفضل بلون خلفية الإعلان
+  const frameStyle = { width: '100%', height: '100%' };
 
   useEffect(() => {
     const el = ref.current;
@@ -523,7 +513,7 @@ export default function AnimeCard({ anim, playing = true, className = '', height
           playing={active}
           box={box}
           controls={videoControls}
-          objectFit={cover ? 'cover' : 'contain'}
+          objectFit="contain"
           onState={(st) => { if (onVideoState) onVideoState(st || {}); }}
         />
       </div>
