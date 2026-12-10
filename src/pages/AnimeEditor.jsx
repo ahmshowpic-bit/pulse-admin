@@ -69,6 +69,7 @@ export default function AnimeEditor() {
   const vidRef = useRef(null);
   const fbRef = useRef(null);
   const pendRef = useRef({ main: '', fb: '' });
+  const [savedAt, setSavedAt] = useState(0); // آخر حفظ ناجح — بنعرضه بدل ما نخلي الشيب يقول «مش محفوظ»
   const [vidUp, setVidUp] = useState(-1); // -1 = مفيش رفع شغال، 0..100 نسبة الرفع
   const [vidWho, setVidWho] = useState('');
   const { cloudName, uploadPreset } = useCloudinary();
@@ -92,6 +93,14 @@ export default function AnimeEditor() {
 
   const up = (patch) => { setA((cur) => ({ ...cur, ...patch })); setDirty(true); setMsg(''); };
   const upIn = (key, patch) => { setA((cur) => ({ ...cur, [key]: { ...(cur[key] || {}), ...patch } })); setDirty(true); setMsg(''); };
+  // قراءة أبعاد/مدة الفيديو من العنصر نفسه مش تعديل من المستخدم: بتتحدث في الفورم بدون ما تعلّم «مش محفوظ»
+  const upQuiet = (key, patch) => setA((cur) => ({ ...cur, [key]: { ...(cur[key] || {}), ...patch } }));
+  // أي عملية على الشبكة ليها سقف وقت: ممنوع زرار الحفظ يفضل معلّق للأبد
+  const withTimeout = (p, ms, msg) => Promise.race([
+    p,
+    new Promise((_, rej) => { setTimeout(() => rej(new Error(msg)), ms); }),
+  ]);
+  const noteSave = (ok, extra) => set(ref(db, 'settings/_lastSave'), { ok, id: id || '', at: Date.now(), ...extra }).catch(() => {});
 
   const touch = () => set(ref(db, 'settings/versions/animations'), Date.now()).catch(() => {});
   const flash = (t) => { setMsg(t); setTimeout(() => setMsg(''), 3000); };
@@ -173,10 +182,15 @@ export default function AnimeEditor() {
         poster: /\.(jpe?g|png|webp|avif|gif)(\?.*)?$/i.test(posterGuess || '') ? posterGuess : '',
       };
       const { id: drop, ...value } = animeIn({ ...fixed, id: 'x' }).value;
-      await set(ref(db, `animations/${id}`), { ...value, createdAt: (rec && rec.createdAt) || Date.now(), updatedAt: Date.now() });
+      const t0 = Date.now();
+      await withTimeout(
+        set(ref(db, `animations/${id}`), { ...value, createdAt: (rec && rec.createdAt) || Date.now(), updatedAt: Date.now() }),
+        25000,
+        'الكتابة على السيرفر واخدة وقت أطول من ٢٥ ثانية — النت واقف؟ اتأكد من الاتصال وجرّب تاني',
+      );
       await touch();
       // تأكيد الحفظ: نقرا المستند تاني من السيرفر ونقارن المهم قبل ما نقول «اتحفظ»
-      const snap = await get(ref(db, `animations/${id}`));
+      const snap = await withTimeout(get(ref(db, `animations/${id}`)), 25000, 'القراءة بعد الحفظ واخدة وقت — مش عارفين نتأكد إن القيم وصلت');
       const back = snap.exists() ? snap.val() : null;
       if (!back) throw new Error('المستند مش موجود على السيرفر بعد الحفظ');
       const same = (x, y) => String(x == null ? '' : x) === String(y == null ? '' : y);
@@ -209,8 +223,14 @@ export default function AnimeEditor() {
       const savedVid = (rec && rec.video) || {};
       if (savedVid.publicId && savedVid.publicId !== value.video.publicId) dropAsset(savedVid.publicId, 'video');
       if (savedVid.fallbackPublicId && savedVid.fallbackPublicId !== value.video.fallbackPublicId) dropAsset(savedVid.fallbackPublicId, 'video');
+      setSavedAt(Date.now());
+      noteSave(true, { ms: Date.now() - t0, name: value.name });
       flash('اتحفظ ✓ التطبيق هياخد التحديث');
-    } catch (e) { setErr(`ما اتحفظش: ${(e && e.message) || 'خطأ'}`); }
+    } catch (e) {
+      const m = (e && e.message) || 'خطأ';
+      setErr(`ما اتحفظش: ${m}`);
+      noteSave(false, { msg: m });
+    }
     setBusy('');
   };
 
@@ -228,8 +248,8 @@ export default function AnimeEditor() {
     }
     if (st.blocked) { setBlocked(true); setPlaying(false); }
     if (typeof st.playing === 'boolean' && !st.blocked) { setPlaying(st.playing); if (st.playing) setBlocked(false); }
-    if (st.w && st.h && a && a.video && (a.video.w !== st.w || a.video.h !== st.h)) upIn('video', { w: st.w, h: st.h });
-    if (st.durationMs && a && a.video && Math.abs((Number(a.video.durationMs) || 0) - st.durationMs) > 250) upIn('video', { durationMs: st.durationMs });
+    if (st.w && st.h && a && a.video && (a.video.w !== st.w || a.video.h !== st.h)) upQuiet('video', { w: st.w, h: st.h });
+    if (st.durationMs && a && a.video && Math.abs((Number(a.video.durationMs) || 0) - st.durationMs) > 250) upQuiet('video', { durationMs: st.durationMs });
   };
 
   if (loading && !a) return <div className="loading">جاري التحميل…</div>;
@@ -251,7 +271,8 @@ export default function AnimeEditor() {
         <span className={`an-badge ${a.status === 'live' ? 'live' : a.status === 'paused' ? 'paused' : 'draft'}`}>
           {a.status === 'live' ? 'ظاهر في التطبيق' : a.status === 'paused' ? 'متوقف' : 'مسودة'}
         </span>
-        {dirty && <span className="ved-dirty">مش محفوظ</span>}
+        {dirty ? <span className="ved-dirty">مش محفوظ</span>
+          : savedAt ? <span className="an-badge live">اتحفظ {new Date(savedAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}</span> : null}
         <span className="grow" />
         {a.status !== 'live' && hasFile
           ? <button className="btn small ghost" onClick={() => up({ status: 'live' })}>تحديد كظاهر</button>
