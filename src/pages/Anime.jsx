@@ -14,7 +14,7 @@ const STATUS = {
   draft: { label: 'مسودة', cls: 'draft' },
 };
 
-const isAnime = (a) => !!(a && a.lottie && typeof a.lottie === 'object');
+const isAnime = (a) => !!(a && a.video && typeof a.video === 'object');
 const listOf = (node) => Object.entries(node || {})
   .map(([id, a]) => ({ id, ...a }))
   .filter(isAnime)
@@ -164,25 +164,25 @@ export default function Anime() {
       {!loading && !error && items.length === 0 && (
         <div className="card an-empty">
           <b>مفيش إعلان لسه</b>
-          <div style={{ marginTop: 6 }}>اضغط «+ إعلان جديد» وارفع ملف Lottie، أو «استيراد ملف» لو معاك ملف تصدير جاهز.</div>
+          <div style={{ marginTop: 6 }}>اضغط «+ إعلان جديد» وارفع ملف فيديو (mp4 أو webm)، أو «استيراد ملف» لو معاك ملف تصدير جاهز.</div>
         </div>
       )}
 
       <div className="an-list">
         {items.map((a) => {
           const st = STATUS[a.status] || STATUS.draft;
-          const lt = a.lottie || {};
+          const vv = a.video || {};
           const ready = animeReady(a);
           return (
             <div className="an-row" key={a.id}>
               <div className="an-thumb">
-                {ready ? <AnimeCard anim={a} heightPx={104} playing={a.status === 'live' && a.asset !== 'video'} /> : <div className="an-thumb-empty">مفيش ملف</div>}
+                {ready ? <AnimeCard anim={a} heightPx={104} playing={false} /> : <div className="an-thumb-empty">مفيش ملف</div>}
               </div>
               <div className="an-info">
                 <b>{a.name || 'بدون اسم'}</b>
                 <div className="muted">
-                  {ready ? `${secs(lt.durationMs)} ثانية · ${1 + ((a.sequence || []).length)} مشهد · ${KB(lt.bytes)} كيلوبايت · ` : 'لسه مرفعتش ملف Lottie · '}
-                  {a.asset === 'video' ? 'فيديو' : 'ملف Lottie (قديم)'}{a.status === 'live' ? (devicesOf(a.id) ? ` · مستقر على ${devicesOf(a.id)} جهاز` : ' · بينزل على الأجهزة') : ''} · ترتيب {Number(a.placement && a.placement.order) || 1}{a.video && a.video.bytes ? ` · ${Math.round(a.video.bytes / 1024)} كيلوبايت · ${Math.round((Number(a.video.durationMs) || 0) / 100) / 10}ث` : ''}
+                  {ready ? `${secs(vv.durationMs)} ثانية · ${Math.round((Number(vv.bytes) || 0) / 1024)} كيلوبايت · ${vv.w || '?'}×${vv.h || '?'} · ` : 'لسه مرفعتش فيديو · '}
+                  {ready ? 'فيديو' : 'مش جاهز'}{a.status === 'live' ? (devicesOf(a.id) ? ` · مستقر على ${devicesOf(a.id)} جهاز` : ' · بينزل على الأجهزة') : ''} · ترتيب {Number(a.placement && a.placement.order) || 1}
                 </div>
               </div>
               <span className={`an-badge ${st.cls}`}>{st.label}</span>

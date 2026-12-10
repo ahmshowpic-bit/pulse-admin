@@ -4,7 +4,6 @@
    المقاسات نسبية من أصغر بُعد للمسرح، والمسرح نفسه بيتحط جوه الكارت بـcontain (النسبة محفوظة،
    والخلفية بتكمّل باقي الكارت) عشان نفس الحركة تطلع زي بعضها على أي مقاس وأي نسبة. */
 import React, { useEffect, useRef, useState } from 'react';
-import lottie from 'lottie-web/build/player/lottie.min.js';
 import './anim-renderer.css';
 import { DEFAULT_SLOTS, normalizeSlots, slotById, slotByIdOrLegacy, legacySlotId, slotOfHour as slotAtHour, slotLabel as slotLabelOf, slotRange, inRange, slotCenter, slotOptions as slotOptionsOf, SLOT_ID_RE, LEGACY_SLOT_HOUR } from './anim-slots';
 
@@ -320,61 +319,34 @@ export function AnimScene({ anim, playing = true, className = '', fill = false, 
   );
 }
 
-/* ═══ v44 — الأنمي (Lottie) ═══
-   قسم «الأنمي» بيحل محل «الحركات»: الحركة بقت ملف Lottie (.json) جاهز بيتحط فوق خلفية الكارت.
-   نفس الملف ده بالحرف في اللوحة والتطبيق، ونفس ملف الـLottie بيرسم زي بعضه في الاتنين.
-   sequence: لو الأنمي متقسّم مشاهد، ملف Lottie الأساسي + ملفات sequence بيتعرضوا ورا بعض في نفس الكارت. */
-
-// قراءة بيانات ملف Lottie: المقاس والسرعة والمدة بتتاخد من الملف نفسه مش من إدخال المستخدم
-export function lottieMeta(json) {
-  const j = json || {};
-  const w = Math.max(0, Math.round(Number(j.w) || 0));
-  const h = Math.max(0, Math.round(Number(j.h) || 0));
-  const fr = Math.max(1, Math.round(Number(j.fr) || 30));
-  const ip = Number.isFinite(Number(j.ip)) ? Number(j.ip) : 0;
-  const op = Number.isFinite(Number(j.op)) ? Number(j.op) : 0;
-  const frames = op > ip ? op - ip : 0;
-  return { w, h, fps: fr, durationMs: Math.round((frames / fr) * 1000) };
-}
+/* ═══ الأنمي (فيديو) ═══
+   قسم «الإعلان» فيديو بس: كل إعلان = ملف فيديو (mp4 / webm) + بيانات العرض.
+   نفس الملف ده بالحرف في اللوحة والتطبيق. */
 
 export function defaultAnime(name) {
   return {
-    name: name || 'أنمي جديد',
+    name: name || 'إعلان جديد',
     role: 'idle',
-    asset: 'lottie',
+    asset: 'video',
     timeSlot: 'any',
     fromHour: 5,
     toHour: 11,
     status: 'draft',
-    aspect: '3:2',
-    fit: 'contain',
+    aspect: '16:9',
+    fit: 'cover',
     bannerH: 240,
     bg: { type: 'solid', color: '#0B0F14', from: '#241A12', to: '#0F1419', angle: 160 },
-    lottie: { src: '', bytes: 0, w: 0, h: 0, fps: 30, durationMs: 0, loop: true, speed: 1, transparent: true, assetsEmbedded: true, data: null },
     video: { src: '', fallbackSrc: '', bytes: 0, w: 0, h: 0, durationMs: 0, loop: true, muted: true, transparent: false },
-    sequence: [],
-    lottieBox: { x: 4, y: 10, w: 46, h: 82, anchor: 'bottom-left' },
-    overlay: { enabled: true, title: 'المتخصص', subtitle: 'كل جديد في مكان واحد', badge: '', bubble: '', color: '#FFFFFF', align: 'right', x: 96, y: 38 },
+    overlay: { enabled: false, title: '', subtitle: '', badge: '', bubble: '', color: '#FFFFFF', align: 'right', x: 96, y: 38 },
     placement: { surface: 'home-hero', order: 1 },
     source: { author: '', license: '', url: '' },
   };
 }
 
-// كل ملفات الأنمي بالترتيب: الأساسي الأول وبعده الـsequence
-export const animeClips = (a) => {
-  if (!a || !a.lottie) return [];
-  return [a.lottie, ...(Array.isArray(a.sequence) ? a.sequence : [])].filter((c) => c && (c.data || c.src));
-};
-// الطول الكلي للمشهد (مجموع المشاهد) — الفيديو مدته من ملفه
-export const animeTotalMs = (a) => (a && a.asset === 'video'
-  ? (Number(a.video && a.video.durationMs) || 0)
-  : animeClips(a).reduce((n, c) => n + (Number(c.durationMs) || 0), 0));
-// نوع الأصل: Lottie أو فيديو (mp4/webm)
-export const animeAsset = (a) => (a && a.asset === 'video' ? 'video' : 'lottie');
-// أي أنمي لسه مفيهوش ملف = مش جاهز، مش بيتعرض ومش بيتصدّر
-export const animeReady = (a) => (animeAsset(a) === 'video'
-  ? !!(a.video && a.video.src)
-  : animeClips(a).length > 0);
+// مدة الإعلان: من ملف الفيديو نفسه
+export const animeTotalMs = (a) => Number(a && a.video && a.video.durationMs) || 0;
+// الإعلان جاهز لما يكون فيه ملف فيديو
+export const animeReady = (a) => !!(a && a.video && a.video.src);
 
 // التطبيق بيسجّل هنا دالة تجيب الفيديو من الكاش المحلي؛ اللوحة بتسيبها زي ما هي
 let videoResolver = (src) => Promise.resolve(src);
@@ -454,148 +426,6 @@ function VideoStage({ video, playing, box, controls = false, onState = null, obj
   );
 }
 
-// ملفات Lottie الجاهزة (خصوصاً المولّدة آلياً) بتحتاج تطبيع بسيط قبل الرندر:
-// - تحويل المجموعة لازم يكون عنصر ty:"tr" جوه it (مش مفتاح tr على المجموعة)
-// - الحدود (st) لازم يكون فيها o (شفافية) و ml، وأي NaN في طبقة بيمنع رسم الطبقة كلها
-// - الطبقة لازم يكون فيها st/ind/ao/bm/sr
-const normLottieData = (input) => {
-  let data = input;
-  if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) { return null; } }
-  if (!data || typeof data !== 'object') return null;
-  const fixItems = (items) => {
-    for (const it of items || []) {
-      if (!it || typeof it !== 'object') continue;
-      if (it.ty === 'st') {
-        if (!it.o) it.o = { a: 0, k: 100 };
-        if (it.ml == null) it.ml = 4;
-        if (it.bm == null) it.bm = 0;
-      }
-      if (it.ty === 'fl') {
-        if (!it.o) it.o = { a: 0, k: 100 };
-        if (it.r == null) it.r = 1;
-      }
-      if (it.ty === 'gr') {
-        if (!(it.it || []).some((x) => x && x.ty === 'tr') && it.tr && typeof it.tr === 'object') {
-          it.it = [...(it.it || []), { ...it.tr, ty: 'tr' }];
-        }
-        fixItems(it.it);
-      }
-    }
-  };
-  // خلفية سادة على أول طبقة: في Lottie الطبقة الأولى بترسم فوق الكل، فبتغطي الأنيميشن كله.
-  // لو أول طبقة مستطيل بحجم الكانفس بالظبط وبلون سادة، بننزّلها لآخر الطبقات (تحت كل حاجة).
-  const isBgLayer = (l) => {
-    try {
-      const groups = (l && l.shapes) || [];
-      if (groups.length !== 1) return false;
-      const items = groups[0].it || [];
-      const rc = items.find((x) => x && x.ty === 'rc');
-      const fl = items.find((x) => x && x.ty === 'fl');
-      if (!rc || !fl) return false;
-      const sz = (rc.s && rc.s.k) || [];
-      const W = Number(data.w) || 0;
-      const H = Number(data.h) || 0;
-      if (!W || !H) return false;
-      return Math.abs(Number(sz[0]) - W) <= 2 && Math.abs(Number(sz[1]) - H) <= 2;
-    } catch (e) { return false; }
-  };
-  if (Array.isArray(data.layers) && data.layers.length > 1 && isBgLayer(data.layers[0])) {
-    data.layers = [...data.layers.slice(1), data.layers[0]];
-  }
-  (data.layers || []).forEach((l, i) => {
-    if (!l || typeof l !== 'object') return;
-    if (l.st == null) l.st = 0;
-    if (l.ind == null) l.ind = i + 1;
-    if (l.ao == null) l.ao = 0;
-    if (l.bm == null) l.bm = 0;
-    if (l.sr == null) l.sr = 1;
-    fixItems(l.shapes);
-  });
-  return data;
-};
-
-function LottieView({ clip, playing, speed, loop, box, onEnd }) {
-  const hostRef = useRef(null);
-  const instRef = useRef(null);
-  const endRef = useRef(onEnd);
-  endRef.current = onEnd;
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    const el = hostRef.current;
-    if (!el || !clip) return undefined;
-    let an = null;
-    const opts = {
-      container: el,
-      renderer: 'svg',
-      loop: !!loop,
-      autoplay: false,
-      rendererSettings: { preserveAspectRatio: 'xMidYMid meet', progressiveLoad: false },
-    };
-    // البيانات ممكن توصل كائن أو نص JSON، وبتتطبع قبل الرندر (تحويلات المجموعات وحدود ناقصة)
-    const data = normLottieData(clip.data);
-    if (data) opts.animationData = data;
-    else if (clip.src) opts.path = clip.src;
-    else { setFailed(true); return undefined; }
-    try {
-      an = lottie.loadAnimation(opts);
-    } catch (e) {
-      setFailed(true);
-      return undefined;
-    }
-    instRef.current = an;
-    const fire = () => { if (endRef.current) endRef.current(); };
-    const bad = () => setFailed(true);
-    an.addEventListener('loopComplete', fire);
-    an.addEventListener('complete', fire);
-    an.addEventListener('data_failed', bad);
-    try { an.setSpeed(Number(speed) || 1); } catch (e) { /* سرعة غير مسموحة */ }
-    return () => {
-      try { an.removeEventListener('loopComplete', fire); an.removeEventListener('complete', fire); } catch (e) { /* تجاهل */ }
-      try { an.destroy(); } catch (e) { /* تجاهل */ }
-      instRef.current = null;
-    };
-  }, [clip, loop]);
-
-  // مراقبة: لو مكتبة الأنيميشن محمّلة البيانات بس مطلعتش أي SVG، نعتبره فشل ظاهر بدل مستطيل فاضي
-  useEffect(() => {
-    if (!clip) return undefined;
-    const t = setTimeout(() => {
-      const el = hostRef.current;
-      if (!el) return;
-      const svg = el.querySelector('svg');
-      if (!svg) setFailed(true);
-    }, 2500);
-    return () => clearTimeout(t);
-  }, [clip]);
-
-  useEffect(() => {
-    const an = instRef.current;
-    if (!an) return;
-    try {
-      if (playing) an.play();
-      else an.pause();
-    } catch (e) { /* تجاهل */ }
-  }, [playing, clip]);
-
-  useEffect(() => {
-    const an = instRef.current;
-    if (!an) return;
-    try { an.setSpeed(Number(speed) || 1); } catch (e) { /* تجاهل */ }
-  }, [speed]);
-
-  return (
-    <>
-    {failed ? <div className="ar-lotmsg">الملف مش بيترندر</div> : null}
-    <div
-      className={`ar-lottie${failed ? ' ar-lottie-fail' : ''}`}
-      ref={hostRef}
-      style={{ left: `${Number(box && box.x) || 0}%`, top: `${Number(box && box.y) || 0}%`, width: `${Number(box && box.w) || 40}%`, height: `${Number(box && box.h) || 70}%` }}
-    />
-    </>
-  );
-}
-
 // احترام إعداد الجهاز: لو المستخدم طالب حركة أقل، بنعرض أول إطار ساكن بدل ما نلعب الأنمي
 function useReducedMotion() {
   const [reduced, setReduced] = useState(false);
@@ -620,22 +450,12 @@ export default function AnimeCard({ anim, playing = true, className = '', height
   const [h, setH] = useState(0);
   const [inView, setInView] = useState(true);
   const [hidden, setHidden] = useState(false);
-  const [ci, setCi] = useState(0);
   const [vidAR, setVidAR] = useState(0); // نسبة الفيديو الحقيقية من العنصر نفسه
   const reduced = useReducedMotion();
 
-  const clips = animeClips(anim);
-  const single = clips.length <= 1;
-  const loop = !!(anim && anim.lottie && anim.lottie.loop !== false);
-  const clip = clips[Math.min(ci, Math.max(0, clips.length - 1))] || null;
-
-  useEffect(() => {
-    setCi(0);
-  }, [anim && anim.id, clips.length]);
-
   // إعلان الفيديو بيمشي بنسبة 16:9 بعرض الكارت (مش بارتفاع ثابت) والفريم كله بيبان
-  const isVideoAd = animeAsset(anim) === 'video';
-  const aspect = isVideoAd ? '16:9' : (anim && (anim.aspect === 'auto' || ASPECTS.includes(anim.aspect)) ? anim.aspect : '3:2');
+  const isVideoAd = !!(anim && anim.video && anim.video.src);
+  const aspect = anim && (anim.aspect === 'auto' || ASPECTS.includes(anim.aspect)) ? anim.aspect : '16:9';
   const AR = { '1:1': 1, '4:5': 4 / 5, '9:16': 9 / 16, '3:2': 3 / 2, '16:9': 16 / 9 };
   // auto = نسبة الفيديو نفسه (أفقي ولا رأسي) بدل نسبة ثابتة للبوكس
   const ar = (aspect === 'auto' && vidAR > 0) ? vidAR : (AR[aspect] || 3 / 2);
@@ -685,26 +505,11 @@ export default function AnimeCard({ anim, playing = true, className = '', height
 
   const active = playing && inView && !hidden && !reduced;
 
-  // مشهد ورا مشهد: آخر ملف بيقفل وبعده يبدأ اللي بعده، وآخر مشهد يرجّع للأول لو الأنمي متكرر
-  const onEnd = () => {
-    if (single) {
-      if (onCycle) onCycle();
-      return;
-    }
-    if (ci + 1 < clips.length) setCi(ci + 1);
-    else if (loop) { setCi(0); if (onCycle) onCycle(); }
-  };
-
   const bg = (anim && anim.bg) || defaultAnime().bg;
   const bgStyle = bg.type === 'gradient'
     ? { backgroundImage: `linear-gradient(${Number(bg.angle) || 160}deg, ${bg.from || '#241A12'}, ${bg.to || '#0F1419'})` }
     : { backgroundColor: bg.color || '#0B0F14' };
-  const lt = (anim && anim.lottie) || {};
-  const ov = (anim && anim.overlay) || {};
-  const box = (anim && anim.lottieBox) || {};
-
-  // النص فوق الأنمي: المقاسات نسبة من أصغر بُعد للمسرح، عشان تفضل زي بعضها على أي شاشة
-  const ovShift = ov.align === 'center' ? '-50%' : ov.align === 'left' ? '0' : '-100%';
+  const box = { x: 0, y: 0, w: 100, h: 100, anchor: 'center' };
 
   return (
     <div
@@ -714,51 +519,17 @@ export default function AnimeCard({ anim, playing = true, className = '', height
       style={heightPx && !isVideoAd ? { ...bgStyle, height: `${Math.round(heightPx)}px` } : bgStyle}
     >
       <div className="ar-frame" style={frameStyle}>
-        {animeAsset(anim) === 'video' ? (
-          <VideoStage
-            video={anim && anim.video}
-            playing={active}
-            box={box}
-            controls={videoControls}
-            objectFit={cover ? 'cover' : 'contain'}
-            onState={(st) => {
-              if (st && st.w && st.h) setVidAR(st.w / st.h);
-              if (onVideoState) onVideoState(st || {});
-            }}
-          />
-        ) : (
-        <LottieView
-          key={`${anim && anim.id}-${ci}`}
-          clip={clip}
+        <VideoStage
+          video={anim && anim.video}
           playing={active}
-          speed={lt.speed}
-          loop={single && loop}
           box={box}
-          onEnd={onEnd}
+          controls={videoControls}
+          objectFit={cover ? 'cover' : 'contain'}
+          onState={(st) => {
+            if (st && st.w && st.h) setVidAR(st.w / st.h);
+            if (onVideoState) onVideoState(st || {});
+          }}
         />
-        )}
-        {animeAsset(anim) !== 'video' && ov.enabled !== false && (ov.title || ov.subtitle || ov.badge) ? (
-          <div
-            className="ar-ov"
-            style={{ left: `${Number(ov.x) || 96}%`, top: `${Number(ov.y) || 38}%`, transform: `translate(${ovShift}, -50%)`, textAlign: ov.align || 'right', color: ov.color || '#FFFFFF', alignItems: ov.align === 'center' ? 'center' : ov.align === 'left' ? 'flex-start' : 'flex-end' }}
-          >
-            {ov.badge ? <i style={{ fontSize: `${unit * 0.032}px` }}>{normText(ov.badge)}</i> : null}
-            {ov.title ? <b style={{ fontSize: `${unit * 0.095}px` }}>{normText(ov.title)}</b> : null}
-            {ov.subtitle ? <span style={{ fontSize: `${unit * 0.042}px` }}>{normText(ov.subtitle)}</span> : null}
-          </div>
-        ) : null}
-        {anim && anim.role === 'greeting' && animeAsset(anim) !== 'video' && ov.enabled !== false && ov.bubble ? (
-          <div
-            className="ar-bubble"
-            style={{
-              left: `${Math.min(58, (Number(box.x) || 0) + (Number(box.w) || 40) * 0.85)}%`,
-              top: `${Math.min(72, (Number(box.y) || 0) + (Number(box.h) || 70) * 0.06)}%`,
-              fontSize: `${unit * 0.045}px`,
-            }}
-          >
-            {normText(ov.bubble)}
-          </div>
-        ) : null}
       </div>
     </div>
   );

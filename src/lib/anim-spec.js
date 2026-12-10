@@ -9,7 +9,7 @@ export const ANIME_README = [
   "التصدير: نفس الشكل بالظبط، بس فيه كل الإعلانات اللي في القسم وقت التصدير.",
   "كل ملف تصدير فيه بلوك logic: وصف الإعلان بالعربي والإنجليزي (brief)، المشاهد بالترتيب بمُددها (scenes)، الأصل الكامل (assets)، طريقة العرض (playback)، مواصفات الكادر والفيديو (specs)، وبرومبت جاهز لتوليد فيديو (videoPrompt) مع الهامش الآمن (safeArea) ووصف المشاهد للفيديو (briefVideo). البلوك ده للقراءة بس — الاستيراد بيتجاهله.",
   "الفيديو بيشتغل تلقائي وصامت ومتكرر وبيملأ إطار البانر (cover)، وبيتحفظ على جهاز العميل أول تشغيل فيشتغل من غير نت بعد كده. لو الجهاز مش بيدعم شفافية webm بيشتغل fallbackSrc (mp4 بخلفية سادة).",
-  "ملف Lottie لسه مقبول في شكل الملف للتوافق مع الملفات القديمة، بس مفيش خيار ليه في الواجهة والقسم بيعرض فيديو بس. حقول role و timeSlot و aspect و fit و lottieBox بتتقبل وبتتخزن زي ما هي لكن التطبيق بيتجاهلها.",
+  "الإعلان فيديو بس: Lottie اتشال خلاص من اللوحة والتطبيق. ملف تصدير قديم فيه lottie أو sequence بيترفض عند الاستيراد برسالة واضحة، ومفيش أي إعلان Lottie بيظهر في البانر.",
   "النص اللي فوق الإعلان (عنوان/سطر/شارة) بيتكتب من اللوحة. الشارة فاضية افتراضيًا ومش بتظهر لو فاضية. النص عادي بدون إيموجي.",
   "الترتيب: لو أكتر من إعلان حالته «ظاهر في التطبيق»، التطبيق بيعرض اللي placement.order بتاعه أصغر. لو مفيش إعلان ظاهر، البانر بيتشال من الرئيسية خالص.",
   "أي إعلان جديد: انسخ أي مثال من أمثلة animations تحت، غيّر video.src وحقل id، وسيبه على status=draft لحد ما يتراجع.",
@@ -20,7 +20,7 @@ export const ANIME_APP = {
   "package": "app.vercel.ahmed_pulse.twa",
   "panel": "https://pulse-admin-zeta.vercel.app",
   "surface": "الصفحة الرئيسية — كارت البانر اللي تحت الترحيب",
-  "renders": "اللوحة: lottie-web (SVG). التطبيق: lottie-web جوه WebView (Capacitor) — نفس الملف بيرسم زي بعضه في الاتنين."
+  "renders": "اللوحة: عنصر <video>. التطبيق: نفس عنصر الفيديو جوه WebView (Capacitor) — نفس الملف بيتشغّل زي بعضه في الاتنين."
 };
 export const ANIME_SPEC = {
   "units": {
@@ -107,57 +107,6 @@ export const ANIME_SPEC = {
       },
       "note": "الخلفية اللي بتظهر ورا الأنمي وبتكمّل باقي الكارت لما fit=contain"
     },
-    "lottie": {
-      "type": "object",
-      "keys": {
-        "src": {
-          "type": "string",
-          "note": "رابط https لملف Lottie (.json) — نفس دومين رفع اللوحة"
-        },
-        "bytes": {
-          "type": "number",
-          "max": 819200,
-          "note": "حجم الملف بالبايت، الحد 300KB"
-        },
-        "w": {
-          "type": "number",
-          "max": 2048
-        },
-        "h": {
-          "type": "number",
-          "max": 2048
-        },
-        "fps": {
-          "type": "number",
-          "min": 24,
-          "max": 60
-        },
-        "durationMs": {
-          "type": "number",
-          "min": 800,
-          "max": 40000,
-          "note": "مدة الملف الأساسي. لو فيه sequence، الرقم ده = مجموع مدة كل المشاهد"
-        },
-        "loop": {
-          "type": "boolean",
-          "default": true
-        },
-        "speed": {
-          "type": "number",
-          "min": 0.25,
-          "max": 2,
-          "default": 1
-        },
-        "transparent": {
-          "type": "boolean",
-          "note": "لازم true: الأنمي بيتحط فوق خلفية الكارت، فملف فيه خلفية صلبة هيغطي التصميم"
-        },
-        "assetsEmbedded": {
-          "type": "boolean",
-          "note": "لازم true: أي صورة جوه الأنمي لازم تكون مدمجة (base64) مش رابط خارجي"
-        }
-      }
-    },
     "overlay": {
       "type": "object",
       "note": "النص اللي بيتكتب فوق الأنمي (اسم المتجر + سطر صغير). اختياري: لو الأنمي نفسه فيه النص، خليه enabled=false",
@@ -211,42 +160,6 @@ export const ANIME_SPEC = {
         }
       }
     },
-    "lottieBox": {
-      "type": "object",
-      "note": "مكان وحجم شخصية Lottie جوه الكارت",
-      "keys": {
-        "x": {
-          "type": "number",
-          "min": 0,
-          "max": 100
-        },
-        "y": {
-          "type": "number",
-          "min": 0,
-          "max": 100
-        },
-        "w": {
-          "type": "number",
-          "min": 5,
-          "max": 100,
-          "note": "٪ من عرض الكارت"
-        },
-        "h": {
-          "type": "number",
-          "min": 5,
-          "max": 100,
-          "note": "٪ من ارتفاع الكارت"
-        },
-        "anchor": {
-          "values": [
-            "center",
-            "bottom-left",
-            "bottom-right"
-          ],
-          "default": "center"
-        }
-      }
-    },
     "placement": {
       "type": "object",
       "keys": {
@@ -267,57 +180,17 @@ export const ANIME_SPEC = {
     },
     "source": {
       "type": "object",
-      "note": "مصدر وترخيص ملف Lottie — مطلوب عشان نعرف نستخدمه تجاريًا",
+      "note": "مصدر وترخيص الفيديو — مطلوب عشان نعرف نستخدمه تجاريًا",
       "keys": {
         "author": {
           "type": "string"
         },
         "license": {
           "type": "string",
-          "note": "مثال: LottieFiles Free License / CC BY 4.0 / ملك المتجر"
+          "note": "مثال: CC BY 4.0 / ملك المتجر"
         },
         "url": {
           "type": "string"
-        }
-      }
-    },
-    "sequence": {
-      "type": "array",
-      "maxItems": 7,
-      "note": "مشاهد إضافية تتعرض ورا بعض في نفس الكارت: الملف الأساسي (lottie) الأول، وبعده عناصر sequence بالترتيب، وبعد آخر مشهد يرجع للأول لو lottie.loop=true. لو الملف الواحد أكبر من 800KB قسّم المشهد لملفات وحطها هنا.",
-      "item": {
-        "type": "object",
-        "keys": {
-          "src": {
-            "type": "string",
-            "note": "رابط https للـjson (بديل عن data)"
-          },
-          "bytes": {
-            "type": "number",
-            "max": 819200
-          },
-          "w": {
-            "type": "number",
-            "max": 2048
-          },
-          "h": {
-            "type": "number",
-            "max": 2048
-          },
-          "fps": {
-            "type": "number",
-            "min": 24,
-            "max": 60
-          },
-          "durationMs": {
-            "type": "number",
-            "min": 800,
-            "max": 40000
-          },
-          "data": {
-            "type": "object",
-            "note": "ملف Lottie مدمج (نفس شكل ملف Lottie العادي)"
-          }
         }
       }
     },
@@ -333,11 +206,10 @@ export const ANIME_SPEC = {
     "asset": {
       "type": "enum",
       "values": [
-        "lottie",
         "video"
       ],
-      "default": "lottie",
-      "note": "نوع الأصل: lottie (ملف .json) أو video (mp4/webm). باقي الحقول (المقاس، الوقت، النص، المكان) شغالة زي ما هي في النوعين."
+      "default": "video",
+      "note": "نوع الأصل: فيديو بس (mp4/webm). مفيش Lottie خلاص."
     },
     "timeSlot": {
       "type": "enum",
@@ -413,11 +285,6 @@ export const ANIME_SPEC = {
   },
   "limits": {
     "maxAnimations": 60,
-    "maxLottieBytes": 819200,
-    "maxTotalLottieBytes": 25165824,
-    "maxLayersInLottie": 300,
-    "noExpressions": true,
-    "noExternalAssets": true,
     "allowedFileTypes": [
       ".json",
       ".txt"
@@ -429,10 +296,6 @@ export const ANIME_SPEC = {
       "http://",
       "data:text/html"
     ],
-    "maxClips": 8,
-    "maxSequenceDurationMs": 40000,
-    "noBakedText": true,
-    "note_noBakedText": "ملف Lottie من غير أي نص جواه: النص كله بيتكتب من اللوحة (overlay). الشارة badge فاضية افتراضيًا ومش بتتعرض لو فاضية.",
     "maxVideoBytes": 52428800,
     "maxVideoDurationMs": 120000,
     "allowedVideoTypes": [
@@ -441,10 +304,9 @@ export const ANIME_SPEC = {
     ]
   },
   "validation": {
-    "onImport": "الملف بيتقرا كله ويتفحص قبل أي حفظ: kind و schemaVersion مطلوبين، وكل أنمي بيتفحص لوحده. أي خطأ = رفض الملف كله برسالة فيها مسار الحقل (مثال: animations[2].lottie.bytes: أكبر من 307200)",
+    "onImport": "الملف بيتقرا كله ويتفحص قبل أي حفظ: kind و schemaVersion مطلوبين، وكل إعلان بيتفحص لوحده. أي خطأ = رفض الملف كله برسالة فيها مسار الحقل (مثال: animations[2].video.src: مطلوب رابط الفيديو)",
     "unknownKeys": "أي مفتاح مش في المواصفات = رفض (عشان الأخطاء الإملائية ما تعديش صامتة)",
-    "partialImport": "مسموح: الحقل importMode = merge (الافتراضي، بيضيف/بيحدّث بالـid) أو replace (بيمسح الأنمي المسودة ويستبدلها)",
-    "sequence": "لو sequence موجود (ملفات Lottie قديمة)، كل مشهد بيتفحص لوحده، ومجموع الملفات ما يعديش 800KB ومجموع المدة ما يعديش 40000ms"
+    "partialImport": "مسموح: الحقل importMode = merge (الافتراضي، بيضيف/بيحدّث بالـid) أو replace (بيمسح الإعلانات المسودة ويستبدلها)"
   },
   "examples": "شوف animations تحت — 3 أمثلة كاملة جاهزة للنسخ",
   "banner": {
