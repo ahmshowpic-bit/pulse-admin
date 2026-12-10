@@ -12,8 +12,13 @@
 .ar-1x1 { aspect-ratio: 1 / 1; }
 .ar-4x5 { aspect-ratio: 4 / 5; }
 .ar-9x16 { aspect-ratio: 9 / 16; }
+.ar-3x2 { aspect-ratio: 3 / 2; }
+.ar-16x9 { aspect-ratio: 16 / 9; }
 
 .ar-scene { position: absolute; inset: 0; }
+/* المسرح بـcontain جوه الكارت: النسبة محفوظة، متمركز، والخلفية (لون bg) بتكمّل باقي الكارت.
+   الـmargin:auto على عنصر مطلق بيفضل يوسّط من غير transform. */
+.ar-frame { position: absolute; inset: 0; margin: auto; overflow: hidden; }
 /* وضع ملء الشاشة: الحركة تبقى خلفية التطبيق كله، والطبقة اللي فوقها بتخلي النص مقروء */
 .ar-fill { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; }
 .ar-hfix { aspect-ratio: auto; }
@@ -141,3 +146,12 @@
 
 /* سكراب التايم لاين: نفس الحركة بس واقفة على إطار وقت معين */
 .ar-stage.ar-scrub .ar-anim { animation-play-state: paused !important; }
+
+/* ═══ v44 — الأنمي (Lottie) ═══ */
+.ar-lottie { position: absolute; }
+.ar-lottie svg { width: 100%; height: 100%; display: block; }
+.ar-lottie-fail { border: 1px dashed rgba(255,255,255,.25); border-radius: 8px; }
+.ar-ov { position: absolute; display: flex; flex-direction: column; gap: .32em; pointer-events: none; max-width: 92%; }
+.ar-ov b { font-weight: 800; line-height: 1.12; letter-spacing: -.01em; }
+.ar-ov span { opacity: .8; font-weight: 500; line-height: 1.35; }
+.ar-ov i { font-style: normal; display: inline-block; padding: .26em .68em; border-radius: 99px; background: #FF7A28; color: #fff; font-weight: 800; line-height: 1; }

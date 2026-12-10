@@ -239,3 +239,14 @@
 .ved { padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
 .ved-tl-tracks, .ved-tl-rulerwrap { flex: none; }
 .btn.acc, .btn.acc:disabled { background: var(--acc); border-color: var(--acc); color: #fff; }
+
+/* ═══ v44 — قسم «الأنمي» (Lottie) ═══ */
+.an-thumb-empty { display: flex; align-items: center; justify-content: center; height: 104px; border: 1px dashed var(--line2); border-radius: 10px; color: var(--mut); font-size: 11px; background: var(--panel2); }
+.an-col .an-range { width: 100%; }
+.an-col .an-geo { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.an-col .an-geo .finput { height: 28px; }
+.an-col .an-props .finput { height: 30px; }
+.an-col .an-coltitle b { color: var(--acc2); }
+.an-edit .an-cols { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, .85fr); }
+@media (max-width: 1080px) { .an-edit .an-cols { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 720px) { .an-edit .an-cols { grid-template-columns: 1fr; } }

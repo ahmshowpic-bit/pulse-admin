@@ -15,22 +15,22 @@ const Push = React.lazy(() => import('./pages/Push'));
 const FixBanner = React.lazy(() => import('./pages/FixBanner'));
 const Fixes = React.lazy(() => import('./pages/Fixes'));
 const ContactSettings = React.lazy(() => import('./pages/ContactSettings'));
-const Animations = React.lazy(() => import('./pages/Animations'));
-const AnimationEditor = React.lazy(() => import('./pages/AnimationEditor'));
+const Anime = React.lazy(() => import('./pages/Anime'));
+const AnimeEditor = React.lazy(() => import('./pages/AnimeEditor'));
 
 // 6 مجموعات رئيسية، وتحت كل واحدة تبويبات فرعية
 const GROUPS = [
   { key: 'today', label: 'اليوم', icon: 'home', to: '/today', subs: [] },
   { key: 'requests', label: 'الطلبات', icon: 'requests', to: '/requests', subs: [] },
   { key: 'store', label: 'المتجر', icon: 'cats', to: '/store/products', subs: [['/store/products', 'المنتجات'], ['/store/offers', 'العروض']] },
-  { key: 'animations', label: 'الحركات', icon: 'bolt', to: '/animations', subs: [] },
+  { key: 'anime', label: 'الأنمي', icon: 'bolt', to: '/anime', subs: [] },
   { key: 'services', label: 'الخدمات', icon: 'fix', to: '/services/fix', subs: [['/services/fix', 'بانر الصيانة'], ['/services/fixes', 'الأعطال']] },
   { key: 'contact', label: 'التواصل', icon: 'contact', to: '/contact/status', subs: [['/contact/status', 'حالة المحل'], ['/contact/push', 'إشعارات العملاء']] },
   { key: 'settings', label: 'الإعدادات', icon: 'shield', to: '/settings', subs: [] },
 ];
 
 // الصفحات اللي بتستفيد من عرض الشاشة الكبيرة (أقسام جنب بعض / معاينة جنب المحرر)
-const WIDE = ['/requests', '/store/products', '/animations'];
+const WIDE = ['/requests', '/store/products', '/anime'];
 
 function Layout({ children }) {
   const { pathname } = useLocation();
@@ -97,8 +97,9 @@ export default function App() {
           <Route path="/requests" element={P(<Requests />)} />
           <Route path="/store/products" element={P(<Products />)} />
           <Route path="/store/offers" element={P(<Offers />)} />
-          <Route path="/animations" element={P(<Animations />)} />
-          <Route path="/animations/:id" element={P(<AnimationEditor />)} />
+          <Route path="/anime" element={P(<Anime />)} />
+          <Route path="/anime/:id" element={P(<AnimeEditor />)} />
+          <Route path="/animations" element={<Navigate to="/anime" replace />} />
           <Route path="/services/fix" element={P(<FixBanner />)} />
           <Route path="/services/fixes" element={P(<Fixes />)} />
           <Route path="/contact/status" element={P(<ContactSettings />)} />

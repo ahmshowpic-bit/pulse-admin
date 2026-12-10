@@ -1,8 +1,10 @@
 /* anim-renderer.jsx — محرّك الحركات
    نفس الملف بالحرف في التطبيق (01-app/src) واللوحة (02-panel/src). مفيش نسختين.
    كل الحركات بـ transform / opacity / clip-path بس: مفيش فيديو، مفيش GIF، ومفيش حاجة بتغيّر الـ layout.
-   المقاسات كلها نسبية (٪ من عرض الشاشة) عشان نفس الحركة تطلع زي بعضها على أي مقاس. */
+   المقاسات نسبية من أصغر بُعد للمسرح، والمسرح نفسه بيتحط جوه الكارت بـcontain (النسبة محفوظة،
+   والخلفية بتكمّل باقي الكارت) عشان نفس الحركة تطلع زي بعضها على أي مقاس وأي نسبة. */
 import React, { useEffect, useRef, useState } from 'react';
+import lottie from 'lottie-web/build/player/lottie_light.min.js';
 import './anim-renderer.css';
 
 export const ANIM_TYPES = [
@@ -27,7 +29,9 @@ export const EASINGS = [
   ['cubic-bezier(.35,0,.25,1)', 'قلم'],
 ];
 
-export const ASPECTS = ['1:1', '4:5', '9:16'];
+export const ASPECTS = ['1:1', '4:5', '9:16', '3:2', '16:9'];
+// إزاي الحركة تتظبط جوه كارت التطبيق: contain = تبان كاملة وباقي الكارت خلفية، cover = تملأ الكارت وتقص الجناب
+export const FITS = [['contain', 'داخل الكارت'], ['cover', 'يملأ ويقص']];
 export const SHAPES = [['rect', 'مستطيل'], ['circle', 'دايرة'], ['line', 'خط']];
 export const FONTS = [['IBM Plex Sans Arabic', 'IBM Plex Sans Arabic'], ['Noto Sans Arabic', 'Noto Sans Arabic'], ['system-ui', 'خط النظام']];
 
@@ -62,6 +66,7 @@ export function defaultAnim(name) {
     durationMs: 4000,
     loop: true,
     status: 'draft',
+    fit: 'contain',
     // الحركة دايمًا كارت في مكانه في أول الرئيسية. خلفية الشاشة كلها بقت شغل العروض (صورة عرض).
     bannerH: 220,
     bg: { ...DEFAULT_BG },
@@ -83,12 +88,14 @@ function pct(v, fallback) {
   return `${Number.isFinite(n) ? n : fallback}%`;
 }
 
-function sizePx(v, w) {
-  if (!w) return undefined;
-  return `${(Number(v) || 0) / 100 * w}px`;
+// المقاس بنسبة من أصغر بُعد للمسرح (العرض أو الارتفاع) — مش من العرض بس،
+// عشان الشريحة الطويلة (9:16) جوه كارت عريض ما تتضخّمش.
+function sizePx(v, unit) {
+  if (!unit) return undefined;
+  return `${(Number(v) || 0) / 100 * unit}px`;
 }
 
-function AnimLayer({ layer, w, atMs = null }) {
+function AnimLayer({ layer, unit, atMs = null }) {
   const a = layer.anim || {};
   const known = ANIM_TYPES.some((t) => t[0] === a.type);
   const type = known ? a.type : 'none';
@@ -128,7 +135,7 @@ function AnimLayer({ layer, w, atMs = null }) {
         className="ar-text"
         style={{
           fontFamily: layer.fontFamily || 'IBM Plex Sans Arabic',
-          fontSize: sizePx(layer.fontSize || 7, w),
+          fontSize: sizePx(layer.fontSize || 7, unit),
           fontWeight: Number(layer.fontWeight) || 700,
           color: layer.color || '#fff',
           textAlign: layer.align || 'right',
@@ -145,9 +152,9 @@ function AnimLayer({ layer, w, atMs = null }) {
         src={layer.url}
         alt=""
         draggable={false}
-        style={{ borderRadius: sizePx(layer.radius || 0, w), objectFit: layer.objectFit || 'cover' }}
+        style={{ borderRadius: sizePx(layer.radius || 0, unit), objectFit: layer.objectFit || 'cover' }}
       />
-    ) : <div className="ar-img ar-img-empty" style={{ borderRadius: sizePx(layer.radius || 0, w) }} />;
+    ) : <div className="ar-img ar-img-empty" style={{ borderRadius: sizePx(layer.radius || 0, unit) }} />;
   } else {
     const shape = layer.shape || 'rect';
     content = (
@@ -155,7 +162,7 @@ function AnimLayer({ layer, w, atMs = null }) {
         className={`ar-shape ar-shape-${shape}`}
         style={{
           background: layer.fill || '#FF7A28',
-          borderRadius: shape === 'circle' ? '50%' : shape === 'line' ? '99px' : sizePx(layer.radius || 0, w),
+          borderRadius: shape === 'circle' ? '50%' : shape === 'line' ? '99px' : sizePx(layer.radius || 0, unit),
         }}
       />
     );
@@ -168,9 +175,10 @@ function AnimLayer({ layer, w, atMs = null }) {
   );
 }
 
-export default function AnimScene({ anim, playing = true, className = '', fill = false, onCycle = null, settled = false, atMs = null, heightPx = null }) {
+export function AnimScene({ anim, playing = true, className = '', fill = false, onCycle = null, settled = false, atMs = null, heightPx = null }) {
   const ref = useRef(null);
   const [w, setW] = useState(0);
+  const [h, setH] = useState(0);
   const [inView, setInView] = useState(true);
   const [hidden, setHidden] = useState(false);
   const [cycle, setCycle] = useState(0);
@@ -179,10 +187,29 @@ export default function AnimScene({ anim, playing = true, className = '', fill =
   const loop = !anim || anim.loop !== false;
   const aspect = anim && ASPECTS.includes(anim.aspect) ? anim.aspect : '4:5';
 
+  // المسرح بيتحط جوه الكارت بـcontain: النسبة الأصلية محفوظة، متمركز، والخلفية بتكمّل باقي الكارت.
+  const AR = { '1:1': 1, '4:5': 4 / 5, '9:16': 9 / 16, '3:2': 3 / 2, '16:9': 16 / 9 };
+  const ar = AR[aspect] || 4 / 5;
+  const cover = anim && anim.fit === 'cover';
+  let frameW = 0;
+  let frameH = 0;
+  if (w > 0 && h > 0) {
+    const wider = w / h > ar;
+    if (cover) {
+      // cover: المسرح أكبر من الكارت في البُعد اللي مش مطابق، والكارت بيقص الزيادة
+      if (wider) { frameW = w; frameH = w / ar; } else { frameH = h; frameW = h * ar; }
+    } else if (wider) { frameH = h; frameW = h * ar; } else { frameW = w; frameH = w / ar; }
+  }
+  // أصغر بُعد في المسرح: كل المقاسات النسبية (خط، استدارة) بتتقاس بيه
+  const unit = Math.min(frameW, frameH) || w || 0;
+  const frameStyle = frameW > 0 && frameH > 0
+    ? { width: `${Math.round(frameW * 100) / 100}px`, height: `${Math.round(frameH * 100) / 100}px` }
+    : { width: '100%', height: '100%' };
+
   useEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
-    const measure = () => setW(el.clientWidth);
+    const measure = () => { setW(el.clientWidth); setH(el.clientHeight); };
     measure();
     if (typeof ResizeObserver === 'undefined') {
       window.addEventListener('resize', measure);
@@ -234,8 +261,237 @@ export default function AnimScene({ anim, playing = true, className = '', fill =
       className={`ar-stage ${fill ? 'ar-fill' : heightPx ? 'ar-hfix' : `ar-${aspect.replace(':', 'x')}`} ${active ? '' : 'ar-paused'}${settled ? ' ar-settled' : ''}${atMs != null ? ' ar-scrub' : ''} ${className}`.trim()}
       style={heightPx ? { ...bgStyle, height: `${Math.round(heightPx)}px` } : bgStyle}
     >
-      <div className="ar-scene" key={cycle}>
-        {layers.map((l) => <AnimLayer key={l.id || `${l.type}-${l.y}-${l.x}`} layer={l} w={w} atMs={atMs} />)}
+      <div className="ar-frame" style={frameStyle}>
+        <div className="ar-scene" key={cycle}>
+          {layers.map((l) => <AnimLayer key={l.id || `${l.type}-${l.y}-${l.x}`} layer={l} unit={unit} atMs={atMs} />)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══ v44 — الأنمي (Lottie) ═══
+   قسم «الأنمي» بيحل محل «الحركات»: الحركة بقت ملف Lottie (.json) جاهز بيتحط فوق خلفية الكارت.
+   نفس الملف ده بالحرف في اللوحة والتطبيق، ونفس ملف الـLottie بيرسم زي بعضه في الاتنين.
+   sequence: لو الأنمي متقسّم مشاهد، ملف Lottie الأساسي + ملفات sequence بيتعرضوا ورا بعض في نفس الكارت. */
+
+// قراءة بيانات ملف Lottie: المقاس والسرعة والمدة بتتاخد من الملف نفسه مش من إدخال المستخدم
+export function lottieMeta(json) {
+  const j = json || {};
+  const w = Math.max(0, Math.round(Number(j.w) || 0));
+  const h = Math.max(0, Math.round(Number(j.h) || 0));
+  const fr = Math.max(1, Math.round(Number(j.fr) || 30));
+  const ip = Number.isFinite(Number(j.ip)) ? Number(j.ip) : 0;
+  const op = Number.isFinite(Number(j.op)) ? Number(j.op) : 0;
+  const frames = op > ip ? op - ip : 0;
+  return { w, h, fps: fr, durationMs: Math.round((frames / fr) * 1000) };
+}
+
+export function defaultAnime(name) {
+  return {
+    name: name || 'أنمي جديد',
+    status: 'draft',
+    aspect: '3:2',
+    fit: 'contain',
+    bannerH: 240,
+    bg: { type: 'solid', color: '#0B0F14', from: '#241A12', to: '#0F1419', angle: 160 },
+    lottie: { src: '', bytes: 0, w: 0, h: 0, fps: 30, durationMs: 0, loop: true, speed: 1, transparent: true, assetsEmbedded: true, data: null },
+    sequence: [],
+    lottieBox: { x: 4, y: 10, w: 46, h: 82, anchor: 'bottom-left' },
+    overlay: { enabled: true, title: 'المتخصص', subtitle: 'كل جديد في مكان واحد', badge: '', color: '#FFFFFF', align: 'right', x: 96, y: 38 },
+    placement: { surface: 'home-hero', order: 1 },
+    source: { author: '', license: '', url: '' },
+  };
+}
+
+// كل ملفات الأنمي بالترتيب: الأساسي الأول وبعده الـsequence
+export const animeClips = (a) => {
+  if (!a || !a.lottie) return [];
+  return [a.lottie, ...(Array.isArray(a.sequence) ? a.sequence : [])].filter((c) => c && (c.data || c.src));
+};
+// الطول الكلي للمشهد (مجموع المشاهد)
+export const animeTotalMs = (a) => animeClips(a).reduce((n, c) => n + (Number(c.durationMs) || 0), 0);
+// أي أنمي لسه مفيهوش ملف = مش جاهز، مش بيتعرض ومش بيتصدّر
+export const animeReady = (a) => animeClips(a).length > 0;
+
+function LottieView({ clip, playing, speed, loop, box, onEnd }) {
+  const hostRef = useRef(null);
+  const instRef = useRef(null);
+  const endRef = useRef(onEnd);
+  endRef.current = onEnd;
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const el = hostRef.current;
+    if (!el || !clip) return undefined;
+    let an = null;
+    const opts = {
+      container: el,
+      renderer: 'svg',
+      loop: !!loop,
+      autoplay: false,
+      rendererSettings: { preserveAspectRatio: 'xMidYMid meet', progressiveLoad: false },
+    };
+    if (clip.data) opts.animationData = clip.data;
+    else opts.path = clip.src;
+    try {
+      an = lottie.loadAnimation(opts);
+    } catch (e) {
+      setFailed(true);
+      return undefined;
+    }
+    instRef.current = an;
+    const fire = () => { if (endRef.current) endRef.current(); };
+    const bad = () => setFailed(true);
+    an.addEventListener('loopComplete', fire);
+    an.addEventListener('complete', fire);
+    an.addEventListener('data_failed', bad);
+    try { an.setSpeed(Number(speed) || 1); } catch (e) { /* سرعة غير مسموحة */ }
+    return () => {
+      try { an.removeEventListener('loopComplete', fire); an.removeEventListener('complete', fire); } catch (e) { /* تجاهل */ }
+      try { an.destroy(); } catch (e) { /* تجاهل */ }
+      instRef.current = null;
+    };
+  }, [clip, loop]);
+
+  useEffect(() => {
+    const an = instRef.current;
+    if (!an) return;
+    try {
+      if (playing) an.play();
+      else an.pause();
+    } catch (e) { /* تجاهل */ }
+  }, [playing, clip]);
+
+  useEffect(() => {
+    const an = instRef.current;
+    if (!an) return;
+    try { an.setSpeed(Number(speed) || 1); } catch (e) { /* تجاهل */ }
+  }, [speed]);
+
+  return (
+    <div
+      className={`ar-lottie${failed ? ' ar-lottie-fail' : ''}`}
+      ref={hostRef}
+      style={{ left: `${Number(box && box.x) || 0}%`, top: `${Number(box && box.y) || 0}%`, width: `${Number(box && box.w) || 40}%`, height: `${Number(box && box.h) || 70}%` }}
+    />
+  );
+}
+
+export default function AnimeCard({ anim, playing = true, className = '', heightPx = null, onCycle = null }) {
+  const ref = useRef(null);
+  const [w, setW] = useState(0);
+  const [h, setH] = useState(0);
+  const [inView, setInView] = useState(true);
+  const [hidden, setHidden] = useState(false);
+  const [ci, setCi] = useState(0);
+
+  const clips = animeClips(anim);
+  const single = clips.length <= 1;
+  const loop = !!(anim && anim.lottie && anim.lottie.loop !== false);
+  const clip = clips[Math.min(ci, Math.max(0, clips.length - 1))] || null;
+
+  useEffect(() => {
+    setCi(0);
+  }, [anim && anim.id, clips.length]);
+
+  const aspect = anim && ASPECTS.includes(anim.aspect) ? anim.aspect : '3:2';
+  const AR = { '1:1': 1, '4:5': 4 / 5, '9:16': 9 / 16, '3:2': 3 / 2, '16:9': 16 / 9 };
+  const ar = AR[aspect] || 3 / 2;
+  const cover = !!(anim && anim.fit === 'cover');
+  let frameW = 0;
+  let frameH = 0;
+  if (w > 0 && h > 0) {
+    const wider = w / h > ar;
+    if (cover) {
+      if (wider) { frameW = w; frameH = w / ar; } else { frameH = h; frameW = h * ar; }
+    } else if (wider) { frameH = h; frameW = h * ar; } else { frameW = w; frameH = w / ar; }
+  }
+  const unit = Math.min(frameW, frameH) || w || 0;
+  const frameStyle = frameW > 0 && frameH > 0
+    ? { width: `${Math.round(frameW * 100) / 100}px`, height: `${Math.round(frameH * 100) / 100}px` }
+    : { width: '100%', height: '100%' };
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const measure = () => { setW(el.clientWidth); setH(el.clientHeight); };
+    measure();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const el = ref.current;
+    let io = null;
+    if (el && typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver((entries) => setInView(!!(entries[0] && entries[0].isIntersecting)), { threshold: 0.05 });
+      io.observe(el);
+    }
+    const onVis = () => setHidden(!!document.hidden);
+    document.addEventListener('visibilitychange', onVis);
+    onVis();
+    return () => {
+      if (io) io.disconnect();
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
+
+  const active = playing && inView && !hidden;
+
+  // مشهد ورا مشهد: آخر ملف بيقفل وبعده يبدأ اللي بعده، وآخر مشهد يرجّع للأول لو الأنمي متكرر
+  const onEnd = () => {
+    if (single) {
+      if (onCycle) onCycle();
+      return;
+    }
+    if (ci + 1 < clips.length) setCi(ci + 1);
+    else if (loop) { setCi(0); if (onCycle) onCycle(); }
+  };
+
+  const bg = (anim && anim.bg) || defaultAnime().bg;
+  const bgStyle = bg.type === 'gradient'
+    ? { backgroundImage: `linear-gradient(${Number(bg.angle) || 160}deg, ${bg.from || '#241A12'}, ${bg.to || '#0F1419'})` }
+    : { backgroundColor: bg.color || '#0B0F14' };
+  const lt = (anim && anim.lottie) || {};
+  const ov = (anim && anim.overlay) || {};
+  const box = (anim && anim.lottieBox) || {};
+
+  // النص فوق الأنمي: المقاسات نسبة من أصغر بُعد للمسرح، عشان تفضل زي بعضها على أي شاشة
+  const ovShift = ov.align === 'center' ? '-50%' : ov.align === 'left' ? '0' : '-100%';
+
+  return (
+    <div
+      ref={ref}
+      dir="rtl"
+      className={`ar-stage ${heightPx ? 'ar-hfix' : `ar-${aspect.replace(':', 'x')}`} ${active ? '' : 'ar-paused'} ${className}`.trim()}
+      style={heightPx ? { ...bgStyle, height: `${Math.round(heightPx)}px` } : bgStyle}
+    >
+      <div className="ar-frame" style={frameStyle}>
+        <LottieView
+          key={`${anim && anim.id}-${ci}`}
+          clip={clip}
+          playing={active}
+          speed={lt.speed}
+          loop={single && loop}
+          box={box}
+          onEnd={onEnd}
+        />
+        {ov.enabled !== false && (ov.title || ov.subtitle || ov.badge) ? (
+          <div
+            className="ar-ov"
+            style={{ left: `${Number(ov.x) || 96}%`, top: `${Number(ov.y) || 38}%`, transform: `translate(${ovShift}, -50%)`, textAlign: ov.align || 'right', color: ov.color || '#FFFFFF', alignItems: ov.align === 'center' ? 'center' : ov.align === 'left' ? 'flex-start' : 'flex-end' }}
+          >
+            {ov.badge ? <i style={{ fontSize: `${unit * 0.032}px` }}>{normText(ov.badge)}</i> : null}
+            {ov.title ? <b style={{ fontSize: `${unit * 0.095}px` }}>{normText(ov.title)}</b> : null}
+            {ov.subtitle ? <span style={{ fontSize: `${unit * 0.042}px` }}>{normText(ov.subtitle)}</span> : null}
+          </div>
+        ) : null}
       </div>
     </div>
   );
