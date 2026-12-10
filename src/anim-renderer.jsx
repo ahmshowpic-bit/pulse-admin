@@ -387,7 +387,7 @@ const webmAlphaOk = () => {
   } catch (e) { return false; }
 };
 
-function VideoStage({ video, playing, box }) {
+function VideoStage({ video, playing, box, controls = false, onState = null, objectFit = 'contain' }) {
   const ref = useRef(null);
   const [url, setUrl] = useState('');
   const v = video || {};
@@ -406,17 +406,32 @@ function VideoStage({ video, playing, box }) {
     const el = ref.current;
     if (!el) return;
     try {
-      if (playing) { const p = el.play(); if (p && p.catch) p.catch(() => {}); } else el.pause();
-    } catch (e) { /* المتصفح رفض التشغيل التلقائي */ }
+      if (playing) {
+        const p = el.play();
+        if (p && p.catch) p.catch(() => { if (onState) onState({ blocked: true, playing: false }); });
+      } else el.pause();
+    } catch (e) { if (onState) onState({ blocked: true, playing: false }); }
   }, [playing, url]);
+
+  // الأبعاد والمدة بتتقرا من عنصر الفيديو نفسه (مش من رد السيرفر)
+  const report = () => {
+    const el = ref.current;
+    if (!el || !onState) return;
+    onState({ w: el.videoWidth || 0, h: el.videoHeight || 0, durationMs: Math.round((Number(el.duration) || 0) * 1000), playing: !el.paused });
+  };
 
   return (
     <div className="ar-lottie" style={{ left: `${Number(box && box.x) || 0}%`, top: `${Number(box && box.y) || 0}%`, width: `${Number(box && box.w) || 100}%`, height: `${Number(box && box.h) || 100}%` }}>
       <video
         ref={ref}
         className="ar-video"
+        style={{ objectFit: objectFit || (controls ? 'contain' : 'cover') }}
         src={url || undefined}
         poster={v.poster || undefined}
+        controls={controls}
+        onLoadedMetadata={report}
+        onPlaying={() => onState && onState({ playing: true, blocked: false })}
+        onPause={() => onState && onState({ playing: false })}
         muted={v.muted !== false}
         loop={v.loop !== false}
         playsInline
@@ -424,7 +439,6 @@ function VideoStage({ video, playing, box }) {
         preload="auto"
         disablePictureInPicture
         disableRemotePlayback
-        controls={false}
       />
     </div>
   );
@@ -512,13 +526,14 @@ function useReducedMotion() {
   return reduced;
 }
 
-export default function AnimeCard({ anim, playing = true, className = '', heightPx = null, onCycle = null }) {
+export default function AnimeCard({ anim, playing = true, className = '', heightPx = null, onCycle = null, videoControls = false, onVideoState = null }) {
   const ref = useRef(null);
   const [w, setW] = useState(0);
   const [h, setH] = useState(0);
   const [inView, setInView] = useState(true);
   const [hidden, setHidden] = useState(false);
   const [ci, setCi] = useState(0);
+  const [vidAR, setVidAR] = useState(0); // نسبة الفيديو الحقيقية من العنصر نفسه
   const reduced = useReducedMotion();
 
   const clips = animeClips(anim);
@@ -530,9 +545,10 @@ export default function AnimeCard({ anim, playing = true, className = '', height
     setCi(0);
   }, [anim && anim.id, clips.length]);
 
-  const aspect = anim && ASPECTS.includes(anim.aspect) ? anim.aspect : '3:2';
+  const aspect = anim && (anim.aspect === 'auto' || ASPECTS.includes(anim.aspect)) ? anim.aspect : '3:2';
   const AR = { '1:1': 1, '4:5': 4 / 5, '9:16': 9 / 16, '3:2': 3 / 2, '16:9': 16 / 9 };
-  const ar = AR[aspect] || 3 / 2;
+  // auto = نسبة الفيديو نفسه (أفقي ولا رأسي) بدل نسبة ثابتة للبوكس
+  const ar = (aspect === 'auto' && vidAR > 0) ? vidAR : (AR[aspect] || 3 / 2);
   const cover = !!(anim && anim.fit === 'cover');
   let frameW = 0;
   let frameH = 0;
@@ -609,7 +625,17 @@ export default function AnimeCard({ anim, playing = true, className = '', height
     >
       <div className="ar-frame" style={frameStyle}>
         {animeAsset(anim) === 'video' ? (
-          <VideoStage video={anim && anim.video} playing={active} box={box} />
+          <VideoStage
+            video={anim && anim.video}
+            playing={active}
+            box={box}
+            controls={videoControls}
+            objectFit={cover ? 'cover' : 'contain'}
+            onState={(st) => {
+              if (st && st.w && st.h) setVidAR(st.w / st.h);
+              if (onVideoState) onVideoState(st || {});
+            }}
+          />
         ) : (
         <LottieView
           key={`${anim && anim.id}-${ci}`}

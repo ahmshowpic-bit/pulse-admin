@@ -271,3 +271,8 @@
 .an-upfill { position: absolute; inset-inline-start: 0; top: 0; bottom: 0; background: #1f9d55; transition: width 200ms ease; }
 .an-upbar span { position: relative; display: block; text-align: center; font-size: 11px; line-height: 18px; color: #2a2622; }
 .an-adv summary { cursor: pointer; font-size: 12px; color: var(--muted, #8a857c); margin-top: 6px; }
+
+/* زرار تشغيل واضح لو المتصفح رفض التشغيل التلقائي */
+.an-stagebox { position: relative; }
+.an-bigplay { position: absolute; inset-inline-start: 50%; top: 50%; transform: translate(-50%, -50%); border: 0; border-radius: 999px; padding: 12px 18px; background: rgba(15, 20, 25, .72); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
+.an-bigplay:hover { background: rgba(15, 20, 25, .88); }

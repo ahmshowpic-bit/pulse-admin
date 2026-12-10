@@ -67,6 +67,7 @@ export default function AnimeEditor() {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [playing, setPlaying] = useState(true);
+  const [blocked, setBlocked] = useState(false); // المتصفح رفض التشغيل التلقائي
   const [nonce, setNonce] = useState(0);
   const fileRef = useRef(null);
   const seqRef = useRef(null);
@@ -246,13 +247,22 @@ export default function AnimeEditor() {
 
   const clearFile = () => { setA((cur) => ({ ...cur, lottie: { ...defaultAnime().lottie, loop: cur.lottie.loop, speed: cur.lottie.speed }, sequence: [] })); setDirty(true); setNonce((n) => n + 1); };
 
-  const preview = useMemo(() => (a ? { ...a } : null), [a, nonce]);
+  const preview = useMemo(() => (a ? { ...a, aspect: 'auto' } : null), [a, nonce]);
   const lt = (a && a.lottie) || {};
   const clips = animeClips(a);
   const totalMs = animeTotalMs(a);
   const totalBytes = clips.reduce((n, c) => n + (Number(c.bytes) || 0), 0);
   const isVideo = true; // القسم بقى إعلان فيديو بس — كود Lottie فاضل في الملف بس مفيش خيار للمستخدم
   const hasFile = isVideo ? !!(a && a.video && a.video.src) : clips.length > 0;
+
+  // كل حاجة عن الفيديو بتتقرا من عنصره: التشغيل الحقيقي، والأبعاد، والمدة
+  const onVidState = (st) => {
+    if (!st) return;
+    if (st.blocked) { setBlocked(true); setPlaying(false); }
+    if (typeof st.playing === 'boolean' && !st.blocked) { setPlaying(st.playing); if (st.playing) setBlocked(false); }
+    if (st.w && st.h && a && a.video && (a.video.w !== st.w || a.video.h !== st.h)) upIn('video', { w: st.w, h: st.h });
+    if (st.durationMs && a && a.video && Math.abs((Number(a.video.durationMs) || 0) - st.durationMs) > 250) upIn('video', { durationMs: st.durationMs });
+  };
 
   if (loading && !a) return <div className="loading">جاري التحميل…</div>;
   if (error && !a) {
@@ -289,7 +299,10 @@ export default function AnimeEditor() {
         <div className="an-col">
           <div className="an-coltitle">المعاينة — زي ما بتظهر في التطبيق</div>
           <div className="an-stagebox">
-            <AnimeCard key={`${a.aspect}-${a.fit}-${nonce}`} anim={preview} playing={playing && hasFile} heightPx={Number(a.bannerH) || 240} />
+            <AnimeCard key={`${a.aspect}-${a.fit}-${nonce}`} anim={preview} playing={playing && hasFile} heightPx={Number(a.bannerH) || 240} videoControls onVideoState={onVidState} />
+            {blocked && isVideo ? (
+              <button className="an-bigplay" onClick={() => { setBlocked(false); setPlaying(true); setNonce((n) => n + 1); }}>▶ شغّل الفيديو</button>
+            ) : null}
           </div>
           <div className="ved-playbar">
             <button className="ved-play" onClick={() => setPlaying((p) => !p)} disabled={!hasFile}>{playing ? '❚❚' : '▶'}</button>
