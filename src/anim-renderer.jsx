@@ -454,6 +454,66 @@ function VideoStage({ video, playing, box, controls = false, onState = null, obj
   );
 }
 
+// ملفات Lottie الجاهزة (خصوصاً المولّدة آلياً) بتحتاج تطبيع بسيط قبل الرندر:
+// - تحويل المجموعة لازم يكون عنصر ty:"tr" جوه it (مش مفتاح tr على المجموعة)
+// - الحدود (st) لازم يكون فيها o (شفافية) و ml، وأي NaN في طبقة بيمنع رسم الطبقة كلها
+// - الطبقة لازم يكون فيها st/ind/ao/bm/sr
+const normLottieData = (input) => {
+  let data = input;
+  if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) { return null; } }
+  if (!data || typeof data !== 'object') return null;
+  const fixItems = (items) => {
+    for (const it of items || []) {
+      if (!it || typeof it !== 'object') continue;
+      if (it.ty === 'st') {
+        if (!it.o) it.o = { a: 0, k: 100 };
+        if (it.ml == null) it.ml = 4;
+        if (it.bm == null) it.bm = 0;
+      }
+      if (it.ty === 'fl') {
+        if (!it.o) it.o = { a: 0, k: 100 };
+        if (it.r == null) it.r = 1;
+      }
+      if (it.ty === 'gr') {
+        if (!(it.it || []).some((x) => x && x.ty === 'tr') && it.tr && typeof it.tr === 'object') {
+          it.it = [...(it.it || []), { ...it.tr, ty: 'tr' }];
+        }
+        fixItems(it.it);
+      }
+    }
+  };
+  // خلفية سادة على أول طبقة: في Lottie الطبقة الأولى بترسم فوق الكل، فبتغطي الأنيميشن كله.
+  // لو أول طبقة مستطيل بحجم الكانفس بالظبط وبلون سادة، بننزّلها لآخر الطبقات (تحت كل حاجة).
+  const isBgLayer = (l) => {
+    try {
+      const groups = (l && l.shapes) || [];
+      if (groups.length !== 1) return false;
+      const items = groups[0].it || [];
+      const rc = items.find((x) => x && x.ty === 'rc');
+      const fl = items.find((x) => x && x.ty === 'fl');
+      if (!rc || !fl) return false;
+      const sz = (rc.s && rc.s.k) || [];
+      const W = Number(data.w) || 0;
+      const H = Number(data.h) || 0;
+      if (!W || !H) return false;
+      return Math.abs(Number(sz[0]) - W) <= 2 && Math.abs(Number(sz[1]) - H) <= 2;
+    } catch (e) { return false; }
+  };
+  if (Array.isArray(data.layers) && data.layers.length > 1 && isBgLayer(data.layers[0])) {
+    data.layers = [...data.layers.slice(1), data.layers[0]];
+  }
+  (data.layers || []).forEach((l, i) => {
+    if (!l || typeof l !== 'object') return;
+    if (l.st == null) l.st = 0;
+    if (l.ind == null) l.ind = i + 1;
+    if (l.ao == null) l.ao = 0;
+    if (l.bm == null) l.bm = 0;
+    if (l.sr == null) l.sr = 1;
+    fixItems(l.shapes);
+  });
+  return data;
+};
+
 function LottieView({ clip, playing, speed, loop, box, onEnd }) {
   const hostRef = useRef(null);
   const instRef = useRef(null);
@@ -472,12 +532,9 @@ function LottieView({ clip, playing, speed, loop, box, onEnd }) {
       autoplay: false,
       rendererSettings: { preserveAspectRatio: 'xMidYMid meet', progressiveLoad: false },
     };
-    // البيانات ممكن توصل كائن أو نص JSON (حسب طريقة الاستيراد/التخزين) — نتعامل مع الاتنين
-    let data = clip.data;
-    if (typeof data === 'string') {
-      try { data = JSON.parse(data); } catch (e) { data = null; }
-    }
-    if (data && typeof data === 'object') opts.animationData = data;
+    // البيانات ممكن توصل كائن أو نص JSON، وبتتطبع قبل الرندر (تحويلات المجموعات وحدود ناقصة)
+    const data = normLottieData(clip.data);
+    if (data) opts.animationData = data;
     else if (clip.src) opts.path = clip.src;
     else { setFailed(true); return undefined; }
     try {
