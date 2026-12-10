@@ -373,28 +373,48 @@ export default function AnimeEditor() {
 
         <div className="an-col">
           <div className="an-coltitle">النص فوق الإعلان</div>
-          {a.video && a.video.src ? (
-            <div className="muted">الإعلان بيظهر لوحده مالي الكارت من غير أي نص أو زر. البلوك ده بيرجع تلقائي لما تشيل الملف.</div>
-          ) : (<>
           <div className="an-check" style={{ marginTop: 0 }}>
-            <input id="oven" type="checkbox" checked={a.overlay.enabled !== false} onChange={(e) => upIn('overlay', { enabled: e.target.checked })} />
-            <label htmlFor="oven">بيظهر</label>
+            <input id="oven" type="checkbox" checked={!!a.overlay.enabled} onChange={(e) => upIn('overlay', { enabled: e.target.checked })} />
+            <label htmlFor="oven">بيظهر النص على الإعلان</label>
           </div>
           <div className="an-props" style={{ marginTop: 8 }}>
-            <label className="ved-f">العنوان<input className="finput" maxLength={24} value={a.overlay.title || ''} onChange={(e) => upIn('overlay', { title: e.target.value })} /></label>
-            <label className="ved-f">سطر صغير<input className="finput" maxLength={40} value={a.overlay.subtitle || ''} onChange={(e) => upIn('overlay', { subtitle: e.target.value })} /></label>
-            <label className="ved-f">شارة<input className="finput" maxLength={16} value={a.overlay.badge || ''} onChange={(e) => upIn('overlay', { badge: e.target.value })} placeholder="فاضية = مفيش شارة" /></label>
-            <div className="muted">نص عادي بدون إيموجي — الإيموجي مش مضمون يظهر على كل الأجهزة.</div>
+            <label className="ved-f">السطر الأول<input className="finput" maxLength={24} value={a.overlay.title || ''} onChange={(e) => upIn('overlay', { title: e.target.value })} placeholder="فاضي = مفيش سطر" /></label>
+            <label className="ved-f">السطر التاني<input className="finput" maxLength={40} value={a.overlay.subtitle || ''} onChange={(e) => upIn('overlay', { subtitle: e.target.value })} placeholder="اختياري" /></label>
           </div>
-          <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
-            {ALIGN.map(([v, l]) => <button key={v} className={`chipbtn${a.overlay.align === v ? ' on' : ''}`} onClick={() => upIn('overlay', { align: v })}>{l}</button>)}
-            <input className="an-color" type="color" value={a.overlay.color || '#FFFFFF'} onChange={(e) => upIn('overlay', { color: e.target.value.toUpperCase() })} />
+          <div className="an-coltitle" style={{ marginTop: 8 }}>مكانه</div>
+          <div className="row" style={{ gap: 5, flexWrap: 'wrap' }}>
+            {[['right', 'فوق يمين', 94, 26], ['center', 'فوق وسط', 50, 26], ['left', 'فوق شمال', 6, 26], ['right', 'تحت يمين', 94, 74], ['center', 'تحت وسط', 50, 74], ['left', 'تحت شمال', 6, 74]].map(([al, lb, px, py], i) => (
+              <button key={lb} className={`chipbtn${a.overlay.align === al && Math.abs(Number(a.overlay.x) - px) < 2 && Math.abs(Number(a.overlay.y) - py) < 2 ? ' on' : ''}`} onClick={() => upIn('overlay', { align: al, x: px, y: py })}>{lb}</button>
+            ))}
           </div>
-          <div className="an-geo" style={{ marginTop: 8 }}>
+          <div className="an-geo" style={{ marginTop: 6 }}>
             <label>يمين x<input className="finput" type="number" min={0} max={100} value={a.overlay.x} onChange={(e) => upIn('overlay', { x: Number(e.target.value) })} /></label>
-            <label>تحت y<input className="finput" type="number" min={0} max={100} value={a.overlay.y} onChange={(e) => upIn('overlay', { y: Number(e.target.value) })} /></label>
+            <label>رأسي y<input className="finput" type="number" min={0} max={100} value={a.overlay.y} onChange={(e) => upIn('overlay', { y: Number(e.target.value) })} /></label>
           </div>
-          </>)}
+          <div className="an-coltitle" style={{ marginTop: 8 }}>شكل الخط</div>
+          <div className="row" style={{ gap: 5, flexWrap: 'wrap' }}>
+            {[['plex', 'IBM Plex'], ['cairo', 'Cairo'], ['tajawal', 'Tajawal']].map(([v, l]) => (
+              <button key={v} className={`chipbtn${(a.overlay.font || 'plex') === v ? ' on' : ''}`} onClick={() => upIn('overlay', { font: v })}>{l}</button>
+            ))}
+          </div>
+          <div className="an-geo" style={{ marginTop: 6 }}>
+            <label>حجم الخط <b>{Math.round(Number(a.overlay.size) || 7)}٪</b>
+              <input className="an-range" type="range" min={3} max={14} step={1} value={Number(a.overlay.size) || 7} onChange={(e) => upIn('overlay', { size: Number(e.target.value) })} />
+            </label>
+          </div>
+          <div className="an-coltitle" style={{ marginTop: 8 }}>اللون</div>
+          <div className="row" style={{ gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            <label className="muted">النص</label>
+            <input className="an-color" type="color" value={a.overlay.color || '#FFFFFF'} onChange={(e) => upIn('overlay', { color: e.target.value.toUpperCase() })} />
+            <label className="muted">خلفية</label>
+            <input className="an-color" type="color" value={a.overlay.bg || '#0B0F14'} onChange={(e) => upIn('overlay', { bg: e.target.value.toUpperCase() })} />
+            <button className={`chipbtn${!a.overlay.bg ? ' on' : ''}`} onClick={() => upIn('overlay', { bg: '' })}>بدون خلفية</button>
+          </div>
+          <div className="an-check" style={{ marginTop: 6 }}>
+            <input id="ovsh" type="checkbox" checked={a.overlay.shadow !== false} onChange={(e) => upIn('overlay', { shadow: e.target.checked })} />
+            <label htmlFor="ovsh">ظل خفيف يخلي النص يبان على الفيديو</label>
+          </div>
+          <div className="muted" style={{ marginTop: 6 }}>النص بيتحط جوّه الكارت فوق الفيديو مباشرة. لو مقفول أو السطور فاضية، مفيش أي نص بيظهر.</div>
           <div className="an-divider" />
           <div className="an-coltitle">مصدر الملف وترخيصه</div>
           <div className="an-props">

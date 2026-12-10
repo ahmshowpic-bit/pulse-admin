@@ -342,7 +342,7 @@ export function defaultAnime(name) {
     cropRotate: 0,
     bg: { type: 'solid', color: '#0B0F14', from: '#241A12', to: '#0F1419', angle: 160 },
     video: { src: '', fallbackSrc: '', bytes: 0, w: 0, h: 0, durationMs: 0, loop: true, muted: true, transparent: false },
-    overlay: { enabled: false, title: '', subtitle: '', badge: '', bubble: '', color: '#FFFFFF', align: 'right', x: 96, y: 38 },
+    overlay: { enabled: false, title: '', subtitle: '', badge: '', bubble: '', color: '#FFFFFF', align: 'right', x: 94, y: 26, font: 'plex', size: 7, bg: '', shadow: true },
     placement: { surface: 'home-hero', order: 1 },
     source: { author: '', license: '', url: '' },
   };
@@ -587,6 +587,41 @@ export default function AnimeCard({ anim, playing = true, className = '', height
     : { backgroundColor: bg.color || '#0B0F14' };
   const box = { x: 0, y: 0, w: 100, h: 100, anchor: 'center' };
 
+  // النص فوق الإعلان: بيترسم بس لو مفعّل وفيه نص فعلاً — غير كده مفيش أي عنصر
+  const ov = (anim && anim.overlay) || {};
+  const ovT = String(ov.title || '').trim();
+  const ovS = String(ov.subtitle || '').trim();
+  const ovOn = !!ov.enabled && !!(ovT || ovS);
+  // حجم الخط مربوط بعرض الكارت (مش بارتفاعه) عشان يفضل زي ما هو على أي ارتفاع
+  const ovBase = w || 360;
+  const ovSizePct = Math.max(3, Math.min(14, Number(ov.size) || 7));
+  const ovPx = Math.max(8, Math.round((ovBase * ovSizePct) / 100));
+  const ovAlign = ov.align === 'left' ? 'left' : ov.align === 'center' ? 'center' : 'right';
+  const ovX = Math.max(0, Math.min(100, ov.x == null ? 94 : Number(ov.x)));
+  const ovY = Math.max(0, Math.min(100, ov.y == null ? 26 : Number(ov.y)));
+  const OV_FONTS = {
+    plex: "'IBM Plex Sans Arabic', system-ui, sans-serif",
+    cairo: "'Cairo', 'IBM Plex Sans Arabic', system-ui, sans-serif",
+    tajawal: "'Tajawal', 'IBM Plex Sans Arabic', system-ui, sans-serif",
+  };
+  const ovStyle = {
+    left: `${ovX}%`,
+    top: `${ovY}%`,
+    // y = مركز البلوك رأسياً، عشان النص يفضل جوّه الكارت على أي ارتفاع
+    transform: `translate(${ovAlign === 'right' ? '-100%' : ovAlign === 'center' ? '-50%' : '0'}, -50%)`,
+    textAlign: ovAlign,
+    // عرض بحسب المحتوى: العنصر المطلق بيتحسب على المساحة الفاضية جنبه فبيكسر السطر بدري
+    width: 'max-content',
+    alignItems: ovAlign === 'right' ? 'flex-end' : ovAlign === 'center' ? 'center' : 'flex-start',
+    fontFamily: OV_FONTS[ov.font] || OV_FONTS.plex,
+    fontSize: `${ovPx}px`,
+    color: ov.color || '#FFFFFF',
+    background: /^#[0-9a-fA-F]{6}$/.test(String(ov.bg || '')) ? `${ov.bg}D9` : 'transparent',
+    padding: /^#[0-9a-fA-F]{6}$/.test(String(ov.bg || '')) ? `${Math.round(ovPx * 0.28)}px ${Math.round(ovPx * 0.5)}px` : 0,
+    borderRadius: Math.round(ovPx * 0.28),
+    textShadow: ov.shadow === false ? 'none' : '0 2px 12px rgba(0,0,0,.62)',
+  };
+
   return (
     <div
       ref={ref}
@@ -605,6 +640,12 @@ export default function AnimeCard({ anim, playing = true, className = '', height
           onState={(st) => { if (onVideoState) onVideoState(st || {}); }}
         />
       </div>
+      {ovOn ? (
+        <div className="ar-ov" style={ovStyle}>
+          {ovT ? <b>{ovT}</b> : null}
+          {ovS ? <span>{ovS}</span> : null}
+        </div>
+      ) : null}
     </div>
   );
 }

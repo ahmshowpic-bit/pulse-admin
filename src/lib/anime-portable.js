@@ -147,7 +147,8 @@ function videoIn(raw, label) {
   };
 }
 const BG_KEYS = ['type', 'color', 'from', 'to', 'angle'];
-const OV_KEYS = ['enabled', 'title', 'subtitle', 'badge', 'bubble', 'color', 'align', 'x', 'y'];
+const OV_KEYS = ['enabled', 'title', 'subtitle', 'badge', 'bubble', 'color', 'align', 'x', 'y', 'font', 'size', 'bg', 'shadow'];
+const OV_FONTS = ['plex', 'cairo', 'tajawal'];
 const ROLES = ['greeting', 'idle'];
 const PLACE_KEYS = ['surface', 'order'];
 const SRC_KEYS = ['author', 'license', 'url'];
@@ -336,6 +337,17 @@ export function animLogic(a, opts = {}) {
       cardHeightPx: Number(a && a.bannerH) || 240,
       // القص الحر: 0.5 = المنتصف، والتكبير من 1 ل3
       crop: { x: Number(a && a.cropX) || 0.5, y: Number(a && a.cropY) || 0.5, scale: Number(a && a.cropScale) || 1, rotate: Number(a && a.cropRotate) || 0 },
+      overlay: {
+        enabled: !!(a && a.overlay && a.overlay.enabled) && !!((a.overlay.title || '').trim() || (a.overlay.subtitle || '').trim()),
+        text: [((a && a.overlay && a.overlay.title) || '').trim(), ((a && a.overlay && a.overlay.subtitle) || '').trim()].filter(Boolean),
+        align: (a && a.overlay && a.overlay.align) || 'right',
+        anchor: { x: Number(a && a.overlay && a.overlay.x) || 94, y: Number(a && a.overlay && a.overlay.y) || 8 },
+        font: (a && a.overlay && a.overlay.font) || 'plex',
+        sizePct: Number(a && a.overlay && a.overlay.size) || 7,
+        color: (a && a.overlay && a.overlay.color) || '#FFFFFF',
+        background: (a && a.overlay && a.overlay.bg) || '',
+        shadow: !(a && a.overlay && a.overlay.shadow === false),
+      },
       placement: { surface: (a && a.placement && a.placement.surface) || 'home-hero', order: Number(a && a.placement && a.placement.order) || 1 },
     },
     specs: {
