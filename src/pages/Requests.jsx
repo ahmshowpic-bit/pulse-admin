@@ -3,6 +3,31 @@ import { useRequestsFeed } from '../lib/feed';
 import { fmt, cleanText, waHref } from '../lib/util';
 import { db, ref, push, set } from '../firebase';
 
+// ── الحالات حسب القسم ──────────────────────────────────────────────
+// كل قسم ليه حالاته المناسبة: «بيتصلح» مالهاش معنى في جراب، و«اتسلّم» مالهاش معنى في صيانة.
+// المفتاح المخزّن في الداتا هو الكود (new/preparing/working/done/delivered) والتسمية للعرض بس.
+export const STATUS_LABEL = { new: 'جديد', preparing: 'متجهّز', working: 'بيتصلح', done: 'خلص ✓', delivered: 'اتسلّم' };
+const CAT_STATUSES = {
+  repair: ['new', 'working', 'done'],
+  accessory: ['new', 'preparing', 'delivered'],
+  product: ['new', 'preparing', 'delivered'],
+  service: ['new', 'done'],
+};
+const STATUS_ORDER = ['new', 'preparing', 'working', 'done', 'delivered'];
+
+// القسم من نوع الطلب زي ما التطبيق بيبعته بالحرف
+export function catOf(type) {
+  const t = String(type || '').trim();
+  if (t === 'طلب صيانة' || t === 'حل مشكلة') return 'repair';
+  if (t === 'سؤال إكسسوار') return 'accessory';
+  if (t === 'طلب منتج') return 'product';
+  return 'service'; // شحن رصيد / تجديد باقة / سؤال سعر / رسالة / أي نوع جديد
+}
+export const statusesOf = (type) => CAT_STATUSES[catOf(type)] || CAT_STATUSES.service;
+const labelOf = (st) => STATUS_LABEL[st] || STATUS_LABEL.new;
+// الحالة اللي بتقفل الطلب وتبعت «طلبك جاهز» (صيانة وخدمات: خلص، اكسسوار وجهاز: اتسلّم)
+const finalStatusOf = (type) => (catOf(type) === 'repair' || catOf(type) === 'service' ? 'done' : 'delivered');
+
 // إشعار «طلبك جاهز» بيتكتب لوحده أول ما حالة الطلب تبقى «خلص» — مش بالإيد من صفحة الإشعارات.
 // الإشعار مربوط بالعميل صاحبه (target = visitorId) والتطبيق بيعرضه لصاحبه بس.
 async function notifyOrderReady(visitorId, type) {
@@ -40,19 +65,20 @@ function Row({ item, patchEntry, deleteEntry, getFull, showType }) {
   const saveReply = async () => {
     setBusy(true);
     try {
-      await patchEntry(item, { reply: cleanText(draft, 300), status: 'done' });
-      if (st !== 'done') await notifyOrderReady(item.visitorId, item.type).catch(() => {});
+      const fin = finalStatusOf(item.type);
+      await patchEntry(item, { reply: cleanText(draft, 300), status: fin });
+      if (st !== fin) await notifyOrderReady(item.visitorId, item.type).catch(() => {});
       setOpen(false);
     } catch (e) { /* تجاهل */ }
     setBusy(false);
   };
-  // الحالة بقت تلات: جديد ← بيتصلح ← خلص. «خلص» بتبعت إشعار للعميل تلقائي.
+  // الحالات بقت حسب القسم (statusesOf)، والحالة النهائية هي اللي بتبعت إشعار للعميل.
   const setStatus = async (next) => {
     if (busy || next === st) return;
     setBusy(true);
     try {
       await patchEntry(item, { status: next });
-      if (next === 'done') await notifyOrderReady(item.visitorId, item.type).catch(() => {});
+      if (next === finalStatusOf(item.type)) await notifyOrderReady(item.visitorId, item.type).catch(() => {});
     } catch (e) { /* تجاهل */ }
     setBusy(false);
   };
@@ -69,7 +95,7 @@ function Row({ item, patchEntry, deleteEntry, getFull, showType }) {
         <span className="rname"><bdi>{item.name || 'بدون اسم'}</bdi></span>
         {showType && <span className="rtypetag">{item.type || 'طلب'}</span>}
         <span className="rdate">{fmt(item.createdAt)}</span>
-        <span className={`rstate ${st === 'done' ? 'done' : st === 'working' ? 'work' : 'new'}`}>{st === 'done' ? 'خلص' : st === 'working' ? 'بيتصلح' : 'جديد'}</span>
+        <span className={`rstate ${st === 'done' || st === 'delivered' ? 'done' : st === 'working' || st === 'preparing' ? 'work' : 'new'}`}>{labelOf(st)}</span>
         <button
           className={`rreply ${open ? 'on' : ''}`}
           onClick={(e) => { e.stopPropagation(); toggle(); }}
@@ -85,9 +111,9 @@ function Row({ item, patchEntry, deleteEntry, getFull, showType }) {
               <textarea className="finput" maxLength={300} rows={2} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="ردك للعميل (بيظهر له في التطبيق)" />
               <div className="row">
                 <button className="btn small" onClick={saveReply} disabled={busy}>{busy ? 'جاري الحفظ…' : 'حفظ الرد'}</button>
-                <button className={`btn small ghost${st === 'working' ? ' on' : ''}`} onClick={() => setStatus('working')} disabled={busy}>بيتصلح</button>
-                <button className={`btn small ghost${st === 'done' ? ' on' : ''}`} onClick={() => setStatus('done')} disabled={busy}>خلص ✓</button>
-                <button className={`btn small ghost${st === 'new' ? ' on' : ''}`} onClick={() => setStatus('new')} disabled={busy}>جديد</button>
+                {statusesOf(item.type).map((k) => (
+                  <button key={k} className={`btn small ghost${st === k ? ' on' : ''}`} onClick={() => setStatus(k)} disabled={busy}>{STATUS_LABEL[k]}</button>
+                ))}
                 {wa && <a className="btn small wa" href={wa} target="_blank" rel="noopener noreferrer">واتساب</a>}
                 <button className="btn small danger" style={{ marginInlineStart: 'auto' }} onClick={del}>مسح</button>
               </div>
@@ -137,7 +163,7 @@ export default function Requests() {
     const map = new Map();
     list.forEach((r) => {
       const stt = r.status || 'new';
-      const key = groupBy === 'status' ? (stt === 'done' ? 'خلص' : stt === 'working' ? 'بيتصلح' : 'جديد') : (r.type || 'طلب');
+      const key = groupBy === 'status' ? labelOf(stt) : (r.type || 'طلب');
       if (!map.has(key)) map.set(key, []);
       map.get(key).push(r);
     });
@@ -146,20 +172,25 @@ export default function Requests() {
       rows: rows.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)),
       fresh: rows.filter((r) => (r.status || 'new') === 'new').length,
     }));
-    if (groupBy === 'status') { const ord = { 'جديد': 0, 'بيتصلح': 1, 'خلص': 2 }; arr.sort((a, b) => (ord[a.title] ?? 9) - (ord[b.title] ?? 9)); }
+    if (groupBy === 'status') {
+      const ord = {};
+      STATUS_ORDER.forEach((k, i) => { ord[STATUS_LABEL[k]] = i; });
+      arr.sort((a, b) => (ord[a.title] ?? 9) - (ord[b.title] ?? 9));
+    }
     else arr.sort((a, b) => b.rows.length - a.rows.length);
     return arr;
   }, [list, groupBy]);
 
   const newCount = list.filter((i) => (i.status || 'new') === 'new').length;
-  const workCount = list.filter((i) => (i.status || 'new') === 'working').length;
+  // «قيد التنفيذ» = أي حالة شغّالة في أي قسم (بيتصلح للصيانة، متجهّز للاكسسوار والجهاز)
+  const workCount = list.filter((i) => ['working', 'preparing'].includes(i.status || '')).length;
   const busy = loading || (legacy && legacyRaw === null);
 
   return (
     <>
       <div className="pagehead">
         <div className="countline">
-          <b>{list.length}</b> طلب · <b className="acc">{newCount}</b> جديد · <b>{workCount}</b> بيتصلح
+          <b>{list.length}</b> طلب · <b className="acc">{newCount}</b> جديد · <b>{workCount}</b> قيد التنفيذ
         </div>
         <div className="segbar">
           <button className={`segbtn ${groupBy === 'type' ? 'on' : ''}`} onClick={() => setGroupBy('type')}>حسب النوع</button>
