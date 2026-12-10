@@ -68,6 +68,11 @@ async function notifyOne(visitorId, title, body, dest) {
 }
 
 // طلب واحد: ملخص من الـ feed، والتفاصيل الكاملة بتتجاب عند الفتح بس
+// محادثة الطلب: رسايل متخزنة في requests/<visitorId>/<id>/msgs — {from:'c'|'s', text, at}
+const msgsOf = (full) => Object.entries((full && full.msgs) || {})
+  .map(([id, v]) => ({ id, ...v }))
+  .sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0));
+
 function Row({ item, patchEntry, deleteEntry, getFull, showType }) {
   const [open, setOpen] = useState(false);
   const [full, setFull] = useState(null);
@@ -93,6 +98,13 @@ function Row({ item, patchEntry, deleteEntry, getFull, showType }) {
       const fin = finalStatusOf(item.type);
       const replyText = cleanText(draft, 300);
       await patchEntry(item, { reply: replyText, status: fin });
+      // نفس الرد بينزل كرسالة في محادثة الطلب كمان (التطبيق بيعرض المحادثة)
+      if (replyText && item.visitorId) {
+        try {
+          const k = push(ref(db, `requests/${item.visitorId}/${item.id}/msgs`)).key;
+          await set(ref(db, `requests/${item.visitorId}/${item.id}/msgs/${k}`), { from: 's', text: replyText, at: Date.now() });
+        } catch (e) { /* الرسالة التانية مش هتوقف حفظ الرد */ }
+      }
       if (st !== fin) await notifyOrderReady(item.visitorId, item.type).catch(() => {});
       // إشعار بوش لصاحب الطلب بس بنص الرد (أول ٦٠ حرف) — مش هيوقف الحفظ لو فشل
       if (replyText) await notifyOne(item.visitorId, 'رد جديد على طلبك', String(replyText).slice(0, 60), 'tab:requests');
@@ -136,6 +148,17 @@ function Row({ item, patchEntry, deleteEntry, getFull, showType }) {
             <>
               <div className="rdet">{full.details}</div>
               {full.phone && <div className="rphone" dir="ltr">{full.phone}</div>}
+              {msgsOf(full).length ? (
+                <div className="pchat">
+                  {msgsOf(full).map((m) => (
+                    <div key={m.id} className={`pmsg ${m.from === 's' ? 'them' : 'me'}`}>
+                      <b>{m.from === 's' ? 'المحل' : 'العميل'}</b>
+                      <span>{m.text}</span>
+                    </div>
+                  ))}
+                  <div className="pmuted">ردود العميل: {msgsOf(full).filter((m) => m.from === 'c').length} من ٥</div>
+                </div>
+              ) : null}
               <textarea className="finput" maxLength={300} rows={2} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="ردك للعميل (بيظهر له في التطبيق)" />
               <div className="row">
                 <button className="btn small" onClick={saveReply} disabled={busy}>{busy ? 'جاري الحفظ…' : 'حفظ الرد'}</button>
