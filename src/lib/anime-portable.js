@@ -206,7 +206,7 @@ const ROLES = ['greeting', 'idle'];
 const BOX_KEYS = ['x', 'y', 'w', 'h', 'anchor'];
 const PLACE_KEYS = ['surface', 'order'];
 const SRC_KEYS = ['author', 'license', 'url'];
-const ANIME_KEYS = ['id', 'name', 'role', 'asset', 'timeSlot', 'fromHour', 'toHour', 'status', 'aspect', 'fit', 'bannerH', 'bg', 'lottie', 'sequence', 'video', 'overlay', 'lottieBox', 'placement', 'source', 'createdAt', 'updatedAt'];
+const ANIME_KEYS = ['id', 'name', 'role', 'asset', 'timeSlot', 'fromHour', 'toHour', 'status', 'aspect', 'fit', 'bannerH', 'bg', 'lottie', 'sequence', 'video', 'overlay', 'lottieBox', 'placement', 'source', 'createdAt', 'updatedAt', 'logic'];
 
 export function animeIn(raw, at) {
   const label = at == null ? 'الأنمي' : `animations[${at}]`;
@@ -300,12 +300,110 @@ export function animeIn(raw, at) {
   return { id, value: out };
 }
 
+
+// ── logic: وصف الإعلان بلغة تفهمها أي أداة خارجية (Muse / أي AI) وتعرف تعمل منه فيديو أو إعلان جديد
+const AR_NAME = { greeting: 'ترحيب', idle: 'وقت الخمول' };
+const SLOT_AR = { any: 'أي وقت', custom: 'وقت مخصص' };
+
+export function animLogic(a, opts = {}) {
+  const lt = (a && a.lottie) || {};
+  const vd = (a && a.video) || {};
+  const ov = (a && a.overlay) || {};
+  const bg = (a && a.bg) || {};
+  const isVideo = a && a.asset === 'video';
+  const clips = [];
+  if (!isVideo && lt && (lt.data || lt.src)) clips.push(lt);
+  ((a && a.sequence) || []).forEach((c) => { if (c && (c.data || c.src)) clips.push(c); });
+  let at = 0;
+  const scenes = clips.map((c, i) => {
+    const dur = Number(c.durationMs) || 0;
+    const sc = {
+      index: i + 1,
+      fromMs: at,
+      toMs: at + dur,
+      durationMs: dur,
+      asset: 'lottie',
+      size: { w: Number(c.w) || 0, h: Number(c.h) || 0 },
+      fps: Number(c.fps) || 30,
+      text: { title: ov.title || '', subtitle: ov.subtitle || '', badge: ov.badge || '' },
+      colors: { background: bg.type === 'gradient' ? [bg.from, bg.to] : [bg.color], text: ov.color || '#FFFFFF' },
+    };
+    at += dur;
+    return sc;
+  });
+  if (isVideo && vd.src) {
+    scenes.push({
+      index: scenes.length + 1,
+      fromMs: 0,
+      toMs: Number(vd.durationMs) || 0,
+      durationMs: Number(vd.durationMs) || 0,
+      asset: 'video',
+      size: { w: Number(vd.w) || 0, h: Number(vd.h) || 0 },
+      text: { title: '', subtitle: '', badge: '' },
+      colors: { background: bg.type === 'gradient' ? [bg.from, bg.to] : [bg.color], text: ov.color || '#FFFFFF' },
+    });
+  }
+  const totalMs = scenes.reduce((n, s) => n + (Number(s.durationMs) || 0), 0);
+  const nameAr = String((a && a.name) || 'إعلان');
+  const kindAr = isVideo ? 'فيديو' : (clips.length ? 'Lottie' : 'نص وخلفية');
+  const roleAr = AR_NAME[(a && a.role) || 'idle'] || 'إعلان';
+  const slotAr = SLOT_AR[(a && a.timeSlot) || 'any'] || `وقت ${(a && a.timeSlot) || ''}`;
+  const win = `${Number(a && a.fromHour) || 0}:00–${Number(a && a.toHour) || 0}:00`;
+  const textsAr = [ov.title, ov.subtitle, ov.badge].filter(Boolean);
+  const briefAr = [
+    `إعلان «${nameAr}» — ${kindAr} بيظهر في ${(a && a.placement && a.placement.surface) === 'home-hero' ? 'بانر الرئيسية' : 'الرئيسية'}.`,
+    `دوره ${roleAr}، ووقت ظهوره ${slotAr} (${win}).`,
+    `النسبة ${(a && a.aspect) || '16:9'} والملء ${(a && a.fit) === 'cover' ? 'يغطي الكادر' : 'يدخل بالكامل'}، وارتفاع الكارت ${Number(a && a.bannerH) || 240} بكسل.`,
+    scenes.length ? `فيه ${scenes.length} مشهد بمدة إجمالية ${Math.round(totalMs / 100) / 10} ثانية.` : 'مفيش أصل متحرك — نص وخلفية بس.',
+    textsAr.length ? `النصوص: ${textsAr.join(' · ')}.` : 'من غير نص فوق الإعلان.',
+    `الألوان: خلفية ${bg.type === 'gradient' ? `${bg.from} إلى ${bg.to}` : (bg.color || '#0B0F14')}، ونص ${ov.color || '#FFFFFF'}.`,
+  ].join(' ');
+  const briefEn = [
+    `Ad "${nameAr}" — ${isVideo ? 'video' : (clips.length ? 'Lottie animation' : 'text/background only')} shown as the home banner slide.`,
+    `Role: ${(a && a.role) || 'idle'}; schedule: ${(a && a.timeSlot) || 'any'} (${win}).`,
+    `Aspect ${(a && a.aspect) || '16:9'}, fit ${(a && a.fit) || 'cover'}, card height ${Number(a && a.bannerH) || 240}px.`,
+    scenes.length ? `${scenes.length} scene(s), total ${Math.round(totalMs / 100) / 10}s.` : 'No animated asset; text and background only.',
+    textsAr.length ? `Text: ${textsAr.join(' | ')}.` : 'No overlay text.',
+    `Colors: background ${bg.type === 'gradient' ? `${bg.from} → ${bg.to}` : (bg.color || '#0B0F14')}, text ${ov.color || '#FFFFFF'}.`,
+  ].join(' ');
+  return {
+    brief: { ar: briefAr, en: briefEn },
+    scenes,
+    assets: {
+      lottie: clips.length
+        ? { data: clips[0].data || null, src: clips[0].src || '', w: Number(clips[0].w) || 0, h: Number(clips[0].h) || 0, fps: Number(clips[0].fps) || 30, durationMs: Number(clips[0].durationMs) || 0, loop: clips[0].loop !== false, speed: Number(clips[0].speed) || 1, extraClips: clips.length - 1 }
+        : null,
+      video: isVideo && vd.src
+        ? { src: vd.src, poster: vd.poster || '', w: Number(vd.w) || 0, h: Number(vd.h) || 0, durationMs: Number(vd.durationMs) || 0, muted: vd.muted !== false, transparent: !!vd.transparent }
+        : null,
+    },
+    playback: {
+      loop: (lt && lt.loop !== false) || (vd && vd.loop !== false),
+      speed: Number(lt && lt.speed) || 1,
+      aspect: (a && a.aspect) || '16:9',
+      fit: (a && a.fit) || 'cover',
+      placement: { surface: (a && a.placement && a.placement.surface) || 'home-hero', order: Number(a && a.placement && a.placement.order) || 1 },
+    },
+    specs: {
+      canvas: { w: Number(lt && lt.w) || Number(vd && vd.w) || 0, h: Number(lt && lt.h) || Number(vd && vd.h) || 0 },
+      aspect: (a && a.aspect) || '16:9',
+      font: 'IBM Plex Sans Arabic',
+      palette: {
+        primary: '#FF7A28',
+        background: bg.type === 'gradient' ? bg.from || '#241A12' : (bg.color || '#0B0F14'),
+        text: ov.color || '#FFFFFF',
+      },
+    },
+    generator: { app: ANIME_APP, schemaVersion: ANIME_SCHEMA, exportedAt: opts.exportedAt || new Date().toISOString() },
+  };
+}
+
 // الملف كله: kind + schemaVersion + animations. أي خطأ = رفض الملف كله.
 export function animeFileIn(text) {
   let raw = null;
   try { raw = JSON.parse(String(text || '')); } catch (e) { return { ok: false, error: 'الملف مش JSON صالح' }; }
   try {
-    obj(raw, ['kind', 'schemaVersion', 'importMode', 'exportedAt', 'animations', 'slots', '_readme', 'app', 'spec'], 'الملف');
+    obj(raw, ['kind', 'schemaVersion', 'importMode', 'exportedAt', 'animations', 'slots', '_readme', 'app', 'spec', 'logic'], 'الملف');
     const slotCheck = normalizeSlots(raw.slots);
     if (slotCheck.error) fail(`slots: ${slotCheck.error}`);
     if (raw.kind !== ANIME_KIND) fail(`kind: لازم يكون ${ANIME_KIND}`);
@@ -336,9 +434,64 @@ export function animeFileOut(anims, opts = {}) {
       const { createdAt, updatedAt, ...rest } = a;
       const lt = { ...(rest.lottie || {}) };
       if (rest.asset !== 'video' && !lt.data && !lt.src) return null;
-      return { id: a.id, ...rest, lottie: lt };
+      return { id: a.id, ...rest, lottie: lt, logic: animLogic({ ...a, lottie: lt }) };
     })
     .filter(Boolean);
+  const exportedAt = new Date().toISOString();
+  const allLogic = list.map((a) => animLogic(a, { exportedAt }));
+  const firstL = allLogic[0] || null;
+  const totalMs = allLogic.reduce((n, l) => n + l.scenes.reduce((m, s2) => m + (Number(s2.durationMs) || 0), 0), 0);
+  const fileLogic = {
+    brief: {
+      ar: list.length === 1
+        ? firstL.brief.ar
+        : `الملف فيه ${list.length} إعلان للبانر، كل واحد في عنصر animations وله logic خاص بيه.`,
+      en: list.length === 1
+        ? firstL.brief.en
+        : `This file contains ${list.length} banner ads; each entry under animations has its own logic block.`,
+    },
+    scenes: allLogic.reduce((n, l) => n + l.scenes.length, 0),
+    totalDurationMs: totalMs,
+    animations: list.map((a, i) => ({
+      id: a.id,
+      name: a.name,
+      asset: a.asset,
+      status: a.status,
+      order: Number(a.placement && a.placement.order) || 1,
+      aspect: allLogic[i].playback.aspect,
+      durationMs: allLogic[i].scenes.reduce((m, s2) => m + (Number(s2.durationMs) || 0), 0),
+      scenes: allLogic[i].scenes.length,
+    })),
+    assets: {
+      lottie: firstL && firstL.assets.lottie
+        ? {
+          count: allLogic.filter((l) => l.assets.lottie).length,
+          canvas: firstL.specs.canvas,
+          fps: firstL.assets.lottie.fps,
+          loop: firstL.assets.lottie.loop,
+          speed: firstL.assets.lottie.speed,
+          note: 'كل ملف Lottie كامل جوه animations[].lottie.data وبرضه في animations[].logic.assets.lottie.data',
+        }
+        : null,
+      video: firstL && firstL.assets.video
+        ? { count: allLogic.filter((l) => l.assets.video).length, sample: firstL.assets.video.src, w: firstL.assets.video.w, h: firstL.assets.video.h, durationMs: firstL.assets.video.durationMs }
+        : null,
+    },
+    playback: {
+      defaultAspect: (firstL && firstL.playback.aspect) || '16:9',
+      surface: 'home-hero',
+      loop: firstL ? firstL.playback.loop : true,
+      speed: firstL ? firstL.playback.speed : 1,
+      fit: firstL ? firstL.playback.fit : 'cover',
+    },
+    specs: {
+      canvas: (firstL && firstL.specs.canvas) || { w: 0, h: 0 },
+      aspect: (firstL && firstL.specs.aspect) || '16:9',
+      font: 'IBM Plex Sans Arabic',
+      palette: (firstL && firstL.specs.palette) || { primary: '#FF7A28', background: '#0B0F14', text: '#FFFFFF' },
+    },
+    generator: { app: ANIME_APP, schemaVersion: ANIME_SCHEMA, exportedAt },
+  };
   return {
     kind: ANIME_KIND,
     schemaVersion: ANIME_SCHEMA,
@@ -349,6 +502,7 @@ export function animeFileOut(anims, opts = {}) {
     spec: ANIME_SPEC,
     animations: list,
     slots: normalizeSlots(opts.slots).slots,
+    logic: fileLogic,
   };
 }
 
@@ -356,9 +510,12 @@ export function animeFileOut(anims, opts = {}) {
 // (لو سيبناها متزوقة، ملف 800 كيلوبايت بيتحول لـ3 ميجا نص)
 export function animeFileText(file) {
   const blobs = [];
+  const seen = new WeakMap();
   const json = JSON.stringify(file, (k, v) => {
     if (k === 'data' && v && typeof v === 'object') {
+      if (seen.has(v)) return `@@LOTTIE${seen.get(v)}@@`;
       blobs.push(JSON.stringify(v));
+      seen.set(v, blobs.length - 1);
       return `@@LOTTIE${blobs.length - 1}@@`;
     }
     return v;
