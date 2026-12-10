@@ -264,3 +264,10 @@
 .an-slotrow .finput { flex: 1 1 130px; min-width: 0; }
 .an-sloth { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted, #8a857c); }
 .an-sloth select.finput { width: 84px; }
+
+/* رفع الفيديو في المحرر */
+.an-upbox { border: 1px dashed #d8d2c8; border-radius: 12px; padding: 8px; }
+.an-upbar { position: relative; height: 18px; margin-top: 8px; border-radius: 9px; background: #ece8e0; overflow: hidden; }
+.an-upfill { position: absolute; inset-inline-start: 0; top: 0; bottom: 0; background: #1f9d55; transition: width 200ms ease; }
+.an-upbar span { position: relative; display: block; text-align: center; font-size: 11px; line-height: 18px; color: #2a2622; }
+.an-adv summary { cursor: pointer; font-size: 12px; color: var(--muted, #8a857c); margin-top: 6px; }

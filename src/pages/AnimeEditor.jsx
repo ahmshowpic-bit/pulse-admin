@@ -4,9 +4,31 @@ import { db, ref, set } from '../firebase';
 import { useNodeState } from '../hooks';
 import AnimeCard, { defaultAnime, lottieMeta, animeClips, animeTotalMs, animeAsset, inSlot, slotOptions, slotLabel, slotWindow, slotCenter, normalizeSlots, ASPECTS, FITS } from '../anim-renderer';
 import { animeIn, lottieDataIn, byteLen, KB } from '../lib/anime-portable';
+import { useCloudinary } from '../lib/cloudinary';
+import { uploadVideoWithProgress } from '../lib/upload';
 import '../anim-editor.css';
 
 const MAX_BYTES = 819200;
+const MAX_VID_BYTES = 8 * 1024 * 1024; // 8 ميجا
+const MAX_VID_MS = 40000; // 40 ثانية
+
+// بنقرا مدة وأبعاد الفيديو من الملف نفسه قبل الرفع (عشان نرفض اللي أكبر من الحد بدل ما نرفعه وخلاص)
+const probeVideo = (file) => new Promise((resolve) => {
+  const url = URL.createObjectURL(file);
+  const v = document.createElement('video');
+  let done = false;
+  const fin = (o) => {
+    if (done) return;
+    done = true;
+    try { URL.revokeObjectURL(url); } catch (e) { /* تجاهل */ }
+    resolve(o);
+  };
+  v.preload = 'metadata';
+  v.onloadedmetadata = () => fin({ durationMs: Math.round((Number(v.duration) || 0) * 1000), w: v.videoWidth || 0, h: v.videoHeight || 0 });
+  v.onerror = () => fin({ error: 'الملف مش فيديو صالح (جرّب mp4 H.264 أو webm)' });
+  v.src = url;
+  setTimeout(() => fin({ error: 'ما قدرناش نقرا مدة الفيديو' }), 8000);
+});
 const ALIGN = [['right', 'يمين'], ['center', 'وسط'], ['left', 'شمال']];
 const ROLES = [['greeting', 'ترحيب (مرة واحدة)'], ['idle', 'لفة مستمرة']];
 
@@ -39,6 +61,11 @@ export default function AnimeEditor() {
   const [nonce, setNonce] = useState(0);
   const fileRef = useRef(null);
   const seqRef = useRef(null);
+  const vidRef = useRef(null);
+  const fbRef = useRef(null);
+  const [vidUp, setVidUp] = useState(-1); // -1 = مفيش رفع شغال، 0..100 نسبة الرفع
+  const [vidWho, setVidWho] = useState('');
+  const { cloudName, uploadPreset } = useCloudinary();
   // جدول أوقات اليوم: نفس اللي التطبيق بيقراه من settings/animeSlots
   const { value: slotsRaw } = useNodeState('settings/animeSlots', null);
   const slots = useMemo(() => normalizeSlots(slotsRaw).slots, [slotsRaw]);
@@ -50,6 +77,44 @@ export default function AnimeEditor() {
 
   const touch = () => set(ref(db, 'settings/versions/animations'), Date.now()).catch(() => {});
   const flash = (t) => { setMsg(t); setTimeout(() => setMsg(''), 3000); };
+
+  // رفع الفيديو: نفس أسلوب ملف Lottie — مفيش لصق روابط للمستخدم، بيختار ملف من جهازه
+  const onVideoFile = async (e, which) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    setErr(''); setMsg('');
+    const nm = String(f.name || '').toLowerCase();
+    const okExt = /\.(mp4|webm)$/.test(nm);
+    if (!okExt) { setErr('لازم ملف mp4 أو webm.'); return; }
+    if (which === 'fb' && !/\.mp4$/.test(nm)) { setErr('نسخة البديل لازم تكون mp4.'); return; }
+    if (f.size > MAX_VID_BYTES) { setErr(`حجم الفيديو ${Math.round((f.size / 1048576) * 10) / 10} ميجا — الحد 8 ميجا.`); return; }
+    if (!cloudName || !uploadPreset) { setErr('إعدادات Cloudinary مش متظبطة (adminConfig/cloudinary أو settings).'); return; }
+    const meta = await probeVideo(f);
+    if (meta.error) { setErr(meta.error); return; }
+    if (meta.durationMs > MAX_VID_MS) { setErr(`مدة الفيديو ${Math.round(meta.durationMs / 100) / 10} ثانية — الحد 40 ثانية.`); return; }
+    setVidUp(0); setVidWho(which);
+    try {
+      const r = await uploadVideoWithProgress(f, cloudName, uploadPreset, (p) => setVidUp(p));
+      if (which === 'fb') {
+        upIn('video', { fallbackSrc: r.url });
+        setMsg(`نسخة mp4 اترفعت ✓ ${Math.round((r.bytes || f.size) / 1024)} كيلوبايت`);
+      } else {
+        upIn('video', {
+          src: r.url,
+          bytes: r.bytes || f.size,
+          w: r.width || meta.w,
+          h: r.height || meta.h,
+          durationMs: r.durationMs || meta.durationMs,
+          transparent: r.format === 'webm',
+        });
+        setMsg(`الفيديو اترفع ✓ ${Math.round((r.bytes || f.size) / 1024)} كيلوبايت · ${Math.round((r.durationMs || meta.durationMs) / 100) / 10}ث`);
+      }
+    } catch (er) {
+      setErr(`الرفع ما تمش: ${(er && er.message) || 'خطأ'}`);
+    }
+    setVidUp(-1); setVidWho('');
+  };
 
   const save = async () => {
     setErr(''); setBusy('save');
@@ -175,19 +240,57 @@ export default function AnimeEditor() {
           <div className="an-stagefoot">
             {isVideo ? (
               <div className="an-props">
-                <label className="ved-f">رابط الفيديو (mp4 / webm)<input className="finput" dir="ltr" value={a.video.src || ''} onChange={(e) => upIn('video', { src: e.target.value.trim() })} placeholder="https://res.cloudinary.com/.../anime.mp4" /></label>
-                <label className="ved-f">نسخة mp4 لو الجهاز مش بيدعم شفافية webm<input className="finput" dir="ltr" value={a.video.fallbackSrc || ''} onChange={(e) => upIn('video', { fallbackSrc: e.target.value.trim() })} placeholder="https://…/anime-fallback.mp4" /></label>
-                <div className="an-geo">
-                  <label>المدة (ثانية)<input className="finput" type="number" min={0.8} max={40} step={0.1} value={Math.round((Number(a.video.durationMs) || 0) / 100) / 10} onChange={(e) => upIn('video', { durationMs: Math.round((Number(e.target.value) || 0) * 1000) })} /></label>
-                  <label>الحجم (كيلوبايت)<input className="finput" type="number" min={1} value={KB(a.video.bytes)} onChange={(e) => upIn('video', { bytes: (Number(e.target.value) || 0) * 1024 })} /></label>
-                  <label>العرض<input className="finput" type="number" min={1} max={1920} value={a.video.w} onChange={(e) => upIn('video', { w: Number(e.target.value) || 0 })} /></label>
-                  <label>الارتفاع<input className="finput" type="number" min={1} max={1920} value={a.video.h} onChange={(e) => upIn('video', { h: Number(e.target.value) || 0 })} /></label>
+                <div className="an-upbox">
+                  <div className="row" style={{ gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <button className="btn ghost" onClick={() => vidRef.current && vidRef.current.click()} disabled={vidUp >= 0}>
+                      {a.video.src ? 'استبدل الفيديو' : 'ارفع الفيديو'}
+                    </button>
+                    {a.video.src ? <button className="btn small danger" onClick={() => upIn('video', { src: '', bytes: 0, w: 0, h: 0, durationMs: 0, transparent: false })}>شيل الفيديو</button> : null}
+                    <span className="muted">
+                      {a.video.src
+                        ? `${KB(a.video.bytes)} كيلوبايت · ${Math.round((Number(a.video.durationMs) || 0) / 100) / 10}ث · ${a.video.w || '?'}×${a.video.h || '?'}${a.video.transparent ? ' · شفاف' : ''}`
+                        : 'mp4 أو webm — حد 8 ميجا و40 ثانية'}
+                    </span>
+                  </div>
+                  <input ref={vidRef} type="file" accept="video/mp4,video/webm,.mp4,.webm" style={{ display: 'none' }} onChange={(e) => onVideoFile(e, 'main')} />
+                  {vidUp >= 0 && vidWho === 'main' ? (
+                    <div className="an-upbar"><div className="an-upfill" style={{ width: `${vidUp}%` }} /><span>{vidUp}%</span></div>
+                  ) : null}
                 </div>
+
+                <div className="an-upbox">
+                  <div className="row" style={{ gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <button className="btn small ghost" onClick={() => fbRef.current && fbRef.current.click()} disabled={vidUp >= 0}>
+                      {a.video.fallbackSrc ? 'استبدل نسخة mp4' : 'ارفع نسخة mp4 بديلة (اختياري)'}
+                    </button>
+                    {a.video.fallbackSrc ? <button className="btn small danger" onClick={() => upIn('video', { fallbackSrc: '' })}>شيلها</button> : null}
+                    <span className="muted">{a.video.fallbackSrc ? 'جاهزة ✓' : 'بتشتغل لو الجهاز مش بيدعم شفافية webm'}</span>
+                  </div>
+                  <input ref={fbRef} type="file" accept="video/mp4,.mp4" style={{ display: 'none' }} onChange={(e) => onVideoFile(e, 'fb')} />
+                  {vidUp >= 0 && vidWho === 'fb' ? (
+                    <div className="an-upbar"><div className="an-upfill" style={{ width: `${vidUp}%` }} /><span>{vidUp}%</span></div>
+                  ) : null}
+                </div>
+
                 <div className="an-check">
                   <input id="vtr" type="checkbox" checked={!!a.video.transparent} onChange={(e) => upIn('video', { transparent: e.target.checked })} />
                   <label htmlFor="vtr">الفيديو بخلفية شفافة (webm) — لو الجهاز مش داعمها بيشتغل نسخة mp4</label>
                 </div>
-                <div className="muted">الحد الأقصى 8 ميجا و40 ثانية. الملف بيترفع Cloudinary والفيديو بيتحفظ على الجهاز أول تشغيل ويشتغل أوفلاين.</div>
+                <div className="muted">الملف بيترفع على Cloudinary ويتحفظ على جهاز العميل أول تشغيل، فيشتغل من غير نت بعد كده. المدة والحجم والأبعاد بتتملى لوحدها من الملف.</div>
+
+                <details className="an-adv">
+                  <summary>خيار متقدم (لصق رابط جاهز)</summary>
+                  <div className="an-props" style={{ marginTop: 8 }}>
+                    <label className="ved-f">رابط الفيديو<input className="finput" dir="ltr" value={a.video.src || ''} onChange={(e) => upIn('video', { src: e.target.value.trim() })} placeholder="https://res.cloudinary.com/.../anime.mp4" /></label>
+                    <label className="ved-f">رابط نسخة mp4 البديلة<input className="finput" dir="ltr" value={a.video.fallbackSrc || ''} onChange={(e) => upIn('video', { fallbackSrc: e.target.value.trim() })} placeholder="https://…/anime-fallback.mp4" /></label>
+                    <div className="an-geo">
+                      <label>المدة (ثانية)<input className="finput" type="number" min={0.8} max={40} step={0.1} value={Math.round((Number(a.video.durationMs) || 0) / 100) / 10} onChange={(e) => upIn('video', { durationMs: Math.round((Number(e.target.value) || 0) * 1000) })} /></label>
+                      <label>الحجم (كيلوبايت)<input className="finput" type="number" min={1} value={KB(a.video.bytes)} onChange={(e) => upIn('video', { bytes: (Number(e.target.value) || 0) * 1024 })} /></label>
+                      <label>العرض<input className="finput" type="number" min={1} max={1920} value={a.video.w} onChange={(e) => upIn('video', { w: Number(e.target.value) || 0 })} /></label>
+                      <label>الارتفاع<input className="finput" type="number" min={1} max={1920} value={a.video.h} onChange={(e) => upIn('video', { h: Number(e.target.value) || 0 })} /></label>
+                    </div>
+                  </div>
+                </details>
               </div>
             ) : (
             <>

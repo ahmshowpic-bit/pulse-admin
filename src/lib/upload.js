@@ -31,6 +31,42 @@ export function uploadWithProgress(blob, cloudName, uploadPreset, onProgress, ha
   });
 }
 
+// رفع الفيديو (mp4/webm) بنفس الـunsigned preset. بيرجّع الحجم والأبعاد والمدة من Cloudinary نفسها.
+export function uploadVideoWithProgress(file, cloudName, uploadPreset, onProgress, handle, filename) {
+  return new Promise((resolve, reject) => {
+    const fd = new FormData();
+    fd.append('file', file, filename || file.name || 'anime.mp4');
+    fd.append('upload_preset', uploadPreset);
+    const xhr = new XMLHttpRequest();
+    if (handle) handle.abort = () => { try { xhr.abort(); } catch (e) { /* تجاهل */ } };
+    xhr.open('POST', `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/video/upload`);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && onProgress) onProgress(Math.min(99, Math.round((e.loaded / e.total) * 100)), e.loaded, e.total);
+    };
+    xhr.onload = () => {
+      let data = {};
+      try { data = JSON.parse(xhr.responseText); } catch (e) { /* تجاهل */ }
+      if (xhr.status >= 200 && xhr.status < 300 && data.secure_url) {
+        if (onProgress) onProgress(100, file.size, file.size);
+        resolve({
+          url: data.secure_url,
+          publicId: data.public_id || '',
+          bytes: Number(data.bytes) || file.size,
+          width: Number(data.width) || 0,
+          height: Number(data.height) || 0,
+          durationMs: Math.round((Number(data.duration) || 0) * 1000),
+          format: String(data.format || '').toLowerCase(),
+        });
+      } else reject(new Error((data.error && data.error.message) || `upload failed ${xhr.status}`));
+    };
+    xhr.onerror = () => reject(new Error('الشبكة قطعت الرفع'));
+    xhr.onabort = () => { const e = new Error('aborted'); e.aborted = true; reject(e); };
+    xhr.ontimeout = () => reject(new Error('الرفع خد وقت أطول من المسموح'));
+    xhr.timeout = 300000;
+    xhr.send(fd);
+  });
+}
+
 // مسح الصور من Cloudinary عن طريق فانكشن السيرفر. لو السر مش متظبط بترجع skipped.
 export async function deletePhotos(publicIds) {
   const ids = (publicIds || []).filter(Boolean);
