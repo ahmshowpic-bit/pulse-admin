@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { db, ref, push, set, update, remove, serverTimestamp } from '../firebase';
 import { useNode } from '../hooks';
 import { bumpStat, tmo } from '../lib/feed';
@@ -8,6 +8,7 @@ import { CATEGORIES, DEVICE_TYPES, fmtPrice, catLabel } from '../defaults';
 import AppProductPreview from '../appview/AppProductPreview';
 import ImageUploader from '../components/ImageUploader';
 import { deletePhotos } from '../lib/upload';
+import { rebuildProductsIndex } from '../lib/index-cache';
 
 export default function Products() {
   const settings = useNode('settings', null);
@@ -24,6 +25,17 @@ export default function Products() {
   const [previewId, setPreviewId] = useState(''); // معاينة منتج من القايمة
 
   const canUpload = settings && settings.cloudName && settings.uploadPreset;
+
+  // الفهرس الخفيف: بنعيد بناءه بعد أي تغيير، ومرة واحدة أول ما تفتح الصفحة لو مش موجود
+  const syncIndex = () => rebuildProductsIndex()
+    .then((n) => console.log('[index] rebuilt', n))
+    .catch((e) => console.warn('[index] rebuild failed', (e && e.message) || e));
+
+  useEffect(() => {
+    if (!settings) return;
+    if (settings.productsIndex) return;
+    syncIndex();
+  }, [settings && settings.productsIndex]);
   // قاعدة: ما نمسحش صورة لسه مستخدمة في منتج تاني
   const dropPhoto = (pid, exceptId) => {
     if (!pid) return;
@@ -71,6 +83,7 @@ export default function Products() {
         bumpStat('products', products.length + 1);
       }
       await set(ref(db, 'settings/versions/products'), Date.now());
+      await syncIndex();
       setForm(empty); setEditId(null); setSavedPid(''); setMsg('اتحفظ ✓');
       setTimeout(() => setMsg(''), 3000);
     } catch (ex) { setErr(/timeout/.test(String(ex && ex.message)) ? 'الاتصال بقاعدة البيانات بطيء أو متحجب. جرّب شبكة تانية وحاول.' : 'الحفظ ما تمش. حاول تاني.'); }
@@ -92,6 +105,7 @@ export default function Products() {
       await update(ref(db, `products/${p.id}`), { sold: true, soldAt: serverTimestamp() });
       upsertLocal(p.id, { ...p, sold: true, soldAt: Date.now() });
       await set(ref(db, 'settings/versions/products'), Date.now());
+      await syncIndex();
       setMsg('المنتج بقى «تم البيع» ✓ هيفضل ظاهر ٣ أيام في التطبيق');
     } catch (ex) { setErr('التحويل لـ «تم البيع» ما تمش. حاول تاني.'); }
     setTimeout(() => { setMsg(''); setErr(''); }, 6000);
@@ -103,6 +117,7 @@ export default function Products() {
       await update(ref(db, `products/${p.id}`), { sold: false, soldAt: null });
       upsertLocal(p.id, { ...p, sold: false, soldAt: null });
       await set(ref(db, 'settings/versions/products'), Date.now());
+      await syncIndex();
       setMsg('المنتج رجع للبيع ✓');
     } catch (ex) { setErr('الرجوع للبيع ما تمش. حاول تاني.'); }
     setTimeout(() => { setMsg(''); setErr(''); }, 5000);
@@ -116,6 +131,7 @@ export default function Products() {
       await removeLocal(p.id);
       bumpStat('products', Math.max(0, products.length - 1));
       await set(ref(db, 'settings/versions/products'), Date.now());
+      await syncIndex();
       const shared = (products || []).some((x) => x.id !== p.id && x.imagePublicId && x.imagePublicId === p.imagePublicId);
       const r = shared ? { skipped: true } : await deletePhotos([p.imagePublicId]);
       setMsg(r && r.deleted ? 'اتمسح نهائي والصورة كمان ✓' : !p.imagePublicId ? 'اتمسح نهائي ✓ (مفيش معرّف للصورة، امسحها من Cloudinary لو عايز)' : r && r.failed ? `اتمسح نهائي ✓ لكن مسح الصورة فشل${r.status ? ' (' + r.status + ')' : ''}` : 'اتمسح نهائي ✓ (الصورة فضلت: المسح التلقائي مش متفعّل)');

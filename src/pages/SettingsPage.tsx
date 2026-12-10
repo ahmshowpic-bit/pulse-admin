@@ -26,6 +26,8 @@ const SettingsPage: React.FC = () => {
 
   const draftRef = useRef<AppSettings>({ ...DEFAULT_SETTINGS });
   const visitorCountRef = useRef(0);
+  // الحقول اللي مش جزء من الفورم وبتتكتب من صفحات تانية — لازم تفضل زي ما هي عند الحفظ الكامل
+  const keepRef = useRef<{ productsIndex?: unknown; versions?: unknown }>({});
   const loadedRef = useRef(false);
 
   // جلب الإعدادات + مزامنة المسودة عند أول تحميل فقط
@@ -36,6 +38,7 @@ const SettingsPage: React.FC = () => {
         const data = snap.val() || {};
         const next = { ...DEFAULT_SETTINGS, ...data } as AppSettings;
         visitorCountRef.current = next.visitorCount ?? 0;
+        keepRef.current = { productsIndex: (data as any).productsIndex, versions: (data as any).versions };
         if (!loadedRef.current) {
           draftRef.current = { ...next };
           loadedRef.current = true;
@@ -62,7 +65,9 @@ const SettingsPage: React.FC = () => {
   const handleSave = useCallback(() => {
     setSaving(true);
     // العدّاد يأتي من السنابشوت ولا يُكتب من المسودة
-    const payload = { ...draftRef.current, visitorCount: visitorCountRef.current };
+    const payload: any = { ...draftRef.current, visitorCount: visitorCountRef.current };
+    if (keepRef.current.productsIndex !== undefined) payload.productsIndex = keepRef.current.productsIndex;
+    if (keepRef.current.versions !== undefined) payload.versions = keepRef.current.versions;
     set(ref(db, 'settings'), payload)
       .then(() => alert('تم تحديث كافة الإعدادات بنجاح'))
       .catch((e: any) => alert('فشل الحفظ: ' + e.message))

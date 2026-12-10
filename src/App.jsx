@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useOrphanSweep } from './lib/assets';
+import { db, ref, get } from './firebase';
+import { rebuildProductsIndex } from './lib/index-cache';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './AuthContext';
 import { auth, signOut } from './firebase';
@@ -33,7 +35,28 @@ const GROUPS = [
 // الصفحات اللي بتستفيد من عرض الشاشة الكبيرة (أقسام جنب بعض / معاينة جنب المحرر)
 const WIDE = ['/requests', '/store/products', '/anime'];
 
+// مرة واحدة في الجلسة: لو فهرس المنتجات الخفيف مش موجود، بنعمله.
+// التطبيق بيقرا الفهرس ده مع الإعدادات بدل جدول المنتجات كامل.
+let indexChecked = false;
+function useProductsIndexOnce() {
+  useEffect(() => {
+    if (indexChecked) return;
+    indexChecked = true;
+    (async () => {
+      try {
+        const snap = await get(ref(db, 'settings/productsIndex'));
+        if (snap.exists()) return;
+        const n = await rebuildProductsIndex();
+        console.log('[index] built', n);
+      } catch (e) {
+        console.warn('[index] build failed', (e && e.message) || e);
+      }
+    })();
+  }, []);
+}
+
 function Layout({ children }) {
+  useProductsIndexOnce();
   const { pathname } = useLocation();
   const group = GROUPS.find((g) => pathname === g.to || pathname.startsWith(`/${g.key}`)) || GROUPS[0];
   const wide = WIDE.some((p) => pathname === p || pathname.startsWith(p + '/'));
