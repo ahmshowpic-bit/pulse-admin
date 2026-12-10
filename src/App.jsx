@@ -1,4 +1,5 @@
 import React from 'react';
+import { useOrphanSweep } from './lib/assets';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './AuthContext';
 import { auth, signOut } from './firebase';
@@ -73,6 +74,7 @@ function Layout({ children }) {
 function Protected({ children }) {
   const { user, isAdmin, loading } = useAuth();
   const { pathname } = useLocation();
+  useOrphanSweep(); // تنظيف أصول Cloudinary اليتيمة: مرة واحدة بعد الدخول
   if (loading) return <div className="loading">جاري التحميل…</div>;
   if (!user || !isAdmin) return <Navigate to="/login" replace />;
   return (

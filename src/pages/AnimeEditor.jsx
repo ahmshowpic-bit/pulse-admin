@@ -6,6 +6,7 @@ import AnimeCard, { defaultAnime, lottieMeta, animeClips, animeTotalMs, animeAss
 import { animeIn, lottieDataIn, byteLen, KB } from '../lib/anime-portable';
 import { useCloudinary } from '../lib/cloudinary';
 import { uploadVideoWithProgress } from '../lib/upload';
+import { deleteAssets, markPending, clearPending, usedIn } from '../lib/assets';
 import '../anim-editor.css';
 
 const MAX_BYTES = 819200;
@@ -63,9 +64,22 @@ export default function AnimeEditor() {
   const seqRef = useRef(null);
   const vidRef = useRef(null);
   const fbRef = useRef(null);
+  const pendRef = useRef({ main: '', fb: '' });
   const [vidUp, setVidUp] = useState(-1); // -1 = مفيش رفع شغال، 0..100 نسبة الرفع
   const [vidWho, setVidWho] = useState('');
   const { cloudName, uploadPreset } = useCloudinary();
+  // كل الأنمي: بنستخدمه عشان ما نمسحش أصل مستخدم في سجل تاني
+  const { value: allAnims } = useNodeState('animations', null);
+  const othersNode = useMemo(() => {
+    const o = { ...(allAnims || {}) };
+    if (id) delete o[id];
+    return o;
+  }, [allAnims, id]);
+  const dropAsset = async (publicId, type) => {
+    if (!publicId) return;
+    if (usedIn(othersNode, publicId)) return; // لسه مستخدم في سجل تاني — ما نمسحهوش
+    await deleteAssets([{ publicId, type }]);
+  };
   // جدول أوقات اليوم: نفس اللي التطبيق بيقراه من settings/animeSlots
   const { value: slotsRaw } = useNodeState('settings/animeSlots', null);
   const slots = useMemo(() => normalizeSlots(slotsRaw).slots, [slotsRaw]);
@@ -96,18 +110,26 @@ export default function AnimeEditor() {
     setVidUp(0); setVidWho(which);
     try {
       const r = await uploadVideoWithProgress(f, cloudName, uploadPreset, (p) => setVidUp(p));
+      const pendKey = await markPending({ publicId: r.publicId, type: 'video', where: `anime:${id}` });
       if (which === 'fb') {
-        upIn('video', { fallbackSrc: r.url });
+        const oldFb = a && a.video ? a.video.fallbackPublicId : '';
+        pendRef.current.fb = pendKey;
+        upIn('video', { fallbackSrc: r.url, fallbackPublicId: r.publicId });
+        if (oldFb && oldFb !== r.publicId) dropAsset(oldFb, 'video');
         setMsg(`نسخة mp4 اترفعت ✓ ${Math.round((r.bytes || f.size) / 1024)} كيلوبايت`);
       } else {
+        const oldMain = a && a.video ? a.video.publicId : '';
+        pendRef.current.main = pendKey;
         upIn('video', {
           src: r.url,
+          publicId: r.publicId,
           bytes: r.bytes || f.size,
           w: r.width || meta.w,
           h: r.height || meta.h,
           durationMs: r.durationMs || meta.durationMs,
           transparent: r.format === 'webm',
         });
+        if (oldMain && oldMain !== r.publicId) dropAsset(oldMain, 'video');
         setMsg(`الفيديو اترفع ✓ ${Math.round((r.bytes || f.size) / 1024)} كيلوبايت · ${Math.round((r.durationMs || meta.durationMs) / 100) / 10}ث`);
       }
     } catch (er) {
@@ -123,6 +145,12 @@ export default function AnimeEditor() {
       await set(ref(db, `animations/${id}`), { ...value, createdAt: (rec && rec.createdAt) || Date.now(), updatedAt: Date.now() });
       await touch();
       setDirty(false);
+      // الأصل بقى جزء من السجل — نشيل السجل المؤقت
+      clearPending(pendRef.current.main); clearPending(pendRef.current.fb);
+      pendRef.current = { main: '', fb: '' };
+      const savedVid = (rec && rec.video) || {};
+      if (savedVid.publicId && savedVid.publicId !== value.video.publicId) dropAsset(savedVid.publicId, 'video');
+      if (savedVid.fallbackPublicId && savedVid.fallbackPublicId !== value.video.fallbackPublicId) dropAsset(savedVid.fallbackPublicId, 'video');
       flash('اتحفظ ✓ التطبيق هياخد التحديث');
     } catch (e) { setErr(`ما اتحفظش: ${(e && e.message) || 'خطأ'}`); }
     setBusy('');
@@ -245,7 +273,7 @@ export default function AnimeEditor() {
                     <button className="btn ghost" onClick={() => vidRef.current && vidRef.current.click()} disabled={vidUp >= 0}>
                       {a.video.src ? 'استبدل الفيديو' : 'ارفع الفيديو'}
                     </button>
-                    {a.video.src ? <button className="btn small danger" onClick={() => upIn('video', { src: '', bytes: 0, w: 0, h: 0, durationMs: 0, transparent: false })}>شيل الفيديو</button> : null}
+                    {a.video.src ? <button className="btn small danger" onClick={() => { const pid = a.video.publicId; upIn('video', { src: '', publicId: '', bytes: 0, w: 0, h: 0, durationMs: 0, transparent: false }); clearPending(pendRef.current.main); pendRef.current.main = ''; dropAsset(pid, 'video'); }}>شيل الفيديو</button> : null}
                     <span className="muted">
                       {a.video.src
                         ? `${KB(a.video.bytes)} كيلوبايت · ${Math.round((Number(a.video.durationMs) || 0) / 100) / 10}ث · ${a.video.w || '?'}×${a.video.h || '?'}${a.video.transparent ? ' · شفاف' : ''}`
@@ -263,7 +291,7 @@ export default function AnimeEditor() {
                     <button className="btn small ghost" onClick={() => fbRef.current && fbRef.current.click()} disabled={vidUp >= 0}>
                       {a.video.fallbackSrc ? 'استبدل نسخة mp4' : 'ارفع نسخة mp4 بديلة (اختياري)'}
                     </button>
-                    {a.video.fallbackSrc ? <button className="btn small danger" onClick={() => upIn('video', { fallbackSrc: '' })}>شيلها</button> : null}
+                    {a.video.fallbackSrc ? <button className="btn small danger" onClick={() => { const pid = a.video.fallbackPublicId; upIn('video', { fallbackSrc: '', fallbackPublicId: '' }); clearPending(pendRef.current.fb); pendRef.current.fb = ''; dropAsset(pid, 'video'); }}>شيلها</button> : null}
                     <span className="muted">{a.video.fallbackSrc ? 'جاهزة ✓' : 'بتشتغل لو الجهاز مش بيدعم شفافية webm'}</span>
                   </div>
                   <input ref={fbRef} type="file" accept="video/mp4,.mp4" style={{ display: 'none' }} onChange={(e) => onVideoFile(e, 'fb')} />

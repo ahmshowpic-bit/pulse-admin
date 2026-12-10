@@ -4,6 +4,7 @@ import { db, ref, push, set, update, remove } from '../firebase';
 import { useNodeState } from '../hooks';
 import AnimeCard, { defaultAnime, animeReady, slotLabel, normalizeSlots } from '../anim-renderer';
 import AnimeSlots from './AnimeSlots';
+import { deleteAssets, usedIn } from '../lib/assets';
 import { animeFileIn, animeFileOut, animeFileText, downloadText, safeFileName, KB } from '../lib/anime-portable';
 import '../anim-editor.css';
 
@@ -114,7 +115,14 @@ export default function Anime() {
     try {
       await remove(ref(db, `animations/${a.id}`));
       await touch();
-      flash('اتمسح ✓');
+      // أصول Cloudinary بتاعة الأنمي تمسح معاه — إلا لو معرّف مستخدم في سجل تاني
+      const others = { ...(node || {}) };
+      delete others[a.id];
+      const v = a.video || {};
+      const gone = [{ publicId: v.publicId, type: 'video' }, { publicId: v.fallbackPublicId, type: 'video' }]
+        .filter((x) => x.publicId && !usedIn(others, x.publicId));
+      const r = gone.length ? await deleteAssets(gone) : null;
+      flash(r && r.deleted ? `اتمسح ✓ و${r.deleted} ملف فيديو اتمسح من Cloudinary` : 'اتمسح ✓');
     } catch (e) { setErr('المسح ما تمش.'); }
     setBusy('');
   };

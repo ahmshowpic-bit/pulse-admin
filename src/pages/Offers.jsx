@@ -29,19 +29,25 @@ export default function Offers() {
   const [previewImage, setPreviewImage] = useState(''); // صورة القص قبل الرفع (بتظهر في المعاينة فورًا)
   const [bgW, setBgW] = useState(390); // عرض شاشة الموبايل في المعاينة
 
+  // قاعدة: ما نمسحش صورة لسه مستخدمة في عرض تاني
+  const dropPhoto = (pid, exceptId) => {
+    if (!pid) return;
+    if ((offers || []).some((x) => x.imagePublicId === pid && x.id !== exceptId)) return;
+    deletePhotos([pid]);
+  };
   const canUpload = settings && settings.cloudName && settings.uploadPreset;
   const isImage = form.type === 'image';
 
   const onUploaded = (up) => {
     setForm((f) => {
-      if (f.imagePublicId && f.imagePublicId !== savedPid) deletePhotos([f.imagePublicId]);
+      if (f.imagePublicId && f.imagePublicId !== savedPid) dropPhoto(f.imagePublicId, editId);
       return { ...f, image: up.url, imagePublicId: up.publicId };
     });
     setPreviewImage('');
     setNeedSave(true);
     setMsg('اترفعت الصورة ✓ — اضغط «إضافة العرض» تحت عشان يتحفظ');
   };
-  const discardUnsaved = () => { if (form.imagePublicId && form.imagePublicId !== savedPid) deletePhotos([form.imagePublicId]); };
+  const discardUnsaved = () => { if (form.imagePublicId && form.imagePublicId !== savedPid) dropPhoto(form.imagePublicId, editId); };
 
   // تصدير/استيراد عرض واحد كملف JSON: الاستيراد بيفتحه كمسودة جديدة مش منشورة
   const fileRef = useRef(null);
@@ -129,7 +135,7 @@ export default function Offers() {
       };
       if (editId) {
         await update(ref(db, `offers/${editId}`), data);
-        if (savedPid && savedPid !== data.imagePublicId) deletePhotos([savedPid]);
+        if (savedPid && savedPid !== data.imagePublicId) dropPhoto(savedPid, editId);
         upsertLocal(editId, { ...data, createdAt: (offers.find((x) => x.id === editId) || {}).createdAt || Date.now() });
       } else {
         const k = push(ref(db, 'offers')).key;
@@ -172,7 +178,8 @@ export default function Offers() {
     reload(); // القايمة تتحدث بعد المسح
     bumpStat('offersActive', Math.max(0, countActive(offers.filter((o) => o.id !== id))));
     await set(ref(db, 'settings/versions/offers'), Date.now());
-    const r = await deletePhotos([target && target.imagePublicId]);
+    const shared = !!(target && target.imagePublicId && (offers || []).some((x) => x.id !== id && x.imagePublicId === target.imagePublicId));
+    const r = shared ? { skipped: true } : await deletePhotos([target && target.imagePublicId]);
     if (target && target.imagePublicId) setMsg(r && r.deleted ? 'اتمسح العرض والصورة ✓' : 'اتمسح العرض ✓ لكن مسح الصورة من Cloudinary ما تمش');
     setTimeout(() => setMsg(''), 5000);
   };

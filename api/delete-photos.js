@@ -48,21 +48,30 @@ export default async function handler(req, res) {
   const secret = process.env.CLOUDINARY_API_SECRET;
   if (!cloud || !key || !secret) return res.json({ skipped: true, deleted: 0, note: 'مسح الصور من Cloudinary مش متفعّل (المتغيرات ناقصة)' });
 
-  const ids = (Array.isArray((req.body || {}).publicIds) ? req.body.publicIds : [])
-    .map(String).filter((x) => /^[\w\-./]{1,200}$/.test(x)).slice(0, 20);
+  // بيقبل شكلين: publicIds (صور، الشكل القديم) أو items [{publicId, type}] لأنواع تانية زي الفيديو
+  const body = req.body || {};
+  const raw = Array.isArray(body.items) && body.items.length
+    ? body.items.map((x) => ({ publicId: String((x && x.publicId) || ''), type: String((x && x.type) || 'image') }))
+    : (Array.isArray(body.publicIds) ? body.publicIds : []).map((x) => ({ publicId: String(x), type: 'image' }));
+  const TYPES = ['image', 'video', 'raw'];
+  const items = raw
+    .filter((x) => /^[\w\-./]{1,200}$/.test(x.publicId) && TYPES.includes(x.type))
+    .slice(0, 20);
   let deleted = 0;
-  for (const id of ids) {
+  const failed = [];
+  for (const it of items) {
     try {
       const ts = Math.floor(Date.now() / 1000);
-      const signature = crypto.createHash('sha1').update(`public_id=${id}&timestamp=${ts}${secret}`).digest('hex');
-      const r = await fetch(`https://api.cloudinary.com/v1_1/${cloud}/image/destroy`, {
+      const signature = crypto.createHash('sha1').update(`public_id=${it.publicId}&timestamp=${ts}${secret}`).digest('hex');
+      const r = await fetch(`https://api.cloudinary.com/v1_1/${cloud}/${it.type}/destroy`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ public_id: id, timestamp: String(ts), api_key: key, signature }),
+        body: new URLSearchParams({ public_id: it.publicId, timestamp: String(ts), api_key: key, signature }),
       });
       const d = await r.json().catch(() => ({}));
       if (d.result === 'ok') deleted += 1;
-    } catch (e) { /* صورة فاشلة ما توقفش الباقي */ }
+      else failed.push({ publicId: it.publicId, result: d.result || `http ${r.status}` });
+    } catch (e) { failed.push({ publicId: it.publicId, result: 'error' }); }
   }
-  return res.json({ deleted, requested: ids.length });
+  return res.json({ deleted, requested: items.length, failed });
 }

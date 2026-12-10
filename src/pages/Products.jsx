@@ -24,16 +24,22 @@ export default function Products() {
   const [previewId, setPreviewId] = useState(''); // معاينة منتج من القايمة
 
   const canUpload = settings && settings.cloudName && settings.uploadPreset;
+  // قاعدة: ما نمسحش صورة لسه مستخدمة في منتج تاني
+  const dropPhoto = (pid, exceptId) => {
+    if (!pid) return;
+    if ((products || []).some((x) => x.imagePublicId === pid && x.id !== exceptId)) return;
+    deletePhotos([pid]);
+  };
 
   // لما صورة جديدة تترفع: لو فيه صورة مرفوعة قبلها ومش محفوظة نمسحها (مفيش صور يتيمة)
   const onUploaded = (up) => {
     setForm((f) => {
-      if (f.imagePublicId && f.imagePublicId !== savedPid) deletePhotos([f.imagePublicId]);
+      if (f.imagePublicId && f.imagePublicId !== savedPid) dropPhoto(f.imagePublicId, editId);
       return { ...f, image: up.url, imagePublicId: up.publicId };
     });
     setMsg('اترفعت الصورة ✓');
   };
-  const discardUnsaved = () => { if (form.imagePublicId && form.imagePublicId !== savedPid) deletePhotos([form.imagePublicId]); };
+  const discardUnsaved = () => { if (form.imagePublicId && form.imagePublicId !== savedPid) dropPhoto(form.imagePublicId, editId); };
 
   const used = form.category === 'موبايلات مستعملة';
 
@@ -56,7 +62,7 @@ export default function Products() {
       };
       if (editId) {
         await tmo(update(ref(db, `products/${editId}`), data), 20000, 'save');
-        if (savedPid && savedPid !== data.imagePublicId) deletePhotos([savedPid]);
+        if (savedPid && savedPid !== data.imagePublicId) dropPhoto(savedPid, editId);
         upsertLocal(editId, { ...data, createdAt: (products.find((x) => x.id === editId) || {}).createdAt || Date.now() });
       } else {
         const k = push(ref(db, 'products')).key;
@@ -110,7 +116,8 @@ export default function Products() {
       await removeLocal(p.id);
       bumpStat('products', Math.max(0, products.length - 1));
       await set(ref(db, 'settings/versions/products'), Date.now());
-      const r = await deletePhotos([p.imagePublicId]);
+      const shared = (products || []).some((x) => x.id !== p.id && x.imagePublicId && x.imagePublicId === p.imagePublicId);
+      const r = shared ? { skipped: true } : await deletePhotos([p.imagePublicId]);
       setMsg(r && r.deleted ? 'اتمسح نهائي والصورة كمان ✓' : !p.imagePublicId ? 'اتمسح نهائي ✓ (مفيش معرّف للصورة، امسحها من Cloudinary لو عايز)' : r && r.failed ? `اتمسح نهائي ✓ لكن مسح الصورة فشل${r.status ? ' (' + r.status + ')' : ''}` : 'اتمسح نهائي ✓ (الصورة فضلت: المسح التلقائي مش متفعّل)');
     } catch (ex) { setErr('الحذف النهائي ما تمش. حاول تاني.'); }
     setTimeout(() => { setMsg(''); setErr(''); }, 6000);
