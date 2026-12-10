@@ -514,8 +514,8 @@ export default function AnimeCard({ anim, playing = true, className = '', height
     <div
       ref={ref}
       dir="rtl"
-      className={`ar-stage ${heightPx && !isVideoAd ? 'ar-hfix' : `ar-${aspect.replace(':', 'x')}`} ${active ? '' : 'ar-paused'} ${className}`.trim()}
-      style={heightPx && !isVideoAd ? { ...bgStyle, height: `${Math.round(heightPx)}px` } : bgStyle}
+      className={`ar-stage ${heightPx ? 'ar-hfix' : `ar-${aspect.replace(':', 'x')}`} ${active ? '' : 'ar-paused'} ${className}`.trim()}
+      style={heightPx ? { ...bgStyle, height: `${Math.round(heightPx)}px` } : bgStyle}
     >
       <div className="ar-frame" style={frameStyle}>
         <VideoStage
