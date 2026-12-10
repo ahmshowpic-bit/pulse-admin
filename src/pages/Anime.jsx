@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { db, ref, push, set, update, remove } from '../firebase';
 import { useNodeState } from '../hooks';
 import AnimeCard, { defaultAnime, animeReady } from '../anim-renderer';
-import { animeFileIn, animeFileOut, downloadText, safeFileName, KB } from '../lib/anime-portable';
+import { animeFileIn, animeFileOut, animeFileText, downloadText, safeFileName, KB } from '../lib/anime-portable';
 import '../anim-editor.css';
 
 const STATUS = {
@@ -71,7 +71,7 @@ export default function Anime() {
       const ready = items.filter(animeReady);
       if (!ready.length) { setErr('مفيش أنمي جاهز للتصدير (لازم ملف Lottie).'); return; }
       const file = animeFileOut(ready);
-      const ok = downloadText(`anime-${safeFileName(new Date().toISOString().slice(0, 10))}.json`, JSON.stringify(file, null, 2));
+      const ok = downloadText(`anime-${safeFileName(new Date().toISOString().slice(0, 10))}.json`, animeFileText(file));
       if (!ok) throw new Error('download');
       flash(`اتصدّر ${ready.length} أنمي مع المواصفات ✓`);
     } catch (e) { setErr(`التصدير ما تمش: ${(e && e.message) || 'خطأ'}`); }

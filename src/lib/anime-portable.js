@@ -265,6 +265,20 @@ export function animeFileOut(anims, opts = {}) {
   };
 }
 
+// نص الملف النهائي: الهيكل والمواصفات مقروءة بسطر ورا سطر، وملفات Lottie نفسها مضغوطة في سطر واحد
+// (لو سيبناها متزوقة، ملف 800 كيلوبايت بيتحول لـ3 ميجا نص)
+export function animeFileText(file) {
+  const blobs = [];
+  const json = JSON.stringify(file, (k, v) => {
+    if (k === 'data' && v && typeof v === 'object') {
+      blobs.push(JSON.stringify(v));
+      return `@@LOTTIE${blobs.length - 1}@@`;
+    }
+    return v;
+  }, 2);
+  return json.replace(/"@@LOTTIE(\d+)@@"/g, (m, i) => blobs[Number(i)] || 'null');
+}
+
 export function downloadText(name, text) {
   try {
     const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
