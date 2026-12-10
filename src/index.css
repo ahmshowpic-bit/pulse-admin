@@ -35,3 +35,7 @@ body {
 .pmsg.them { align-self: flex-start; background: rgba(20,22,25,.06); }
 .pmsg.me { align-self: flex-end; background: #E8F5F3; }
 .pmuted { font-size: 11px; opacity: .6; }
+/* صفوف تعديل أرقام الدفع */
+.payrowedit { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+.payrowedit .finput { flex: 1; min-width: 110px; }
+.paytoggle { display: flex; align-items: center; gap: 6px; font-size: 12px; }

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { db, ref, update } from '../firebase';
+import { db, ref, update, set } from '../firebase';
 import { useNode } from '../hooks';
 import { DEFAULT_SETTINGS } from '../defaults';
 
@@ -14,6 +14,81 @@ const FIELDS = [
   { key: 'uploadPreset', label: 'Cloudinary — Unsigned Upload Preset', hint: 'من Settings → Upload → Upload presets (نوعه لازم Unsigned)' },
   { key: 'vapidKey', label: 'إشعارات العروض — VAPID Key', hint: 'من كونسول Firebase: Project settings ← Cloud Messaging ← Web Push certificates ← Key pair. من غيره التطبيق مش هيعرف يسجل الإشعارات. الخطوات في ملف PUSH-SETUP.md' },
 ];
+
+
+// ── أرقام الدفع ────────────────────────────────────────────────
+// أرقام المحل اللي بتظهر في آخر «خدماتي» في التطبيق: الشركة + الرقم + تشغيل/إيقاف + الترتيب.
+// التطبيق بيقرا settings/payNumbers كل مرة الشاشة تتفتح، فأي تعديل هنا يظهر على طول.
+const PAY_BRANDS = [
+  { id: 'vodafone', label: 'فودافون كاش' },
+  { id: 'etisalat', label: 'اتصالات كاش' },
+  { id: 'orange', label: 'أورنج كاش' },
+  { id: 'instapay', label: 'إنستاباي' },
+];
+
+function PayNumbersCard() {
+  const raw = useNode('settings/payNumbers', null);
+  const [rows, setRows] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+
+  useEffect(() => {
+    if (loaded) return;
+    const list = Object.entries(raw || {}).map(([id, v]) => ({ id, ...v }))
+      .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+    setRows(list);
+    if (raw !== null || loaded === false) setLoaded(true);
+  }, [raw, loaded]);
+
+  const patch = (id, p) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...p } : r)));
+  const move = (i, dir) => {
+    const j = i + dir;
+    if (j < 0 || j >= rows.length) return;
+    const next = [...rows];
+    const t = next[i]; next[i] = next[j]; next[j] = t;
+    setRows(next.map((r, k) => ({ ...r, order: k + 1 })));
+  };
+  const add = () => setRows((rs) => [...rs, { id: `n${Date.now().toString(36)}`, company: 'vodafone', number: '', on: true, order: rs.length + 1 }]);
+  const del = (id) => setRows((rs) => rs.filter((r) => r.id !== id).map((r, k) => ({ ...r, order: k + 1 })));
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      const out = {};
+      rows.forEach((r, i) => {
+        const num = String(r.number || '').replace(/[^0-9]/g, '');
+        if (!num) return;
+        out[r.id] = { company: r.company || 'vodafone', number: num, on: r.on !== false, order: i + 1 };
+      });
+      await set(ref(db, 'settings/payNumbers'), out);
+      setMsg('اتحفظت أرقام الدفع ✓');
+      setTimeout(() => setMsg(''), 3000);
+    } catch (e) { setMsg('الحفظ ما تمش. حاول تاني.'); }
+    setBusy(false);
+  };
+
+  return (
+    <div className="formcard" style={{ marginTop: 14 }}>
+      <div className="sethead"><h3>أرقام الدفع</h3><button className="btn small ghost" onClick={add}>إضافة رقم</button></div>
+      <div className="muted">بتظهر في آخر «خدماتي» في التطبيق. الرقم بيتنسخ بزرار، و«حوّل» بيفتح كود الشبكة بالرقم بس — مفيش مبالغ جاهزة.</div>
+      {rows.length === 0 ? <div className="muted">مفيش أرقام لسه.</div> : rows.map((r, i) => (
+        <div key={r.id} className="payrowedit">
+          <select className="finput" value={r.company || 'vodafone'} onChange={(e) => patch(r.id, { company: e.target.value })}>
+            {PAY_BRANDS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+          </select>
+          <input className="finput" dir="ltr" inputMode="numeric" placeholder="01xxxxxxxxx" value={r.number || ''} onChange={(e) => patch(r.id, { number: e.target.value.replace(/[^0-9]/g, '') })} />
+          <label className="paytoggle"><input type="checkbox" checked={r.on !== false} onChange={(e) => patch(r.id, { on: e.target.checked })} /> مفعّل</label>
+          <button className="btn small ghost" onClick={() => move(i, -1)} disabled={i === 0}>↑</button>
+          <button className="btn small ghost" onClick={() => move(i, 1)} disabled={i === rows.length - 1}>↓</button>
+          <button className="btn small danger" onClick={() => del(r.id)}>مسح</button>
+        </div>
+      ))}
+      {msg && <div className="okmsg">{msg}</div>}
+      <div className="row"><button className="btn" onClick={save} disabled={busy}>{busy ? 'جاري الحفظ…' : 'حفظ أرقام الدفع'}</button></div>
+    </div>
+  );
+}
 
 export default function Settings() {
   const raw = useNode('settings', null);
@@ -80,6 +155,8 @@ export default function Settings() {
           </div>
         )}
       </div>
+
+      <PayNumbersCard />
 
       <div className="hint">
         خطوات Cloudinary المجاني (مرة واحدة بس): 1) اعمل حساب مجاني على cloudinary.com 2) من Dashboard هتلاقي Cloud Name 3) من Settings → Upload اعمل Upload Preset جديد وخليه Unsigned 4) حط الاتنين هنا واحفظ. بعدها تقدر ترفع صور المنتجات من صفحة المنتجات على طول.
