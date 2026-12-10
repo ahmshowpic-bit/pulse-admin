@@ -416,6 +416,7 @@ function VideoStage({ video, playing, box }) {
         ref={ref}
         className="ar-video"
         src={url || undefined}
+        poster={v.poster || undefined}
         muted={v.muted !== false}
         loop={v.loop !== false}
         playsInline

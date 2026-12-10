@@ -42,6 +42,20 @@ export function playableUrl(url, w, h) {
   return u.replace('/video/upload/', '/video/upload/c_limit,w_1920,h_1080,q_auto:good,vc_h264/');
 }
 
+// بوستر الفيديو: صورة من الفريم عند ~١ ثانية (Cloudinary: so_1,w_800 + امتداد .jpg)
+// بتظهر في القايمة وفي مكان المعاينة قبل التشغيل، عشان الفيديو ما يبانش «باظ» وهو واقف على فريم غامق.
+export function posterUrlOf(src, publicId) {
+  const u = String(src || '');
+  if (!u) return '';
+  if (!/res\.cloudinary\.com/.test(u) || !u.includes('/video/upload/')) return '';
+  if (publicId) {
+    const m = /res\.cloudinary\.com\/([^/]+)\//.exec(u);
+    const cloud = m ? m[1] : '';
+    if (cloud) return `https://res.cloudinary.com/${cloud}/video/upload/so_1,w_800/${publicId}.jpg`;
+  }
+  return u.replace('/video/upload/', '/video/upload/so_1,w_800/').replace(/\.(mp4|webm|mov)(\?.*)?$/i, '.jpg');
+}
+
 // رفع الفيديو (mp4/webm) بنفس الـunsigned preset. بيرجّع الحجم والأبعاد والمدة من Cloudinary نفسها.
 export function uploadVideoWithProgress(file, cloudName, uploadPreset, onProgress, handle, filename) {
   return new Promise((resolve, reject) => {

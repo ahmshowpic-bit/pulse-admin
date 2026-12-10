@@ -5,7 +5,7 @@ import { useNodeState } from '../hooks';
 import AnimeCard, { defaultAnime, lottieMeta, animeClips, animeTotalMs, animeAsset, inSlot, slotOptions, slotLabel, slotWindow, slotCenter, normalizeSlots, ASPECTS, FITS } from '../anim-renderer';
 import { animeIn, lottieDataIn, byteLen, KB } from '../lib/anime-portable';
 import { useCloudinary } from '../lib/cloudinary';
-import { uploadVideoWithProgress, playableUrl } from '../lib/upload';
+import { uploadVideoWithProgress, playableUrl, posterUrlOf } from '../lib/upload';
 import { deleteAssets, markPending, clearPending, usedIn } from '../lib/assets';
 import '../anim-editor.css';
 
@@ -168,7 +168,11 @@ export default function AnimeEditor() {
     setErr(''); setBusy('save');
     try {
       const fixed = { ...a, asset: 'video', role: 'idle', timeSlot: 'any', aspect: '16:9', fit: 'cover' };
-      fixed.video = { ...(a.video || {}), playSrc: playableUrl(a.video && a.video.src, a.video && a.video.w, a.video && a.video.h) };
+      fixed.video = {
+        ...(a.video || {}),
+        playSrc: playableUrl(a.video && a.video.src, a.video && a.video.w, a.video && a.video.h),
+        poster: (a.video && a.video.poster) || posterUrlOf(a.video && a.video.src, a.video && a.video.publicId),
+      };
       const { id: drop, ...value } = animeIn({ ...fixed, id: 'x' }).value;
       await set(ref(db, `animations/${id}`), { ...value, createdAt: (rec && rec.createdAt) || Date.now(), updatedAt: Date.now() });
       await touch();
