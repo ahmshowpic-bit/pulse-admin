@@ -258,7 +258,8 @@ export default function AnimeEditor() {
             <label className="ved-f">العنوان<input className="finput" maxLength={24} value={a.overlay.title || ''} onChange={(e) => upIn('overlay', { title: e.target.value })} /></label>
             <label className="ved-f">سطر صغير<input className="finput" maxLength={40} value={a.overlay.subtitle || ''} onChange={(e) => upIn('overlay', { subtitle: e.target.value })} /></label>
             <label className="ved-f">شارة<input className="finput" maxLength={16} value={a.overlay.badge || ''} onChange={(e) => upIn('overlay', { badge: e.target.value })} placeholder="فاضية = مفيش شارة" /></label>
-            <label className="ved-f">فقاعة الترحيب<input className="finput" maxLength={40} value={a.overlay.bubble || ''} onChange={(e) => upIn('overlay', { bubble: e.target.value })} placeholder="أهلًا بيك 👋 (فاضية = مفيش فقاعة)" /></label>
+            <label className="ved-f">فقاعة الترحيب<input className="finput" maxLength={40} value={a.overlay.bubble || ''} onChange={(e) => upIn('overlay', { bubble: e.target.value })} placeholder="أهلًا بيك (فاضية = مفيش فقاعة)" /></label>
+            <div className="muted">نص عادي بدون إيموجي — الإيموجي مش مضمون يظهر على كل الأجهزة.</div>
           </div>
           <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
             {ALIGN.map(([v, l]) => <button key={v} className={`chipbtn${a.overlay.align === v ? ' on' : ''}`} onClick={() => upIn('overlay', { align: v })}>{l}</button>)}
