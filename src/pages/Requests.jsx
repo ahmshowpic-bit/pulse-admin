@@ -4,16 +4,18 @@ import { fmt, cleanText, waHref } from '../lib/util';
 import { auth, db, ref, push, set } from '../firebase';
 
 // ── الحالات حسب القسم ──────────────────────────────────────────────
-// كل قسم ليه حالاته المناسبة: «بيتصلح» مالهاش معنى في جراب، و«اتسلّم» مالهاش معنى في صيانة.
-// المفتاح المخزّن في الداتا هو الكود (new/preparing/working/done/delivered) والتسمية للعرض بس.
-export const STATUS_LABEL = { new: 'جديد', preparing: 'متجهّز', working: 'بيتصلح', done: 'خلص ✓', delivered: 'اتسلّم' };
+// كل قسم ليه حالاته المناسبة: «بيتصلح» مالهاش معنى في جراب، و«اتسلّم» اتشالت خلاص من اللوحة والتطبيق.
+// المفتاح المخزّن في الداتا هو الكود (new/preparing/working/done) والتسمية للعرض بس.
+export const STATUS_LABEL = { new: 'جديد', preparing: 'متجهّز', working: 'بيتصلح', done: 'خلص ✓' };
+// طلبات قديمة متخزنة بـ«delivered»: بتتعرض «متجهّز» من غير أي migration
+export const normStatus = (st) => (st === 'delivered' ? 'preparing' : (st || 'new'));
 const CAT_STATUSES = {
   repair: ['new', 'working', 'done'],
-  accessory: ['new', 'preparing', 'delivered'],
-  product: ['new', 'preparing', 'delivered'],
+  accessory: ['new', 'preparing'],
+  product: ['new', 'preparing'],
   service: ['new', 'done'],
 };
-const STATUS_ORDER = ['new', 'preparing', 'working', 'done', 'delivered'];
+const STATUS_ORDER = ['new', 'preparing', 'working', 'done'];
 
 // القسم من نوع الطلب زي ما التطبيق بيبعته بالحرف
 export function catOf(type) {
@@ -24,9 +26,9 @@ export function catOf(type) {
   return 'service'; // شحن رصيد / تجديد باقة / سؤال سعر / رسالة / أي نوع جديد
 }
 export const statusesOf = (type) => CAT_STATUSES[catOf(type)] || CAT_STATUSES.service;
-const labelOf = (st) => STATUS_LABEL[st] || STATUS_LABEL.new;
+const labelOf = (st) => STATUS_LABEL[normStatus(st)] || STATUS_LABEL.new;
 // الحالة اللي بتقفل الطلب وتبعت «طلبك جاهز» (صيانة وخدمات: خلص، اكسسوار وجهاز: اتسلّم)
-const finalStatusOf = (type) => (catOf(type) === 'repair' || catOf(type) === 'service' ? 'done' : 'delivered');
+const finalStatusOf = (type) => (catOf(type) === 'repair' || catOf(type) === 'service' ? 'done' : 'preparing');
 
 // إشعار «طلبك جاهز» بيتكتب لوحده أول ما حالة الطلب تبقى «خلص» — مش بالإيد من صفحة الإشعارات.
 // الإشعار مربوط بالعميل صاحبه (target = visitorId) والتطبيق بيعرضه لصاحبه بس.
@@ -39,6 +41,8 @@ async function notifyOrderReady(visitorId, type) {
     createdAt: Date.now(),
     target: visitorId,
     kind: 'order',
+    // الضغط على الإشعار جوّه التطبيق يوديه على تاب «طلباتي» مباشرة
+    dest: 'tab:requests',
   });
 }
 
@@ -70,7 +74,7 @@ function Row({ item, patchEntry, deleteEntry, getFull, showType }) {
   const [missing, setMissing] = useState(false); // التفاصيل مش موجودة: رسالة بدل تحميل أبدي
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
-  const st = item.status || 'new';
+  const st = normStatus(item.status);
 
   const toggle = async () => {
     const next = !open;

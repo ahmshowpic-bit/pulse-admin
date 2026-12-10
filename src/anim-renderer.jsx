@@ -590,7 +590,7 @@ function useReducedMotion() {
   return reduced;
 }
 
-export default function AnimeCard({ anim, playing = true, className = '', heightPx = null, onCycle = null, videoControls = false, onVideoState = null, onCropChange = null }) {
+export default function AnimeCard({ anim, playing = true, className = '', heightPx = null, onCycle = null, videoControls = false, onVideoState = null, onCropChange = null, keepVisible = false }) {
   const ref = useRef(null);
   const [w, setW] = useState(0);
   const [h, setH] = useState(0);
@@ -638,7 +638,9 @@ export default function AnimeCard({ anim, playing = true, className = '', height
     };
   }, []);
 
-  const active = playing && inView && !hidden && !reduced;
+  // keepVisible: الهوم مخفي بـCSS (مش unmount) — بنكمل تشغيل الفيديو زي ما المستخدم طلب.
+  // «hidden» (التطبيق راح للخلفية) بيفضل بيوقف كل حاجة زي ما أندرويد بيطلب.
+  const active = playing && (keepVisible || inView) && !hidden && !reduced;
 
   const bg = (anim && anim.bg) || defaultAnime().bg;
   const bgStyle = bg.type === 'gradient'
