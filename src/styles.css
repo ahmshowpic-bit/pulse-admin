@@ -283,7 +283,8 @@ button { font: inherit; cursor: pointer; }
 .rdate { margin-inline-start: auto; font-size: 11.5px; color: var(--faint); white-space: nowrap; }
 .rstate { font-size: 11px; font-weight: 700; border-radius: 99px; padding: 3px 9px; white-space: nowrap; }
 .rstate.new { background: #FDECE2; color: #B44508; }
-.rstate.done { background: #EFEDE8; color: var(--mut); }
+.rstate.work { background: #E3F1FB; color: #0B6EA8; }
+.rstate.done { background: #E4F5EA; color: #17803D; }
 .rbody { padding: 2px 14px 14px; }
 .rdet { background: #FAF9F6; border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; font-size: 13px; line-height: 1.7; white-space: pre-line; margin-bottom: 10px; }
 .rphone { font-size: 12.5px; color: var(--sub); margin-bottom: 8px; }
@@ -601,7 +602,9 @@ a { color: var(--acc2); }
 .rline:hover { background: var(--panel2); }
 .rtypetag { background: var(--panel3); color: var(--mut); }
 .rstate.new { background: var(--accsoft); color: var(--acc2); }
-.rstate.done { background: var(--panel3); color: var(--mut); }
+.rstate.work { background: rgba(37,99,235,.14); color: #93C5FD; }
+.rstate.done { background: rgba(22,163,74,.16); color: #86EFAC; }
+.btn.small.ghost.on { border-color: var(--acc); color: var(--acc2); }
 .rdet { background: var(--panel2); border: 1px solid var(--line); }
 .rreply.on { background: var(--panel3); color: var(--mut); }
 .pitem { border-bottom: 1px solid var(--line); }

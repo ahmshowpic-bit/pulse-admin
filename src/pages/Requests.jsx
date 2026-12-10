@@ -1,6 +1,21 @@
 import React, { useMemo, useState } from 'react';
 import { useRequestsFeed } from '../lib/feed';
 import { fmt, cleanText, waHref } from '../lib/util';
+import { db, ref, push, set } from '../firebase';
+
+// إشعار «طلبك جاهز» بيتكتب لوحده أول ما حالة الطلب تبقى «خلص» — مش بالإيد من صفحة الإشعارات.
+// الإشعار مربوط بالعميل صاحبه (target = visitorId) والتطبيق بيعرضه لصاحبه بس.
+async function notifyOrderReady(visitorId, type) {
+  if (!visitorId) return;
+  const nid = push(ref(db, 'notifications')).key;
+  await set(ref(db, `notifications/${nid}`), {
+    title: 'طلبك جاهز',
+    body: `طلبك (${type || 'خدمة'}) اتنفذ وجهز للمحل. تقدر تتابعه من «طلباتي».`,
+    createdAt: Date.now(),
+    target: visitorId,
+    kind: 'order',
+  });
+}
 
 // طلب واحد: ملخص من الـ feed، والتفاصيل الكاملة بتتجاب عند الفتح بس
 function Row({ item, patchEntry, deleteEntry, getFull, showType }) {
@@ -24,10 +39,23 @@ function Row({ item, patchEntry, deleteEntry, getFull, showType }) {
   };
   const saveReply = async () => {
     setBusy(true);
-    try { await patchEntry(item, { reply: cleanText(draft, 300), status: 'done' }); setOpen(false); } catch (e) { /* تجاهل */ }
+    try {
+      await patchEntry(item, { reply: cleanText(draft, 300), status: 'done' });
+      if (st !== 'done') await notifyOrderReady(item.visitorId, item.type).catch(() => {});
+      setOpen(false);
+    } catch (e) { /* تجاهل */ }
     setBusy(false);
   };
-  const markDone = async () => { setBusy(true); try { await patchEntry(item, { status: st === 'done' ? 'new' : 'done' }); } catch (e) { /* تجاهل */ } setBusy(false); };
+  // الحالة بقت تلات: جديد ← بيتصلح ← خلص. «خلص» بتبعت إشعار للعميل تلقائي.
+  const setStatus = async (next) => {
+    if (busy || next === st) return;
+    setBusy(true);
+    try {
+      await patchEntry(item, { status: next });
+      if (next === 'done') await notifyOrderReady(item.visitorId, item.type).catch(() => {});
+    } catch (e) { /* تجاهل */ }
+    setBusy(false);
+  };
   const del = async () => {
     if (!window.confirm('تمسح الطلب ده نهائي؟')) return;
     await deleteEntry(item);
@@ -41,7 +69,7 @@ function Row({ item, patchEntry, deleteEntry, getFull, showType }) {
         <span className="rname"><bdi>{item.name || 'بدون اسم'}</bdi></span>
         {showType && <span className="rtypetag">{item.type || 'طلب'}</span>}
         <span className="rdate">{fmt(item.createdAt)}</span>
-        <span className={`rstate ${st === 'done' ? 'done' : 'new'}`}>{st === 'done' ? 'اتعامل' : 'جديد'}</span>
+        <span className={`rstate ${st === 'done' ? 'done' : st === 'working' ? 'work' : 'new'}`}>{st === 'done' ? 'خلص' : st === 'working' ? 'بيتصلح' : 'جديد'}</span>
         <button
           className={`rreply ${open ? 'on' : ''}`}
           onClick={(e) => { e.stopPropagation(); toggle(); }}
@@ -57,7 +85,9 @@ function Row({ item, patchEntry, deleteEntry, getFull, showType }) {
               <textarea className="finput" maxLength={300} rows={2} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="ردك للعميل (بيظهر له في التطبيق)" />
               <div className="row">
                 <button className="btn small" onClick={saveReply} disabled={busy}>{busy ? 'جاري الحفظ…' : 'حفظ الرد'}</button>
-                <button className="btn small ghost" onClick={markDone} disabled={busy}>{st === 'done' ? 'رجّعه جديد' : 'اتعامل معاه ✓'}</button>
+                <button className={`btn small ghost${st === 'working' ? ' on' : ''}`} onClick={() => setStatus('working')} disabled={busy}>بيتصلح</button>
+                <button className={`btn small ghost${st === 'done' ? ' on' : ''}`} onClick={() => setStatus('done')} disabled={busy}>خلص ✓</button>
+                <button className={`btn small ghost${st === 'new' ? ' on' : ''}`} onClick={() => setStatus('new')} disabled={busy}>جديد</button>
                 {wa && <a className="btn small wa" href={wa} target="_blank" rel="noopener noreferrer">واتساب</a>}
                 <button className="btn small danger" style={{ marginInlineStart: 'auto' }} onClick={del}>مسح</button>
               </div>
@@ -106,28 +136,30 @@ export default function Requests() {
   const groups = useMemo(() => {
     const map = new Map();
     list.forEach((r) => {
-      const key = groupBy === 'status' ? ((r.status || 'new') === 'done' ? 'اتعامل معاه' : 'جديد') : (r.type || 'طلب');
+      const stt = r.status || 'new';
+      const key = groupBy === 'status' ? (stt === 'done' ? 'خلص' : stt === 'working' ? 'بيتصلح' : 'جديد') : (r.type || 'طلب');
       if (!map.has(key)) map.set(key, []);
       map.get(key).push(r);
     });
     const arr = [...map.entries()].map(([title, rows]) => ({
       title,
       rows: rows.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)),
-      fresh: rows.filter((r) => (r.status || 'new') !== 'done').length,
+      fresh: rows.filter((r) => (r.status || 'new') === 'new').length,
     }));
-    if (groupBy === 'status') arr.sort((a, b) => (a.title === 'جديد' ? -1 : 1));
+    if (groupBy === 'status') { const ord = { 'جديد': 0, 'بيتصلح': 1, 'خلص': 2 }; arr.sort((a, b) => (ord[a.title] ?? 9) - (ord[b.title] ?? 9)); }
     else arr.sort((a, b) => b.rows.length - a.rows.length);
     return arr;
   }, [list, groupBy]);
 
   const newCount = list.filter((i) => (i.status || 'new') === 'new').length;
+  const workCount = list.filter((i) => (i.status || 'new') === 'working').length;
   const busy = loading || (legacy && legacyRaw === null);
 
   return (
     <>
       <div className="pagehead">
         <div className="countline">
-          <b>{list.length}</b> طلب · <b className="acc">{newCount}</b> جديد
+          <b>{list.length}</b> طلب · <b className="acc">{newCount}</b> جديد · <b>{workCount}</b> بيتصلح
         </div>
         <div className="segbar">
           <button className={`segbtn ${groupBy === 'type' ? 'on' : ''}`} onClick={() => setGroupBy('type')}>حسب النوع</button>
