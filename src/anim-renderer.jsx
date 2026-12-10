@@ -4,7 +4,7 @@
    المقاسات نسبية من أصغر بُعد للمسرح، والمسرح نفسه بيتحط جوه الكارت بـcontain (النسبة محفوظة،
    والخلفية بتكمّل باقي الكارت) عشان نفس الحركة تطلع زي بعضها على أي مقاس وأي نسبة. */
 import React, { useEffect, useRef, useState } from 'react';
-import lottie from 'lottie-web/build/player/lottie_light.min.js';
+import lottie from 'lottie-web/build/player/lottie.min.js';
 import './anim-renderer.css';
 import { DEFAULT_SLOTS, normalizeSlots, slotById, slotByIdOrLegacy, legacySlotId, slotOfHour as slotAtHour, slotLabel as slotLabelOf, slotRange, inRange, slotCenter, slotOptions as slotOptionsOf, SLOT_ID_RE, LEGACY_SLOT_HOUR } from './anim-slots';
 
@@ -472,8 +472,14 @@ function LottieView({ clip, playing, speed, loop, box, onEnd }) {
       autoplay: false,
       rendererSettings: { preserveAspectRatio: 'xMidYMid meet', progressiveLoad: false },
     };
-    if (clip.data) opts.animationData = clip.data;
-    else opts.path = clip.src;
+    // البيانات ممكن توصل كائن أو نص JSON (حسب طريقة الاستيراد/التخزين) — نتعامل مع الاتنين
+    let data = clip.data;
+    if (typeof data === 'string') {
+      try { data = JSON.parse(data); } catch (e) { data = null; }
+    }
+    if (data && typeof data === 'object') opts.animationData = data;
+    else if (clip.src) opts.path = clip.src;
+    else { setFailed(true); return undefined; }
     try {
       an = lottie.loadAnimation(opts);
     } catch (e) {
@@ -494,6 +500,18 @@ function LottieView({ clip, playing, speed, loop, box, onEnd }) {
     };
   }, [clip, loop]);
 
+  // مراقبة: لو مكتبة الأنيميشن محمّلة البيانات بس مطلعتش أي SVG، نعتبره فشل ظاهر بدل مستطيل فاضي
+  useEffect(() => {
+    if (!clip) return undefined;
+    const t = setTimeout(() => {
+      const el = hostRef.current;
+      if (!el) return;
+      const svg = el.querySelector('svg');
+      if (!svg) setFailed(true);
+    }, 2500);
+    return () => clearTimeout(t);
+  }, [clip]);
+
   useEffect(() => {
     const an = instRef.current;
     if (!an) return;
@@ -510,11 +528,14 @@ function LottieView({ clip, playing, speed, loop, box, onEnd }) {
   }, [speed]);
 
   return (
+    <>
+    {failed ? <div className="ar-lotmsg">الملف مش بيترندر</div> : null}
     <div
       className={`ar-lottie${failed ? ' ar-lottie-fail' : ''}`}
       ref={hostRef}
       style={{ left: `${Number(box && box.x) || 0}%`, top: `${Number(box && box.y) || 0}%`, width: `${Number(box && box.w) || 40}%`, height: `${Number(box && box.h) || 70}%` }}
     />
+    </>
   );
 }
 

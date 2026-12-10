@@ -154,6 +154,7 @@
 .ar-lottie { position: absolute; }
 .ar-lottie svg { width: 100%; height: 100%; display: block; }
 .ar-lottie-fail { border: 1px dashed rgba(255,255,255,.25); border-radius: 8px; }
+.ar-lotmsg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font: 700 13px/1.4 'IBM Plex Sans Arabic', sans-serif; background: rgba(10,12,15,.72); text-align: center; padding: 8px; }
 .ar-ov { position: absolute; display: flex; flex-direction: column; gap: .32em; pointer-events: none; max-width: 92%; }
 .ar-ov b { font-weight: 800; line-height: 1.12; letter-spacing: -.01em; }
 .ar-ov span { opacity: .8; font-weight: 500; line-height: 1.35; }
