@@ -158,7 +158,7 @@ export default function Anime() {
                 <b>{a.name || 'بدون اسم'}</b>
                 <div className="muted">
                   {ready ? `${secs(lt.durationMs)} ثانية · ${1 + ((a.sequence || []).length)} مشهد · ${KB(lt.bytes)} كيلوبايت · ` : 'لسه مرفعتش ملف Lottie · '}
-                  {a.aspect || '3:2'} · {a.fit === 'cover' ? 'يملأ ويقص' : 'داخل الكارت'} · ارتفاع {a.bannerH || 240}px
+                  {a.role === 'greeting' ? 'ترحيب مرة واحدة' : 'لفة مستمرة'} · {a.aspect || '3:2'} · {a.fit === 'cover' ? 'يملأ ويقص' : 'داخل الكارت'} · ارتفاع {a.bannerH || 240}px
                 </div>
               </div>
               <span className={`an-badge ${st.cls}`}>{st.label}</span>

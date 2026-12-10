@@ -155,3 +155,7 @@
 .ar-ov b { font-weight: 800; line-height: 1.12; letter-spacing: -.01em; }
 .ar-ov span { opacity: .8; font-weight: 500; line-height: 1.35; }
 .ar-ov i { font-style: normal; display: inline-block; padding: .26em .68em; border-radius: 99px; background: #FF7A28; color: #fff; font-weight: 800; line-height: 1; }
+
+/* فقاعة كلام جانب الشخصية وقت الترحيب */
+.ar-bubble { position: absolute; max-width: 46%; background: #fff; color: #14161a; border-radius: 14px; padding: .45em .75em; font-weight: 700; line-height: 1.35; box-shadow: 0 8px 22px rgba(0,0,0,.22); }
+.ar-bubble::after { content: ''; position: absolute; bottom: -6px; right: 14px; width: 12px; height: 12px; background: #fff; transform: rotate(45deg); border-radius: 2px; }

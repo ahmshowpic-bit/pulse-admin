@@ -237,7 +237,7 @@ export function AnimScene({ anim, playing = true, className = '', fill = false, 
     };
   }, []);
 
-  const active = playing && inView && !hidden;
+  const active = playing && inView && !hidden && !reduced;
 
   useEffect(() => {
     if (!active || !loop) return undefined;
@@ -290,6 +290,7 @@ export function lottieMeta(json) {
 export function defaultAnime(name) {
   return {
     name: name || 'أنمي جديد',
+    role: 'idle',
     status: 'draft',
     aspect: '3:2',
     fit: 'contain',
@@ -298,7 +299,7 @@ export function defaultAnime(name) {
     lottie: { src: '', bytes: 0, w: 0, h: 0, fps: 30, durationMs: 0, loop: true, speed: 1, transparent: true, assetsEmbedded: true, data: null },
     sequence: [],
     lottieBox: { x: 4, y: 10, w: 46, h: 82, anchor: 'bottom-left' },
-    overlay: { enabled: true, title: 'المتخصص', subtitle: 'كل جديد في مكان واحد', badge: '', color: '#FFFFFF', align: 'right', x: 96, y: 38 },
+    overlay: { enabled: true, title: 'المتخصص', subtitle: 'كل جديد في مكان واحد', badge: '', bubble: '', color: '#FFFFFF', align: 'right', x: 96, y: 38 },
     placement: { surface: 'home-hero', order: 1 },
     source: { author: '', license: '', url: '' },
   };
@@ -378,6 +379,24 @@ function LottieView({ clip, playing, speed, loop, box, onEnd }) {
   );
 }
 
+// احترام إعداد الجهاز: لو المستخدم طالب حركة أقل، بنعرض أول إطار ساكن بدل ما نلعب الأنمي
+function useReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const on = () => setReduced(!!mq.matches);
+    on();
+    if (mq.addEventListener) mq.addEventListener('change', on);
+    else if (mq.addListener) mq.addListener(on);
+    return () => {
+      if (mq.removeEventListener) mq.removeEventListener('change', on);
+      else if (mq.removeListener) mq.removeListener(on);
+    };
+  }, []);
+  return reduced;
+}
+
 export default function AnimeCard({ anim, playing = true, className = '', heightPx = null, onCycle = null }) {
   const ref = useRef(null);
   const [w, setW] = useState(0);
@@ -385,6 +404,7 @@ export default function AnimeCard({ anim, playing = true, className = '', height
   const [inView, setInView] = useState(true);
   const [hidden, setHidden] = useState(false);
   const [ci, setCi] = useState(0);
+  const reduced = useReducedMotion();
 
   const clips = animeClips(anim);
   const single = clips.length <= 1;
@@ -442,7 +462,7 @@ export default function AnimeCard({ anim, playing = true, className = '', height
     };
   }, []);
 
-  const active = playing && inView && !hidden;
+  const active = playing && inView && !hidden && !reduced;
 
   // مشهد ورا مشهد: آخر ملف بيقفل وبعده يبدأ اللي بعده، وآخر مشهد يرجّع للأول لو الأنمي متكرر
   const onEnd = () => {
@@ -490,6 +510,18 @@ export default function AnimeCard({ anim, playing = true, className = '', height
             {ov.badge ? <i style={{ fontSize: `${unit * 0.032}px` }}>{normText(ov.badge)}</i> : null}
             {ov.title ? <b style={{ fontSize: `${unit * 0.095}px` }}>{normText(ov.title)}</b> : null}
             {ov.subtitle ? <span style={{ fontSize: `${unit * 0.042}px` }}>{normText(ov.subtitle)}</span> : null}
+          </div>
+        ) : null}
+        {anim && anim.role === 'greeting' && ov.enabled !== false && ov.bubble ? (
+          <div
+            className="ar-bubble"
+            style={{
+              left: `${Math.min(58, (Number(box.x) || 0) + (Number(box.w) || 40) * 0.85)}%`,
+              top: `${Math.min(72, (Number(box.y) || 0) + (Number(box.h) || 70) * 0.06)}%`,
+              fontSize: `${unit * 0.045}px`,
+            }}
+          >
+            {normText(ov.bubble)}
           </div>
         ) : null}
       </div>

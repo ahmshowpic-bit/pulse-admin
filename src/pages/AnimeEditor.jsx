@@ -8,6 +8,7 @@ import '../anim-editor.css';
 
 const MAX_BYTES = 819200;
 const ALIGN = [['right', 'يمين'], ['center', 'وسط'], ['left', 'شمال']];
+const ROLES = [['greeting', 'ترحيب (مرة واحدة)'], ['idle', 'لفة مستمرة']];
 
 function fill(raw) {
   const d = defaultAnime();
@@ -199,6 +200,12 @@ export default function AnimeEditor() {
         </div>
 
         <div className="an-col">
+          <div className="an-coltitle">دور الأنمي في البانر</div>
+          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+            {ROLES.map(([v, l]) => <button key={v} className={`chipbtn${(a.role || 'idle') === v ? ' on' : ''}`} onClick={() => up({ role: v })}>{l}</button>)}
+          </div>
+          <div className="muted" style={{ marginTop: 6 }}>الترحيب بيتشغّل مرة واحدة كل فتحة تطبيق (٢-٣ ثواني)، وبعده الشخصية تكمّل على اللفة المستمرة.</div>
+          <div className="an-divider" />
           <div className="an-coltitle">المقاس والشكل</div>
           <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
             {ASPECTS.map((v) => <button key={v} className={`chipbtn${a.aspect === v ? ' on' : ''}`} onClick={() => up({ aspect: v })}>{v}</button>)}
@@ -250,7 +257,8 @@ export default function AnimeEditor() {
           <div className="an-props" style={{ marginTop: 8 }}>
             <label className="ved-f">العنوان<input className="finput" maxLength={24} value={a.overlay.title || ''} onChange={(e) => upIn('overlay', { title: e.target.value })} /></label>
             <label className="ved-f">سطر صغير<input className="finput" maxLength={40} value={a.overlay.subtitle || ''} onChange={(e) => upIn('overlay', { subtitle: e.target.value })} /></label>
-            <label className="ved-f">شارة<input className="finput" maxLength={16} value={a.overlay.badge || ''} onChange={(e) => upIn('overlay', { badge: e.target.value })} placeholder="وصل حديثًا" /></label>
+            <label className="ved-f">شارة<input className="finput" maxLength={16} value={a.overlay.badge || ''} onChange={(e) => upIn('overlay', { badge: e.target.value })} placeholder="فاضية = مفيش شارة" /></label>
+            <label className="ved-f">فقاعة الترحيب<input className="finput" maxLength={40} value={a.overlay.bubble || ''} onChange={(e) => upIn('overlay', { bubble: e.target.value })} placeholder="أهلًا بيك 👋 (فاضية = مفيش فقاعة)" /></label>
           </div>
           <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
             {ALIGN.map(([v, l]) => <button key={v} className={`chipbtn${a.overlay.align === v ? ' on' : ''}`} onClick={() => upIn('overlay', { align: v })}>{l}</button>)}

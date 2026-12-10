@@ -131,11 +131,12 @@ function clipIn(raw, label, allowExtra = []) {
 const LOTTIE_KEYS = ['src', 'bytes', 'w', 'h', 'fps', 'durationMs', 'loop', 'speed', 'transparent', 'assetsEmbedded', 'data'];
 const CLIP_KEYS = ['src', 'bytes', 'w', 'h', 'fps', 'durationMs', 'data'];
 const BG_KEYS = ['type', 'color', 'from', 'to', 'angle'];
-const OV_KEYS = ['enabled', 'title', 'subtitle', 'badge', 'color', 'align', 'x', 'y'];
+const OV_KEYS = ['enabled', 'title', 'subtitle', 'badge', 'bubble', 'color', 'align', 'x', 'y'];
+const ROLES = ['greeting', 'idle'];
 const BOX_KEYS = ['x', 'y', 'w', 'h', 'anchor'];
 const PLACE_KEYS = ['surface', 'order'];
 const SRC_KEYS = ['author', 'license', 'url'];
-const ANIME_KEYS = ['id', 'name', 'status', 'aspect', 'fit', 'bannerH', 'bg', 'lottie', 'sequence', 'overlay', 'lottieBox', 'placement', 'source', 'createdAt', 'updatedAt'];
+const ANIME_KEYS = ['id', 'name', 'role', 'status', 'aspect', 'fit', 'bannerH', 'bg', 'lottie', 'sequence', 'overlay', 'lottieBox', 'placement', 'source', 'createdAt', 'updatedAt'];
 
 export function animeIn(raw, at) {
   const label = at == null ? 'الأنمي' : `animations[${at}]`;
@@ -162,6 +163,7 @@ export function animeIn(raw, at) {
 
   const out = {
     name: str(raw.name, 60, `${label}.name`, 'أنمي'),
+    role: one(raw.role, ROLES, `${label}.role`, 'idle'),
     status: one(raw.status, STATUS, `${label}.status`, 'draft'),
     aspect: one(raw.aspect, ASPECTS, `${label}.aspect`, '3:2'),
     fit: one(raw.fit, FITS, `${label}.fit`, 'contain'),
@@ -195,6 +197,7 @@ export function animeIn(raw, at) {
       title: str(ovRaw.title, 24, `${label}.overlay.title`, ''),
       subtitle: str(ovRaw.subtitle, 40, `${label}.overlay.subtitle`, ''),
       badge: str(ovRaw.badge, 16, `${label}.overlay.badge`, ''),
+      bubble: str(ovRaw.bubble, 40, `${label}.overlay.bubble`, ''),
       color: hex(ovRaw.color, `${label}.overlay.color`, '#FFFFFF'),
       align: one(ovRaw.align, ALIGN, `${label}.overlay.align`, 'right'),
       x: num(ovRaw.x, 0, 100, `${label}.overlay.x`, 96),
