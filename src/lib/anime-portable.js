@@ -158,6 +158,20 @@ function mediaUrl(v, label, required = false) {
   return v;
 }
 
+// بوستر الفيديو = صورة، مش فيديو. Cloudinary بيولّده من الفيديو نفسه
+// (/video/upload/so_1,w_800/<publicId>.jpg) فبنقبل دومينه حتى لو الرابط من غير امتداد.
+const IMG_EXT = /\.(jpe?g|png|webp|avif|gif)$/i;
+function imgUrl(v, label) {
+  if (v == null || v === '') return '';
+  if (typeof v !== 'string' || v.length > 600) fail(`${label}: رابط غير صالح`);
+  let u = null;
+  try { u = new URL(v); } catch (e) { fail(`${label}: مش رابط صالح`); }
+  if (u.protocol !== 'https:') fail(`${label}: لازم يبدأ بـ https`);
+  if (/\.(mp4|webm|mov|m4v|mkv)$/i.test(u.pathname)) fail(`${label}: لازم رابط صورة (jpg / png / webp) مش فيديو`);
+  if (!IMG_EXT.test(u.pathname) && u.hostname !== 'res.cloudinary.com') fail(`${label}: لازم رابط صورة (jpg / png / webp)`);
+  return v;
+}
+
 function videoIn(raw, label) {
   obj(raw, VIDEO_KEYS, label);
   const src = mediaUrl(raw.src, `${label}.src`, true);
@@ -169,7 +183,7 @@ function videoIn(raw, label) {
   return {
     src,
     playSrc: mediaUrl(raw.playSrc, `${label}.playSrc`) || src,
-    poster: mediaUrl(raw.poster, `${label}.poster`),
+    poster: imgUrl(raw.poster, `${label}.poster`),
     fallbackSrc,
     publicId: str(raw.publicId, 200, `${label}.publicId`, ''),
     fallbackPublicId: str(raw.fallbackPublicId, 200, `${label}.fallbackPublicId`, ''),

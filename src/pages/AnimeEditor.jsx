@@ -169,10 +169,12 @@ export default function AnimeEditor() {
     setErr(''); setBusy('save');
     try {
       const fixed = { ...a, asset: 'video', role: 'idle', timeSlot: 'any', aspect: '16:9', fit: 'cover' };
+      // البوستر صورة مش فيديو: لو الرابط المولّد مش صورة بنسيبه فاضي بدل ما الحفظ يترفض
+      const posterGuess = (a.video && a.video.poster) || posterUrlOf(a.video && a.video.src, a.video && a.video.publicId);
       fixed.video = {
         ...(a.video || {}),
         playSrc: playableUrl(a.video && a.video.src, a.video && a.video.w, a.video && a.video.h),
-        poster: (a.video && a.video.poster) || posterUrlOf(a.video && a.video.src, a.video && a.video.publicId),
+        poster: /\.(jpe?g|png|webp|avif|gif)(\?.*)?$/i.test(posterGuess || '') ? posterGuess : '',
       };
       const { id: drop, ...value } = animeIn({ ...fixed, id: 'x' }).value;
       await set(ref(db, `animations/${id}`), { ...value, createdAt: (rec && rec.createdAt) || Date.now(), updatedAt: Date.now() });
