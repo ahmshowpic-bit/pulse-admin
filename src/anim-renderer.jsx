@@ -401,13 +401,25 @@ function VideoStage({ video, playing, box, controls = false, onState = null, cro
     return () => ro.disconnect();
   }, []);
 
+  // الفيديو بينزل في الخلفية بعد ما الكارت يترسم: أول ما يخلص لازم نجرّب الرابط المحلي تاني
+  // من غير ما نستنى إعادة تشغيل التطبيق.
+  const [rev, setRev] = useState(0);
+  useEffect(() => {
+    const onReady = (e) => {
+      const src = e && e.detail && e.detail.src;
+      if (!src || src === pick) setRev((r) => r + 1);
+    };
+    window.addEventListener('advideo-ready', onReady);
+    return () => window.removeEventListener('advideo-ready', onReady);
+  }, [pick]);
+
   useEffect(() => {
     let alive = true;
     if (!pick) { setUrl(''); return undefined; }
     // مفيش تشغيل من السيرفر: لو الملف مش متحفظ على الجهاز، مفيش رابط (البانر بيختفي بدل ما ينزّل من النت)
     Promise.resolve(videoResolver(pick)).then((u) => { if (alive) setUrl(u || ''); }).catch(() => { if (alive) setUrl(''); });
     return () => { alive = false; };
-  }, [pick]);
+  }, [pick, rev]);
 
   useEffect(() => {
     const el = ref.current;

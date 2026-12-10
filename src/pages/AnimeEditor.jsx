@@ -69,6 +69,20 @@ export default function AnimeEditor() {
   const vidRef = useRef(null);
   const fbRef = useRef(null);
   const pendRef = useRef({ main: '', fb: '' });
+  // معاينة بمقاس كارت التطبيق الحقيقي: النص والأحجام بنفس البكسلات مش نسبة مختلفة
+  const APP_CARD_W = 372; // عرض البانر في التطبيق على شاشة ٤١٢ (الحافة ٢٠ بكسل من كل جنب)
+  const stageRef = useRef(null);
+  const [stageK, setStageK] = useState(1);
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return undefined;
+    const read = () => setStageK(Math.min(1, Math.max(0.4, (el.clientWidth || APP_CARD_W) / APP_CARD_W)));
+    read();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const [savedAt, setSavedAt] = useState(0); // آخر حفظ ناجح — بنعرضه بدل ما نخلي الشيب يقول «مش محفوظ»
   const [vidUp, setVidUp] = useState(-1); // -1 = مفيش رفع شغال، 0..100 نسبة الرفع
   const [vidWho, setVidWho] = useState('');
@@ -287,7 +301,8 @@ export default function AnimeEditor() {
       <div className="an-cols">
         <div className="an-col">
           <div className="an-coltitle">المعاينة — زي ما بتظهر في التطبيق</div>
-          <div className="an-stagebox">
+          <div className="an-stagebox" ref={stageRef} style={{ height: Math.round((Number(a.bannerH) || 240) * stageK) }}>
+            <div className="an-stageinner" style={{ width: APP_CARD_W, transform: `scale(${stageK})`, transformOrigin: 'top right' }}>
             <AnimeCard
               key={`${a.aspect}-${nonce}`}
               anim={preview}
@@ -297,6 +312,7 @@ export default function AnimeEditor() {
               onVideoState={onVidState}
               onCropChange={(p) => up({ cropX: Math.round(p.x * 1000) / 1000, cropY: Math.round(p.y * 1000) / 1000 })}
             />
+            </div>
             {blocked ? (
               <button className="an-bigplay" onClick={() => { setBlocked(false); setPlaying(true); setNonce((n) => n + 1); }}>▶ شغّل الفيديو</button>
             ) : null}
