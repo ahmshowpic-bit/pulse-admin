@@ -32,6 +32,58 @@ export const EASINGS = [
 export const ASPECTS = ['1:1', '4:5', '9:16', '3:2', '16:9'];
 // إزاي الحركة تتظبط جوه كارت التطبيق: contain = تبان كاملة وباقي الكارت خلفية، cover = تملأ الكارت وتقص الجناب
 export const FITS = [['contain', 'داخل الكارت'], ['cover', 'يملأ ويقص']];
+// أوقات اليوم: كل أنمي بينتمي لوقت، والتطبيق بيختار حسب ساعة الجهاز (محلي، مفيش سيرفر)
+export const TIME_SLOTS = [['any', 'أي وقت'], ['morning', 'صباح'], ['day', 'نهار'], ['evening', 'مساء'], ['night', 'ليل'], ['custom', 'وقت مخصص']];
+export const SLOT_HOURS = { morning: [5, 11], day: [11, 17], evening: [17, 21], night: [21, 5] };
+export const SLOT_LABEL = { any: 'أي وقت', morning: 'صباح (5–11)', day: 'نهار (11–17)', evening: 'مساء (17–21)', night: 'ليل (21–5)', custom: 'وقت مخصص' };
+
+export function slotOfHour(h) {
+  const x = ((Math.floor(Number(h) || 0) % 24) + 24) % 24;
+  if (x >= 5 && x < 11) return 'morning';
+  if (x >= 11 && x < 17) return 'day';
+  if (x >= 17 && x < 21) return 'evening';
+  return 'night';
+}
+
+// هل الأنمي ده بيتعرض في الساعة دي؟
+export function inSlot(a, h) {
+  const x = ((Math.floor(Number(h) || 0) % 24) + 24) % 24;
+  const slot = (a && a.timeSlot) || 'any';
+  if (slot === 'any') return true;
+  if (slot === 'custom') {
+    const from = Math.min(23, Math.max(0, Math.floor(Number(a.fromHour) || 0)));
+    const to = Math.min(23, Math.max(0, Math.floor(Number(a.toHour) || 0)));
+    if (from === to) return true;
+    return from < to ? (x >= from && x < to) : (x >= from || x < to);
+  }
+  const r = SLOT_HOURS[slot];
+  if (!r) return true;
+  const [from, to] = r;
+  return from < to ? (x >= from && x < to) : (x >= from || x < to);
+}
+
+const SLOT_CENTER = { morning: 8, day: 14, evening: 19, night: 1 };
+const circleDist = (a, b) => { const d = Math.abs(a - b) % 24; return d > 12 ? 24 - d : d; };
+
+// اختيار الأنمي: وقت الجهاز → أي وقت → أقرب وقت
+export function pickForHour(list, role, hour) {
+  const same = (list || []).filter((a) => ((a && a.role) || 'idle') === role);
+  if (!same.length) return null;
+  const exact = same.filter((a) => (a.timeSlot || 'any') !== 'any' && (a.timeSlot || 'any') !== 'custom' && inSlot(a, hour));
+  if (exact.length) return exact[0];
+  const anySlot = same.find((a) => !a.timeSlot || a.timeSlot === 'any');
+  if (anySlot) return anySlot;
+  const cur = SLOT_CENTER[slotOfHour(hour)];
+  let best = null;
+  let bd = 99;
+  same.forEach((a) => {
+    const s = (a.timeSlot === 'custom') ? null : SLOT_CENTER[a.timeSlot];
+    const d = s == null ? 13 : circleDist(s, cur);
+    if (d < bd) { bd = d; best = a; }
+  });
+  return best || same[0];
+}
+
 export const SHAPES = [['rect', 'مستطيل'], ['circle', 'دايرة'], ['line', 'خط']];
 export const FONTS = [['IBM Plex Sans Arabic', 'IBM Plex Sans Arabic'], ['Noto Sans Arabic', 'Noto Sans Arabic'], ['system-ui', 'خط النظام']];
 
@@ -291,12 +343,17 @@ export function defaultAnime(name) {
   return {
     name: name || 'أنمي جديد',
     role: 'idle',
+    asset: 'lottie',
+    timeSlot: 'any',
+    fromHour: 5,
+    toHour: 11,
     status: 'draft',
     aspect: '3:2',
     fit: 'contain',
     bannerH: 240,
     bg: { type: 'solid', color: '#0B0F14', from: '#241A12', to: '#0F1419', angle: 160 },
     lottie: { src: '', bytes: 0, w: 0, h: 0, fps: 30, durationMs: 0, loop: true, speed: 1, transparent: true, assetsEmbedded: true, data: null },
+    video: { src: '', fallbackSrc: '', bytes: 0, w: 0, h: 0, durationMs: 0, loop: true, muted: true, transparent: false },
     sequence: [],
     lottieBox: { x: 4, y: 10, w: 46, h: 82, anchor: 'bottom-left' },
     overlay: { enabled: true, title: 'المتخصص', subtitle: 'كل جديد في مكان واحد', badge: '', bubble: '', color: '#FFFFFF', align: 'right', x: 96, y: 38 },
@@ -310,10 +367,67 @@ export const animeClips = (a) => {
   if (!a || !a.lottie) return [];
   return [a.lottie, ...(Array.isArray(a.sequence) ? a.sequence : [])].filter((c) => c && (c.data || c.src));
 };
-// الطول الكلي للمشهد (مجموع المشاهد)
-export const animeTotalMs = (a) => animeClips(a).reduce((n, c) => n + (Number(c.durationMs) || 0), 0);
+// الطول الكلي للمشهد (مجموع المشاهد) — الفيديو مدته من ملفه
+export const animeTotalMs = (a) => (a && a.asset === 'video'
+  ? (Number(a.video && a.video.durationMs) || 0)
+  : animeClips(a).reduce((n, c) => n + (Number(c.durationMs) || 0), 0));
+// نوع الأصل: Lottie أو فيديو (mp4/webm)
+export const animeAsset = (a) => (a && a.asset === 'video' ? 'video' : 'lottie');
 // أي أنمي لسه مفيهوش ملف = مش جاهز، مش بيتعرض ومش بيتصدّر
-export const animeReady = (a) => animeClips(a).length > 0;
+export const animeReady = (a) => (animeAsset(a) === 'video'
+  ? !!(a.video && a.video.src)
+  : animeClips(a).length > 0);
+
+// التطبيق بيسجّل هنا دالة تجيب الفيديو من الكاش المحلي؛ اللوحة بتسيبها زي ما هي
+let videoResolver = (src) => Promise.resolve(src);
+export function setVideoResolver(fn) { if (typeof fn === 'function') videoResolver = fn; }
+
+const webmAlphaOk = () => {
+  try {
+    const v = document.createElement('video');
+    return !!(v.canPlayType && v.canPlayType('video/webm; codecs="vp9"') !== '' && v.canPlayType('video/webm; codecs="vp09.00.10.08"') !== '');
+  } catch (e) { return false; }
+};
+
+function VideoStage({ video, playing, box }) {
+  const ref = useRef(null);
+  const [url, setUrl] = useState('');
+  const v = video || {};
+  const transparent = !!v.transparent && !!v.fallbackSrc;
+  const pick = transparent && !webmAlphaOk() ? v.fallbackSrc : v.src;
+
+  useEffect(() => {
+    let alive = true;
+    if (!pick) { setUrl(''); return undefined; }
+    Promise.resolve(videoResolver(pick)).then((u) => { if (alive) setUrl(u || pick); }).catch(() => { if (alive) setUrl(pick); });
+    return () => { alive = false; };
+  }, [pick]);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    try {
+      if (playing) { const p = el.play(); if (p && p.catch) p.catch(() => {}); } else el.pause();
+    } catch (e) { /* المتصفح رفض التشغيل التلقائي */ }
+  }, [playing, url]);
+
+  return (
+    <div className="ar-lottie" style={{ left: `${Number(box && box.x) || 0}%`, top: `${Number(box && box.y) || 0}%`, width: `${Number(box && box.w) || 100}%`, height: `${Number(box && box.h) || 100}%` }}>
+      <video
+        ref={ref}
+        className="ar-video"
+        src={url || undefined}
+        muted={v.muted !== false}
+        loop={v.loop !== false}
+        playsInline
+        autoPlay={playing}
+        preload="auto"
+        disablePictureInPicture
+        controls={false}
+      />
+    </div>
+  );
+}
 
 function LottieView({ clip, playing, speed, loop, box, onEnd }) {
   const hostRef = useRef(null);
@@ -493,6 +607,9 @@ export default function AnimeCard({ anim, playing = true, className = '', height
       style={heightPx ? { ...bgStyle, height: `${Math.round(heightPx)}px` } : bgStyle}
     >
       <div className="ar-frame" style={frameStyle}>
+        {animeAsset(anim) === 'video' ? (
+          <VideoStage video={anim && anim.video} playing={active} box={box} />
+        ) : (
         <LottieView
           key={`${anim && anim.id}-${ci}`}
           clip={clip}
@@ -502,6 +619,7 @@ export default function AnimeCard({ anim, playing = true, className = '', height
           box={box}
           onEnd={onEnd}
         />
+        )}
         {ov.enabled !== false && (ov.title || ov.subtitle || ov.badge) ? (
           <div
             className="ar-ov"

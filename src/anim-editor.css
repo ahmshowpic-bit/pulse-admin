@@ -250,3 +250,10 @@
 .an-edit .an-cols { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, .85fr); }
 @media (max-width: 1080px) { .an-edit .an-cols { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 720px) { .an-edit .an-cols { grid-template-columns: 1fr; } }
+
+/* معاينة الأوقات في محرر الأنمي */
+.an-times { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.an-time { border: 1px solid var(--line); border-radius: 12px; padding: 8px; background: var(--panel2); }
+.an-time.on { border-color: rgba(242, 98, 15, .45); background: var(--accsoft); }
+.an-timelbl { font-size: 11px; font-weight: 700; color: var(--mut); margin-bottom: 6px; }
+@media (max-width: 900px) { .an-times { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

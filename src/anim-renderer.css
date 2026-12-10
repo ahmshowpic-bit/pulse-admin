@@ -159,3 +159,5 @@
 /* فقاعة كلام جانب الشخصية وقت الترحيب */
 .ar-bubble { position: absolute; max-width: 46%; background: #fff; color: #14161a; border-radius: 14px; padding: .45em .75em; font-weight: 700; line-height: 1.35; box-shadow: 0 8px 22px rgba(0,0,0,.22); }
 .ar-bubble::after { content: ''; position: absolute; bottom: -6px; right: 14px; width: 12px; height: 12px; background: #fff; transform: rotate(45deg); border-radius: 2px; }
+/* فيديو البانر: بيملأ إطار الكارت زي الصورة (cover) وبدون كنترولز */
+.ar-video { width: 100%; height: 100%; object-fit: cover; display: block; background: transparent; }

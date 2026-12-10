@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { db, ref, set } from '../firebase';
 import { useNodeState } from '../hooks';
-import AnimeCard, { defaultAnime, lottieMeta, animeClips, animeTotalMs, ASPECTS, FITS } from '../anim-renderer';
+import AnimeCard, { defaultAnime, lottieMeta, animeClips, animeTotalMs, animeAsset, inSlot, TIME_SLOTS, SLOT_LABEL, ASPECTS, FITS } from '../anim-renderer';
 import { animeIn, lottieDataIn, byteLen, KB } from '../lib/anime-portable';
 import '../anim-editor.css';
 
@@ -123,7 +123,8 @@ export default function AnimeEditor() {
   const clips = animeClips(a);
   const totalMs = animeTotalMs(a);
   const totalBytes = clips.reduce((n, c) => n + (Number(c.bytes) || 0), 0);
-  const hasFile = clips.length > 0;
+  const isVideo = animeAsset(a) === 'video';
+  const hasFile = isVideo ? !!(a.video && a.video.src) : clips.length > 0;
 
   if (loading && !a) return <div className="loading">جاري التحميل…</div>;
   if (error && !a) {
@@ -166,9 +167,27 @@ export default function AnimeEditor() {
             <button className="ved-play" onClick={() => setPlaying((p) => !p)} disabled={!hasFile}>{playing ? '❚❚' : '▶'}</button>
             <button className="btn small ghost" onClick={() => setNonce((n) => n + 1)} disabled={!hasFile}>من الأول</button>
             <span className="grow" />
-            <span className="ved-time">{hasFile ? `${Math.round(totalMs / 100) / 10}s · ${clips.length} مشهد` : 'مفيش ملف'}</span>
+            <span className="ved-time">{hasFile ? (isVideo ? `${Math.round((Number(a.video.durationMs) || 0) / 100) / 10}s · فيديو` : `${Math.round(totalMs / 100) / 10}s · ${clips.length} مشهد`) : 'مفيش ملف'}</span>
           </div>
           <div className="an-stagefoot">
+            {isVideo ? (
+              <div className="an-props">
+                <label className="ved-f">رابط الفيديو (mp4 / webm)<input className="finput" dir="ltr" value={a.video.src || ''} onChange={(e) => upIn('video', { src: e.target.value.trim() })} placeholder="https://res.cloudinary.com/.../anime.mp4" /></label>
+                <label className="ved-f">نسخة mp4 لو الجهاز مش بيدعم شفافية webm<input className="finput" dir="ltr" value={a.video.fallbackSrc || ''} onChange={(e) => upIn('video', { fallbackSrc: e.target.value.trim() })} placeholder="https://…/anime-fallback.mp4" /></label>
+                <div className="an-geo">
+                  <label>المدة (ثانية)<input className="finput" type="number" min={0.8} max={40} step={0.1} value={Math.round((Number(a.video.durationMs) || 0) / 100) / 10} onChange={(e) => upIn('video', { durationMs: Math.round((Number(e.target.value) || 0) * 1000) })} /></label>
+                  <label>الحجم (كيلوبايت)<input className="finput" type="number" min={1} value={KB(a.video.bytes)} onChange={(e) => upIn('video', { bytes: (Number(e.target.value) || 0) * 1024 })} /></label>
+                  <label>العرض<input className="finput" type="number" min={1} max={1920} value={a.video.w} onChange={(e) => upIn('video', { w: Number(e.target.value) || 0 })} /></label>
+                  <label>الارتفاع<input className="finput" type="number" min={1} max={1920} value={a.video.h} onChange={(e) => upIn('video', { h: Number(e.target.value) || 0 })} /></label>
+                </div>
+                <div className="an-check">
+                  <input id="vtr" type="checkbox" checked={!!a.video.transparent} onChange={(e) => upIn('video', { transparent: e.target.checked })} />
+                  <label htmlFor="vtr">الفيديو بخلفية شفافة (webm) — لو الجهاز مش داعمها بيشتغل نسخة mp4</label>
+                </div>
+                <div className="muted">الحد الأقصى 8 ميجا و40 ثانية. الملف بيترفع Cloudinary والفيديو بيتحفظ على الجهاز أول تشغيل ويشتغل أوفلاين.</div>
+              </div>
+            ) : (
+            <>
             <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
               <button className="btn ghost" onClick={() => fileRef.current && fileRef.current.click()}>ارفع الملف الأساسي</button>
               <button className="btn ghost" disabled={!hasFile || clips.length >= 8} onClick={() => seqRef.current && seqRef.current.click()}>+ أضف مشهد</button>
@@ -196,6 +215,8 @@ export default function AnimeEditor() {
                 ))}
               </div>
             ) : null}
+            </>
+            )}
           </div>
         </div>
 
@@ -205,6 +226,23 @@ export default function AnimeEditor() {
             {ROLES.map(([v, l]) => <button key={v} className={`chipbtn${(a.role || 'idle') === v ? ' on' : ''}`} onClick={() => up({ role: v })}>{l}</button>)}
           </div>
           <div className="muted" style={{ marginTop: 6 }}>الترحيب بيتشغّل مرة واحدة كل فتحة تطبيق (٢-٣ ثواني)، وبعده الشخصية تكمّل على اللفة المستمرة.</div>
+          <div className="an-divider" />
+          <div className="an-coltitle">نوع الأصل</div>
+          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+            <button className={`chipbtn${!isVideo ? ' on' : ''}`} onClick={() => up({ asset: 'lottie' })}>أنمي Lottie</button>
+            <button className={`chipbtn${isVideo ? ' on' : ''}`} onClick={() => up({ asset: 'video' })}>فيديو (mp4/webm)</button>
+          </div>
+          <div className="an-divider" />
+          <div className="an-coltitle">وقت الظهور</div>
+          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+            {TIME_SLOTS.map(([v]) => <button key={v} className={`chipbtn${(a.timeSlot || 'any') === v ? ' on' : ''}`} onClick={() => up({ timeSlot: v })}>{SLOT_LABEL[v]}</button>)}
+          </div>
+          {(a.timeSlot || 'any') === 'custom' ? (
+            <div className="an-geo" style={{ marginTop: 6 }}>
+              <label>من ساعة<input className="finput" type="number" min={0} max={23} value={a.fromHour} onChange={(e) => up({ fromHour: Math.min(23, Math.max(0, Number(e.target.value) || 0)) })} /></label>
+              <label>لـ ساعة<input className="finput" type="number" min={0} max={23} value={a.toHour} onChange={(e) => up({ toHour: Math.min(23, Math.max(0, Number(e.target.value) || 0)) })} /></label>
+            </div>
+          ) : null}
           <div className="an-divider" />
           <div className="an-coltitle">المقاس والشكل</div>
           <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
@@ -276,6 +314,23 @@ export default function AnimeEditor() {
             <input className="finput" placeholder="الترخيص (مثال: LottieFiles Free License)" maxLength={80} value={a.source.license || ''} onChange={(e) => upIn('source', { license: e.target.value })} />
             <input className="finput" placeholder="رابط المصدر https://" value={a.source.url || ''} onChange={(e) => upIn('source', { url: e.target.value })} />
           </div>
+        </div>
+      </div>
+
+      <div className="an-col" style={{ marginTop: 10 }}>
+        <div className="an-coltitle">معاينة كل وقت — الشكل اللي هيظهر في التطبيق في كل فترة</div>
+        <div className="an-times">
+          {[['morning', 8], ['day', 14], ['evening', 19], ['night', 23]].map(([sl, h]) => {
+            const on = inSlot(a, h);
+            return (
+              <div className={`an-time${on ? ' on' : ''}`} key={sl}>
+                <div className="an-timelbl">{SLOT_LABEL[sl]} {on ? '✓ بيظهر' : '— مش بيظهر'}</div>
+                <div style={{ borderRadius: 12, overflow: 'hidden', opacity: on ? 1 : 0.3 }}>
+                  <AnimeCard anim={{ ...preview, timeSlot: 'any' }} playing={false} heightPx={120} />
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>

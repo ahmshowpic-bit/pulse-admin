@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { db, ref, push, set, update, remove } from '../firebase';
 import { useNodeState } from '../hooks';
-import AnimeCard, { defaultAnime, animeReady } from '../anim-renderer';
+import AnimeCard, { defaultAnime, animeReady, SLOT_LABEL } from '../anim-renderer';
 import { animeFileIn, animeFileOut, animeFileText, downloadText, safeFileName, KB } from '../lib/anime-portable';
 import '../anim-editor.css';
 
@@ -152,13 +152,13 @@ export default function Anime() {
           return (
             <div className="an-row" key={a.id}>
               <div className="an-thumb">
-                {ready ? <AnimeCard anim={a} heightPx={104} playing={a.status === 'live'} /> : <div className="an-thumb-empty">مفيش ملف</div>}
+                {ready ? <AnimeCard anim={a} heightPx={104} playing={a.status === 'live' && a.asset !== 'video'} /> : <div className="an-thumb-empty">مفيش ملف</div>}
               </div>
               <div className="an-info">
                 <b>{a.name || 'بدون اسم'}</b>
                 <div className="muted">
                   {ready ? `${secs(lt.durationMs)} ثانية · ${1 + ((a.sequence || []).length)} مشهد · ${KB(lt.bytes)} كيلوبايت · ` : 'لسه مرفعتش ملف Lottie · '}
-                  {a.role === 'greeting' ? 'ترحيب مرة واحدة' : 'لفة مستمرة'} · {a.aspect || '3:2'} · {a.fit === 'cover' ? 'يملأ ويقص' : 'داخل الكارت'} · ارتفاع {a.bannerH || 240}px
+                  {a.asset === 'video' ? 'فيديو' : 'Lottie'} · {a.role === 'greeting' ? 'ترحيب مرة واحدة' : 'لفة مستمرة'} · {SLOT_LABEL[a.timeSlot || 'any']} · {a.aspect || '3:2'} · {a.fit === 'cover' ? 'يملأ ويقص' : 'داخل الكارت'}
                 </div>
               </div>
               <span className={`an-badge ${st.cls}`}>{st.label}</span>

@@ -1,7 +1,7 @@
 // استيراد/تصدير قسم «الأنمي» كملف واحد (JSON أو TXT) فيه كل الأنمي + المواصفات الكاملة.
 // أي إيجنت خارجي يقدر يقرا الملف لوحده، يعدّل، ويرجّعه بالاستيراد من غير شرح إضافي.
 // التحقق صارم: أي مفتاح مش في المواصفات أو قيمة بره الحدود = رفض الملف كله برسالة فيها مسار الحقل.
-import { ASPECTS, lottieMeta } from '../anim-renderer';
+import { ASPECTS, lottieMeta, TIME_SLOTS } from '../anim-renderer';
 import { ANIME_KIND, ANIME_SCHEMA, ANIME_APP, ANIME_SPEC, ANIME_README } from './anim-spec';
 
 const byteLen = (o) => {
@@ -129,14 +129,56 @@ function clipIn(raw, label, allowExtra = []) {
 }
 
 const LOTTIE_KEYS = ['src', 'bytes', 'w', 'h', 'fps', 'durationMs', 'loop', 'speed', 'transparent', 'assetsEmbedded', 'data'];
+
+// مسار الفيديو: رابط https أو ملف مدمج في التطبيق بيبدأ بـ/
+function mediaUrl(v, label, required = false) {
+  if (v == null || v === '') {
+    if (required) fail(`${label}: مطلوب رابط الفيديو`);
+    return '';
+  }
+  if (typeof v !== 'string' || v.length > 600) fail(`${label}: رابط غير صالح`);
+  if (v.startsWith('/')) {
+    if (!/\.(mp4|webm)$/i.test(v)) fail(`${label}: لازم ملف .mp4 أو .webm`);
+    return v;
+  }
+  let u = null;
+  try { u = new URL(v); } catch (e) { fail(`${label}: مش رابط صالح`); }
+  if (u.protocol !== 'https:') fail(`${label}: لازم يبدأ بـ https`);
+  if (!/\.(mp4|webm)$/i.test(u.pathname)) fail(`${label}: لازم ملف .mp4 أو .webm`);
+  return v;
+}
+
+function videoIn(raw, label) {
+  obj(raw, VIDEO_KEYS, label);
+  const src = mediaUrl(raw.src, `${label}.src`, true);
+  const fallbackSrc = mediaUrl(raw.fallbackSrc, `${label}.fallbackSrc`);
+  const bytes = num(raw.bytes, 1, MAX_VIDEO_BYTES, `${label}.bytes`, 0);
+  if (bytes > MAX_VIDEO_BYTES) fail(`${label}.bytes: أكبر من ${MAX_VIDEO_BYTES}`);
+  const durationMs = num(raw.durationMs, 800, MAX_DURATION, `${label}.durationMs`, 0);
+  if (durationMs < 800 || durationMs > MAX_DURATION) fail(`${label}.durationMs: لازم بين 800 و ${MAX_DURATION}`);
+  return {
+    src,
+    fallbackSrc,
+    bytes,
+    w: num(raw.w, 1, 1920, `${label}.w`, 0),
+    h: num(raw.h, 1, 1920, `${label}.h`, 0),
+    durationMs,
+    loop: bool(raw.loop, `${label}.loop`, true),
+    muted: bool(raw.muted, `${label}.muted`, true),
+    transparent: bool(raw.transparent, `${label}.transparent`, false),
+  };
+}
 const CLIP_KEYS = ['src', 'bytes', 'w', 'h', 'fps', 'durationMs', 'data'];
+const VIDEO_KEYS = ['src', 'fallbackSrc', 'bytes', 'w', 'h', 'durationMs', 'loop', 'muted', 'transparent'];
+const MAX_VIDEO_BYTES = 8388608; // 8MB
 const BG_KEYS = ['type', 'color', 'from', 'to', 'angle'];
 const OV_KEYS = ['enabled', 'title', 'subtitle', 'badge', 'bubble', 'color', 'align', 'x', 'y'];
 const ROLES = ['greeting', 'idle'];
+const SLOTS = TIME_SLOTS.map(([k]) => k);
 const BOX_KEYS = ['x', 'y', 'w', 'h', 'anchor'];
 const PLACE_KEYS = ['surface', 'order'];
 const SRC_KEYS = ['author', 'license', 'url'];
-const ANIME_KEYS = ['id', 'name', 'role', 'status', 'aspect', 'fit', 'bannerH', 'bg', 'lottie', 'sequence', 'overlay', 'lottieBox', 'placement', 'source', 'createdAt', 'updatedAt'];
+const ANIME_KEYS = ['id', 'name', 'role', 'asset', 'timeSlot', 'fromHour', 'toHour', 'status', 'aspect', 'fit', 'bannerH', 'bg', 'lottie', 'sequence', 'video', 'overlay', 'lottieBox', 'placement', 'source', 'createdAt', 'updatedAt'];
 
 export function animeIn(raw, at) {
   const label = at == null ? 'الأنمي' : `animations[${at}]`;
@@ -149,21 +191,31 @@ export function animeIn(raw, at) {
   const plRaw = raw.placement == null ? {} : obj(raw.placement, PLACE_KEYS, `${label}.placement`);
   const srcRaw = raw.source == null ? {} : obj(raw.source, SRC_KEYS, `${label}.source`);
 
+  const asset = one(raw.asset, ['lottie', 'video'], `${label}.asset`, 'lottie');
+  const isVideo = asset === 'video';
+  const vRaw = raw.video == null ? null : raw.video;
+  if (isVideo && !vRaw) fail(`${label}.video: مطلوب للأنمي من نوع فيديو`);
+
   // الأنمي ممكن يكون أكتر من ملف ورا بعض (sequence): الأساسي في lottie والباقي في sequence
-  const seqRaw = raw.sequence == null ? [] : raw.sequence;
+  const seqRaw = isVideo ? [] : (raw.sequence == null ? [] : raw.sequence);
   if (!Array.isArray(seqRaw)) fail(`${label}.sequence: لازم قايمة`);
   if (seqRaw.length > MAX_CLIPS - 1) fail(`${label}.sequence: أقصى ${MAX_CLIPS - 1} مشهد إضافي`);
-  const first = clipIn(ltRaw, `${label}.lottie`, ['loop', 'speed', 'transparent', 'assetsEmbedded']);
+  const first = isVideo ? null : clipIn(ltRaw, `${label}.lottie`, ['loop', 'speed', 'transparent', 'assetsEmbedded']);
   const rest = seqRaw.map((c, i) => clipIn(c, `${label}.sequence[${i}]`));
-  const clips = [first, ...rest];
+  const clips = isVideo ? [] : [first, ...rest];
   const bytes = clips.reduce((n, c) => n + c.bytes, 0);
   if (bytes > MAX_BYTES) fail(`${label}.lottie.bytes: مجموع الملفات ${bytes} أكبر من ${MAX_BYTES}`);
   const durationMs = clips.reduce((n, c) => n + c.durationMs, 0);
   if (durationMs > MAX_DURATION) fail(`${label}.lottie.durationMs: مجموع المدة ${durationMs} أكبر من ${MAX_DURATION}`);
+  const video = isVideo ? videoIn(vRaw, `${label}.video`) : { src: '', fallbackSrc: '', bytes: 0, w: 0, h: 0, durationMs: 0, loop: true, muted: true, transparent: false };
 
   const out = {
     name: str(raw.name, 60, `${label}.name`, 'أنمي'),
     role: one(raw.role, ROLES, `${label}.role`, 'idle'),
+    asset,
+    timeSlot: one(raw.timeSlot, SLOTS, `${label}.timeSlot`, 'any'),
+    fromHour: num(raw.fromHour, 0, 23, `${label}.fromHour`, 5),
+    toHour: num(raw.toHour, 0, 23, `${label}.toHour`, 11),
     status: one(raw.status, STATUS, `${label}.status`, 'draft'),
     aspect: one(raw.aspect, ASPECTS, `${label}.aspect`, '3:2'),
     fit: one(raw.fit, FITS, `${label}.fit`, 'contain'),
@@ -175,7 +227,7 @@ export function animeIn(raw, at) {
       to: hex(bgRaw.to, `${label}.bg.to`, '#0F1419'),
       angle: num(bgRaw.angle, 0, 360, `${label}.bg.angle`, 160),
     },
-    lottie: {
+    lottie: isVideo ? { src: '', bytes: 0, w: 0, h: 0, fps: 30, durationMs: 0, loop: true, speed: 1, transparent: true, assetsEmbedded: true, data: null } : {
       ...first,
       bytes,
       durationMs,
@@ -185,6 +237,7 @@ export function animeIn(raw, at) {
       assetsEmbedded: bool(ltRaw.assetsEmbedded, `${label}.lottie.assetsEmbedded`, true),
     },
     sequence: rest,
+    video,
     lottieBox: {
       x: num(boxRaw.x, 0, 100, `${label}.lottieBox.x`, 4),
       y: num(boxRaw.y, 0, 100, `${label}.lottieBox.y`, 10),
@@ -248,11 +301,11 @@ export function animeFileIn(text) {
 // التصدير: نفس الشكل بالظبط — المواصفات + كل الأنمي بملفاتها مدمجة، يتقرا لوحده بره اللوحة
 export function animeFileOut(anims, opts = {}) {
   const list = (anims || [])
-    .filter((a) => a && a.lottie && (a.lottie.data || a.lottie.src))
+    .filter((a) => a && (a.asset === 'video' ? !!(a.video && a.video.src) : !!(a.lottie && (a.lottie.data || a.lottie.src))))
     .map((a) => {
       const { createdAt, updatedAt, ...rest } = a;
       const lt = { ...(rest.lottie || {}) };
-      if (!lt.data && !lt.src) return null;
+      if (rest.asset !== 'video' && !lt.data && !lt.src) return null;
       return { id: a.id, ...rest, lottie: lt };
     })
     .filter(Boolean);
