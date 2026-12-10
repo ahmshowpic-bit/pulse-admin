@@ -335,6 +335,11 @@ export function defaultAnime(name) {
     aspect: '16:9',
     fit: 'cover',
     bannerH: 240,
+    // قص حر جوه الكارت: 0.5 = المنتصف، والتكبير من 1 ل3
+    cropX: 0.5,
+    cropY: 0.5,
+    cropScale: 1,
+    cropRotate: 0,
     bg: { type: 'solid', color: '#0B0F14', from: '#241A12', to: '#0F1419', angle: 160 },
     video: { src: '', fallbackSrc: '', bytes: 0, w: 0, h: 0, durationMs: 0, loop: true, muted: true, transparent: false },
     overlay: { enabled: false, title: '', subtitle: '', badge: '', bubble: '', color: '#FFFFFF', align: 'right', x: 96, y: 38 },
@@ -359,13 +364,42 @@ const webmAlphaOk = () => {
   } catch (e) { return false; }
 };
 
-function VideoStage({ video, playing, box, controls = false, onState = null, objectFit = 'contain' }) {
+const clamp01 = (n) => Math.max(0, Math.min(1, Number.isFinite(n) ? n : 0.5));
+// الدوران بأربع درجات بس: أقرب مضاعف لـ90
+const normRotate = (n) => {
+  const r = Number(n) || 0;
+  return ((Math.round(r / 90) * 90) % 360 + 360) % 360;
+};
+
+// قص حر: الفيديو بيملأ الكارت (cover) وبنسحب الجزء الظاهر منه.
+// cropX/cropY من 0 ل1 (نسبة موضع الفيديو) و cropScale من 1 ل3 (تكبير جوه الكارت).
+function VideoStage({ video, playing, box, controls = false, onState = null, crop = null, onCrop = null }) {
   const ref = useRef(null);
+  const wrapRef = useRef(null);
+  const dragRef = useRef(null);
+  const [dim, setDim] = useState({ w: 0, h: 0 });
   const [url, setUrl] = useState('');
   const [failed, setFailed] = useState(0); // كود خطأ الوسائط: الملف مش بيتحمّل من الرابط
   const v = video || {};
+  const px = clamp01(Number(crop && crop.x));
+  const py = clamp01(Number(crop && crop.y));
+  const pz = Math.max(1, Math.min(3, Number(crop && crop.scale) || 1));
+  const rot = normRotate(crop && crop.rotate);
+  const swapped = rot === 90 || rot === 270;
   const transparent = !!v.transparent && !!v.fallbackSrc;
   const pick = transparent && !webmAlphaOk() ? v.fallbackSrc : (v.playSrc || v.src);
+
+  // مقاس الكارت: الفريم بيدور حوالين مركزه فمحتاجين نعرف العرض والارتفاع بالبكسل
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return undefined;
+    const read = () => setDim({ w: el.clientWidth || 0, h: el.clientHeight || 0 });
+    read();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -395,32 +429,85 @@ function VideoStage({ video, playing, box, controls = false, onState = null, obj
 
   return (
     // الفيديو بيملأ الكارت كله — بلوك lottieBox بتاع الحركات مش بيخصه
-    <div className="ar-lottie" style={{ inset: 0, width: '100%', height: '100%' }}>
-      <video
-        ref={ref}
-        className="ar-video"
-        style={{ objectFit: objectFit || (controls ? 'contain' : 'cover') }}
-        src={url || undefined}
-        poster={v.poster || undefined}
-        controls={controls}
-        onLoadedMetadata={report}
-        onLoadedData={() => { setFailed(0); report(); }}
-        onError={() => {
-          const el = ref.current;
-          const code = (el && el.error && el.error.code) || -1;
-          setFailed(code);
-          if (onState) onState({ error: code, blocked: false, playing: false });
+    <div
+      ref={wrapRef}
+      className="ar-lottie"
+      style={{ inset: 0, width: '100%', height: '100%', overflow: 'hidden', touchAction: onCrop ? 'none' : undefined, cursor: onCrop ? 'grab' : undefined }}
+      onPointerDown={onCrop ? (e) => {
+        dragRef.current = { sx: e.clientX, sy: e.clientY, cx: px, cy: py };
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) { /* مش مدعوم */ }
+      } : undefined}
+      onPointerMove={onCrop ? (e) => {
+        const d = dragRef.current;
+        const el = ref.current;
+        if (!d || !el || !dim.w || !dim.h) return;
+        const vw = el.videoWidth || 0;
+        const vh = el.videoHeight || 0;
+        if (!vw || !vh) return;
+        // الفريم بيتدور حوالين مركزه، فمساحة السحب بتتحسب على مقاسه قبل الدوران
+        const ew = swapped ? dim.h : dim.w;
+        const eh = swapped ? dim.w : dim.h;
+        const fit = Math.max(ew / vw, eh / vh) * pz;
+        const overX = Math.max(0, vw * fit - ew);
+        const overY = Math.max(0, vh * fit - eh);
+        const dx = e.clientX - d.sx;
+        const dy = e.clientY - d.sy;
+        // حركة الماوس على الشاشة بتتحول لمحاور الفيديو بعد الدوران
+        let lx = dx, ly = dy;
+        if (rot === 90) { lx = dy; ly = -dx; } else if (rot === 180) { lx = -dx; ly = -dy; } else if (rot === 270) { lx = -dy; ly = dx; }
+        const nx = overX > 0.5 ? clamp01(d.cx - lx / overX) : px;
+        const ny = overY > 0.5 ? clamp01(d.cy - ly / overY) : py;
+        if (nx !== px || ny !== py) onCrop({ x: nx, y: ny });
+      } : undefined}
+      onPointerUp={onCrop ? (e) => { dragRef.current = null; try { e.currentTarget.releasePointerCapture(e.pointerId); } catch (er) { /* خلاص */ } } : undefined}
+      onPointerCancel={onCrop ? () => { dragRef.current = null; } : undefined}
+    >
+      <div
+        className="ar-vframe"
+        style={{
+          position: 'absolute',
+          // الفريم بيدور حوالين مركزه، فبيتوسّط الكارت قبل الدوران (الأبعاد متبدّلة عند 90/270)
+          left: (dim.w - (swapped ? dim.h : dim.w)) / 2,
+          top: (dim.h - (swapped ? dim.w : dim.h)) / 2,
+          width: swapped ? (dim.h || '100%') : '100%',
+          height: swapped ? (dim.w || '100%') : '100%',
+          transform: rot ? `rotate(${rot}deg)` : undefined,
+          transformOrigin: '50% 50%',
+          overflow: 'hidden',
         }}
-        onPlaying={() => onState && onState({ playing: true, blocked: false })}
-        onPause={() => onState && onState({ playing: false })}
-        muted={v.muted !== false}
-        loop={v.loop !== false}
-        playsInline
-        autoPlay={playing}
-        preload="auto"
-        disablePictureInPicture
-        disableRemotePlayback
-      />
+      >
+        <video
+          ref={ref}
+          className="ar-video"
+          style={{
+            objectFit: 'cover',
+            objectPosition: `${px * 100}% ${py * 100}%`,
+            transform: pz > 1 ? `scale(${pz})` : undefined,
+            transformOrigin: `${px * 100}% ${py * 100}%`,
+            pointerEvents: 'none',
+          }}
+          src={url || undefined}
+          poster={v.poster || undefined}
+          controls={controls && !onCrop}
+          onLoadedMetadata={report}
+          onLoadedData={() => { setFailed(0); report(); }}
+          onError={() => {
+            const el = ref.current;
+            const code = (el && el.error && el.error.code) || -1;
+            setFailed(code);
+            if (onState) onState({ error: code, blocked: false, playing: false });
+          }}
+          onPlaying={() => onState && onState({ playing: true, blocked: false })}
+          onPause={() => onState && onState({ playing: false })}
+          muted={v.muted !== false}
+          loop={v.loop !== false}
+          playsInline
+          autoPlay={playing}
+          preload="auto"
+          disablePictureInPicture
+          disableRemotePlayback
+        />
+      </div>
       {failed ? <div className="ar-vfail">الفيديو مش بيتحمّل (كود {failed})</div> : null}
     </div>
   );
@@ -444,7 +531,7 @@ function useReducedMotion() {
   return reduced;
 }
 
-export default function AnimeCard({ anim, playing = true, className = '', heightPx = null, onCycle = null, videoControls = false, onVideoState = null }) {
+export default function AnimeCard({ anim, playing = true, className = '', heightPx = null, onCycle = null, videoControls = false, onVideoState = null, onCropChange = null }) {
   const ref = useRef(null);
   const [w, setW] = useState(0);
   const [h, setH] = useState(0);
@@ -513,7 +600,8 @@ export default function AnimeCard({ anim, playing = true, className = '', height
           playing={active}
           box={box}
           controls={videoControls}
-          objectFit="contain"
+          crop={{ x: anim && anim.cropX, y: anim && anim.cropY, scale: anim && anim.cropScale, rotate: anim && anim.cropRotate }}
+          onCrop={onCropChange}
           onState={(st) => { if (onVideoState) onVideoState(st || {}); }}
         />
       </div>

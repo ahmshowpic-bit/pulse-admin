@@ -254,7 +254,15 @@ export default function AnimeEditor() {
         <div className="an-col">
           <div className="an-coltitle">المعاينة — زي ما بتظهر في التطبيق</div>
           <div className="an-stagebox">
-            <AnimeCard key={`${a.aspect}-${a.fit}-${nonce}`} anim={preview} playing={playing && hasFile} heightPx={Number(a.bannerH) || 240} videoControls onVideoState={onVidState} />
+            <AnimeCard
+              key={`${a.aspect}-${nonce}`}
+              anim={preview}
+              playing={playing && hasFile}
+              heightPx={Number(a.bannerH) || 240}
+              videoControls
+              onVideoState={onVidState}
+              onCropChange={(p) => up({ cropX: Math.round(p.x * 1000) / 1000, cropY: Math.round(p.y * 1000) / 1000 })}
+            />
             {blocked ? (
               <button className="an-bigplay" onClick={() => { setBlocked(false); setPlaying(true); setNonce((n) => n + 1); }}>▶ شغّل الفيديو</button>
             ) : null}
@@ -327,6 +335,26 @@ export default function AnimeEditor() {
         <div className="an-col">
           <div className="an-coltitle">ارتفاع الكارت في التطبيق: <b>{a.bannerH}px</b></div>
           <input className="an-range" type="range" min={120} max={420} step={4} value={Number(a.bannerH) || 240} onChange={(e) => up({ bannerH: Number(e.target.value) })} />
+          <div className="an-divider" />
+          <div className="an-coltitle">القص والتكبير جوه الكارت</div>
+          <div className="muted">اسحب الفيديو في المعاينة عشان تختار الجزء اللي يبان — الفيديو دايمًا مالي الكارت، مفيش فراغ. لو الفيديو عرضي والكارت طويل، زوّد التكبير الأول عشان تقدر تحركه لفوق وتحت.</div>
+          <div className="an-geo" style={{ marginTop: 8 }}>
+            <label>تكبير <b>{Math.round((Number(a.cropScale) || 1) * 100) / 100}×</b>
+              <input className="an-range" type="range" min={1} max={3} step={0.05} value={Number(a.cropScale) || 1} onChange={(e) => up({ cropScale: Math.round((Number(e.target.value) || 1) * 100) / 100 })} />
+            </label>
+            <label>الموضع أفقي <b>{Math.round((Number(a.cropX) || 0.5) * 100)}٪</b>
+              <input className="an-range" type="range" min={0} max={1} step={0.01} value={Number(a.cropX) || 0.5} onChange={(e) => up({ cropX: Math.round((Number(e.target.value) || 0) * 100) / 100 })} />
+            </label>
+            <label>الموضع رأسي <b>{Math.round((Number(a.cropY) || 0.5) * 100)}٪</b>
+              <input className="an-range" type="range" min={0} max={1} step={0.01} value={Number(a.cropY) || 0.5} onChange={(e) => up({ cropY: Math.round((Number(e.target.value) || 0) * 100) / 100 })} />
+            </label>
+          </div>
+          <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+            <button className="btn small ghost" onClick={() => up({ cropX: 0.5, cropY: 0.5, cropScale: 1 })}>رجّع للمنتصف</button>
+            <button className="btn small ghost" onClick={() => up({ cropScale: Math.min(3, Math.round(((Number(a.cropScale) || 1) + 0.25) * 100) / 100) })}>+ تكبير</button>
+            <button className="btn small ghost" onClick={() => up({ cropScale: Math.max(1, Math.round(((Number(a.cropScale) || 1) - 0.25) * 100) / 100) })}>− تصغير</button>
+            <button className="btn small ghost rotbtn" onClick={() => up({ cropRotate: ((Number(a.cropRotate) || 0) + 90) % 360 })}>لف 90° <b>{Number(a.cropRotate) || 0}°</b></button>
+          </div>
           <div className="an-divider" />
           <div className="an-coltitle">الترتيب لو فيه أكتر من إعلان ظاهر</div>
           <input className="finput an-num" type="number" min={1} max={20} value={Number(a.placement.order) || 1} onChange={(e) => upIn('placement', { order: Math.min(20, Math.max(1, Number(e.target.value) || 1)) })} />

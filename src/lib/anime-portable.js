@@ -151,7 +151,17 @@ const OV_KEYS = ['enabled', 'title', 'subtitle', 'badge', 'bubble', 'color', 'al
 const ROLES = ['greeting', 'idle'];
 const PLACE_KEYS = ['surface', 'order'];
 const SRC_KEYS = ['author', 'license', 'url'];
-const ANIME_KEYS = ['id', 'name', 'role', 'asset', 'timeSlot', 'fromHour', 'toHour', 'status', 'aspect', 'fit', 'bannerH', 'bg', 'video', 'overlay', 'placement', 'source', 'createdAt', 'updatedAt', 'logic'];
+const ANIME_KEYS = ['id', 'name', 'role', 'asset', 'timeSlot', 'fromHour', 'toHour', 'status', 'aspect', 'fit', 'bannerH', 'cropX', 'cropY', 'cropScale', 'cropRotate', 'bg', 'video', 'overlay', 'placement', 'source', 'createdAt', 'updatedAt', 'logic'];
+
+// التدوير المسموح: 0 / 90 / 180 / 270 — أي رقم تاني بيتقرّب لأقرب واحدة
+function rot90(v, label) {
+  if (v == null || v === '') return 0;
+  const n = Number(v);
+  if (!Number.isFinite(n)) fail(`${label}: لازم 0 أو 90 أو 180 أو 270`);
+  const snapped = ((Math.round(n / 90) * 90) % 360 + 360) % 360;
+  if ([0, 90, 180, 270].indexOf(snapped) === -1) fail(`${label}: لازم 0 أو 90 أو 180 أو 270`);
+  return snapped;
+}
 
 export function animeIn(raw, at) {
   const label = at == null ? 'الأنمي' : `animations[${at}]`;
@@ -182,6 +192,12 @@ export function animeIn(raw, at) {
     aspect: one(raw.aspect, ASPECTS, `${label}.aspect`, '16:9'),
     fit: one(raw.fit, FITS, `${label}.fit`, 'cover'),
     bannerH: num(raw.bannerH, 120, 420, `${label}.bannerH`, 240),
+    // قص حر جوه كارت البانر: الموضع 0..1 والتكبير 1..3
+    cropX: num(raw.cropX, 0, 1, `${label}.cropX`, 0.5),
+    cropY: num(raw.cropY, 0, 1, `${label}.cropY`, 0.5),
+    cropScale: num(raw.cropScale, 1, 3, `${label}.cropScale`, 1),
+    // التدوير: أربع درجات بس (0/90/180/270)
+    cropRotate: rot90(raw.cropRotate, `${label}.cropRotate`),
     bg: {
       type: one(bgRaw.type, BGS, `${label}.bg.type`, 'solid'),
       color: hex(bgRaw.color, `${label}.bg.color`, '#0B0F14'),
@@ -255,7 +271,7 @@ export function animLogic(a, opts = {}) {
   const briefAr = [
     `إعلان «${nameAr}» — ${hasVideo ? 'فيديو' : 'صورة/خلفية'} بيظهر في بانر الرئيسية.`,
     `دوره ${roleAr}، ووقت ظهوره ${slotAr} (${win}).`,
-    `النسبة ${(a && a.aspect) || '16:9'} والملء ${(a && a.fit) === 'cover' ? 'يغطي الكادر' : 'يدخل بالكامل'}، وارتفاع الكارت ${Number(a && a.bannerH) || 240} بكسل.`,
+    `النسبة ${(a && a.aspect) || '16:9'}، الفيديو بيملأ الكارت بالكامل (قص حر) وارتفاع الكارت ${Number(a && a.bannerH) || 240} بكسل، والجزء الظاهر من الفيديو عند ${Math.round((Number(a && a.cropX) || 0.5) * 100)}٪ أفقياً و${Math.round((Number(a && a.cropY) || 0.5) * 100)}٪ رأسياً بتكبير ${Number(a && a.cropScale) || 1}${Number(a && a.cropRotate) ? `، والفيديو متدوّر ${Number(a.cropRotate)} درجة` : ''}.`,
     hasVideo ? `مدته ${Math.round(totalMs / 100) / 10} ثانية بمقاس ${Number(vd.w) || 0}×${Number(vd.h) || 0}.` : 'مفيش فيديو — صورة وخلفية بس.',
     texts.length ? `النصوص اللي المفروض تبقى جوه الفيديو: ${texts.join(' · ')}.` : 'من غير نص على الكادر.',
     `الألوان: خلفية ${bgColor}، ونص ${textColor}.`,
@@ -263,7 +279,7 @@ export function animLogic(a, opts = {}) {
   const briefEn = [
     `Ad "${nameAr}" — ${hasVideo ? 'video' : 'image/background'} shown as the home banner slide.`,
     `Role: ${(a && a.role) || 'idle'}; schedule: ${(a && a.timeSlot) || 'any'} (${win}).`,
-    `Aspect ${(a && a.aspect) || '16:9'}, fit ${(a && a.fit) || 'cover'}, card height ${Number(a && a.bannerH) || 240}px.`,
+    `Aspect ${(a && a.aspect) || '16:9'}, video fills the card (free crop), card height ${Number(a && a.bannerH) || 240}px, visible crop at ${Math.round((Number(a && a.cropX) || 0.5) * 100)}% x / ${Math.round((Number(a && a.cropY) || 0.5) * 100)}% y, zoom ${Number(a && a.cropScale) || 1}${Number(a && a.cropRotate) ? `, rotated ${Number(a.cropRotate)}deg` : ''}.`,
     hasVideo ? `${Math.round(totalMs / 100) / 10}s long at ${Number(vd.w) || 0}x${Number(vd.h) || 0}.` : 'No video; image and background only.',
     texts.length ? `Text that must sit inside the video: ${texts.join(' | ')}.` : 'No text on the frame.',
     `Colors: background ${bgColor}, text ${textColor}.`,
@@ -318,7 +334,10 @@ export function animLogic(a, opts = {}) {
       loop: vd.loop !== false,
       speed: 1,
       aspect: (a && a.aspect) || '16:9',
-      fit: (a && a.fit) || 'cover',
+      fit: 'cover',
+      cardHeightPx: Number(a && a.bannerH) || 240,
+      // القص الحر: 0.5 = المنتصف، والتكبير من 1 ل3
+      crop: { x: Number(a && a.cropX) || 0.5, y: Number(a && a.cropY) || 0.5, scale: Number(a && a.cropScale) || 1, rotate: Number(a && a.cropRotate) || 0 },
       placement: { surface: (a && a.placement && a.placement.surface) || 'home-hero', order: Number(a && a.placement && a.placement.order) || 1 },
     },
     specs: {
