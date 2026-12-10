@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useRequestsFeed } from '../lib/feed';
 import { fmt, cleanText, waHref } from '../lib/util';
-import { db, ref, push, set } from '../firebase';
+import { auth, db, ref, push, set } from '../firebase';
 
 // ── الحالات حسب القسم ──────────────────────────────────────────────
 // كل قسم ليه حالاته المناسبة: «بيتصلح» مالهاش معنى في جراب، و«اتسلّم» مالهاش معنى في صيانة.
@@ -42,6 +42,27 @@ async function notifyOrderReady(visitorId, type) {
   });
 }
 
+
+// إشعار لصاحب الطلب بس (مش بث للجميع): نفس قناة offers_v3 ونفس شكل رسالة البث،
+// فالصوت وشاشة القفل زي ما هما. لو العميل مالوش توكن مسجل، الفانكشن بترجع skipped
+// والحفظ بيكمل عادي — الإشعار عمره ما يكسر حفظ الرد.
+async function notifyOne(visitorId, title, body, dest) {
+  try {
+    if (!visitorId) return false;
+    const u = auth.currentUser;
+    if (!u) return false;
+    const idToken = await u.getIdToken();
+    const res = await fetch('/api/send-push', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify({ action: 'one', visitorId, title, body, dest: dest || '' }),
+    });
+    if (!res.ok) return false;
+    const d = await res.json().catch(() => ({}));
+    return Number(d.sent || 0) > 0;
+  } catch (e) { return false; }
+}
+
 // طلب واحد: ملخص من الـ feed، والتفاصيل الكاملة بتتجاب عند الفتح بس
 function Row({ item, patchEntry, deleteEntry, getFull, showType }) {
   const [open, setOpen] = useState(false);
@@ -66,8 +87,11 @@ function Row({ item, patchEntry, deleteEntry, getFull, showType }) {
     setBusy(true);
     try {
       const fin = finalStatusOf(item.type);
-      await patchEntry(item, { reply: cleanText(draft, 300), status: fin });
+      const replyText = cleanText(draft, 300);
+      await patchEntry(item, { reply: replyText, status: fin });
       if (st !== fin) await notifyOrderReady(item.visitorId, item.type).catch(() => {});
+      // إشعار بوش لصاحب الطلب بس بنص الرد (أول ٦٠ حرف) — مش هيوقف الحفظ لو فشل
+      if (replyText) await notifyOne(item.visitorId, 'رد جديد على طلبك', String(replyText).slice(0, 60), 'tab:requests');
       setOpen(false);
     } catch (e) { /* تجاهل */ }
     setBusy(false);

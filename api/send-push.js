@@ -85,6 +85,8 @@ export default async function handler(req, res) {
   const safeDest = /^(tab|cat|offer):[^\s]{0,60}$/.test(String(dest || '')) ? String(dest) : '';
   const isList = action === 'list';
   const isRemove = action === 'remove';
+  // إشعار لعميل واحد بس (الرد على طلبه) — بالـvisitorId مش للكل
+  const isOne = action === 'one';
   if (!isList && !isRemove && (!title || !body)) return res.status(400).json({ error: 'العنوان والنص مطلوبين' });
   const finalTitle = test ? `[تجربة] ${title}` : title;
 
@@ -144,9 +146,18 @@ export default async function handler(req, res) {
   const entries = [...latest.values(), ...loose];
   const list = entries.map(([k, v]) => ({ key: k, name: v.name || '', platform: v.platform || '', deviceModel: v.deviceModel || '', updatedAt: v.updatedAt || 0 }));
   if (isList) return res.json({ devices: entries.length, pruned, list });
+
+  // عميل واحد: نفس التوكن المسجل لصاحبه بس. لو مالوش توكن، بنرجّع skipped من غير أي إرسال.
+  let targets = entries;
+  if (isOne) {
+    const vid = String((req.body && req.body.visitorId) || '').trim();
+    if (!vid) return res.status(400).json({ error: 'visitorId مطلوب' });
+    targets = entries.filter(([, v]) => String(v.visitorId || '') === vid);
+    if (!targets.length) return res.json({ sent: 0, pruned, devices: 0, skipped: 'no-token' });
+  }
   const fcmUrl = `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`;
 
-  await Promise.all(entries.map(async ([key, v]) => {
+  await Promise.all(targets.map(async ([key, v]) => {
     try {
       const r = await fetch(fcmUrl, {
         method: 'POST',
@@ -185,5 +196,6 @@ export default async function handler(req, res) {
     } catch (e) { /* جهاز واحد فشل مش هيوقف الباقي */ }
   }));
 
+  if (isOne) return res.json({ sent, pruned, devices: targets.length });
   return res.json({ sent, pruned, total: entries.length, devices: entries.length, list: list.filter((d) => true) });
 }
