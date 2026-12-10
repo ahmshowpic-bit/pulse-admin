@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { db, ref, set } from '../firebase';
+import { db, ref, set, get } from '../firebase';
 import { useNodeState } from '../hooks';
 import AnimeCard, { defaultAnime, lottieMeta, animeClips, animeTotalMs, animeAsset, inSlot, slotOptions, slotLabel, slotWindow, slotCenter, normalizeSlots, ASPECTS, FITS } from '../anim-renderer';
 import { animeIn, lottieDataIn, byteLen, KB } from '../lib/anime-portable';
@@ -179,6 +179,19 @@ export default function AnimeEditor() {
       const { id: drop, ...value } = animeIn({ ...fixed, id: 'x' }).value;
       await set(ref(db, `animations/${id}`), { ...value, createdAt: (rec && rec.createdAt) || Date.now(), updatedAt: Date.now() });
       await touch();
+      // تأكيد الحفظ: نقرا المستند تاني من السيرفر ونقارن المهم قبل ما نقول «اتحفظ»
+      const snap = await get(ref(db, `animations/${id}`));
+      const back = snap.exists() ? snap.val() : null;
+      if (!back) throw new Error('المستند مش موجود على السيرفر بعد الحفظ');
+      const same = (x, y) => String(x == null ? '' : x) === String(y == null ? '' : y);
+      const diffs = [];
+      if (!same(back.name, value.name)) diffs.push('الاسم');
+      if (!same(back.status, value.status)) diffs.push('الحالة');
+      if (!same(back.video && back.video.src, value.video && value.video.src)) diffs.push('رابط الفيديو');
+      if (!same(back.video && back.video.playSrc, value.video && value.video.playSrc)) diffs.push('رابط التشغيل');
+      if (!same(back.video && back.video.publicId, value.video && value.video.publicId)) diffs.push('ملف الفيديو');
+      if (diffs.length) throw new Error(`السيرفر رجّع قيم مختلفة في: ${diffs.join('، ')}`);
+      reload();
       setDirty(false);
       // الأصل بقى جزء من السجل — نشيل السجل المؤقت
       clearPending(pendRef.current.main); clearPending(pendRef.current.fb);

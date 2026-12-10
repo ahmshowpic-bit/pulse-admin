@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { db, ref, push, set, update, remove } from '../firebase';
+import { db, ref, push, set, update, remove, get } from '../firebase';
 import { useNodeState } from '../hooks';
 import AnimeCard, { defaultAnime, animeReady, slotLabel, normalizeSlots } from '../anim-renderer';
 import AnimeSlots from './AnimeSlots';
@@ -54,7 +54,10 @@ export default function Anime() {
     setBusy(id);
     try {
       await update(ref(db, `animations/${id}`), { status, updatedAt: Date.now() });
+      const chk = await get(ref(db, `animations/${id}`));
+      if (!chk.exists() || (chk.val() || {}).status !== status) throw new Error('الحالة مش اتغيرت على السيرفر');
       await touch();
+      reload();
       flash(status === 'live' ? 'بقى ظاهر في التطبيق ✓' : 'اتوقف ✓');
     } catch (e) { setErr('تغيير الحالة ما تمش.'); }
     setBusy('');
@@ -66,7 +69,10 @@ export default function Anime() {
       const { id: drop, createdAt: c, updatedAt: u, ...rest } = a;
       const k = push(ref(db, 'animations')).key;
       await set(ref(db, `animations/${k}`), { ...rest, name: `${String(a.name || 'إعلان').slice(0, 52)} (نسخة)`, status: 'draft', createdAt: Date.now(), updatedAt: Date.now() });
+      const chk = await get(ref(db, `animations/${k}`));
+      if (!chk.exists()) throw new Error('النسخة مش اتحفظت على السيرفر');
       await touch();
+      reload();
       flash('اتعملت نسخة مسودة ✓');
     } catch (e) { setErr('النسخ ما تمش.'); }
     setBusy('');
@@ -117,7 +123,11 @@ export default function Anime() {
     setBusy(a.id);
     try {
       await remove(ref(db, `animations/${a.id}`));
+      // تأكيد المسح: لو المستند لسه موجود على السيرفر يبقى المسح فشل — ممنوع نقول «اتمسح ✓»
+      const check = await get(ref(db, `animations/${a.id}`));
+      if (check.exists()) throw new Error('الإعلان لسه موجود على السيرفر');
       await touch();
+      reload();
       // أصول Cloudinary بتاعة الأنمي تمسح معاه — إلا لو معرّف مستخدم في سجل تاني
       const others = { ...(node || {}) };
       delete others[a.id];
