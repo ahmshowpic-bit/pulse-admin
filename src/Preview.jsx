@@ -1,21 +1,21 @@
 import React from 'react';
 import { DESTS } from './defaults';
-
-const destLabel = (d) => (DESTS.find(([k]) => k === (d || '')) || DESTS[0])[1];
-
-function Phone({ children, label }) {
-  return (
-    <div className="pv">
+const destLabel = d => (DESTS.find(([k]) => k === (d || '')) || DESTS[0])[1];
+function Phone({
+  children,
+  label
+}) {
+  return <div className="pv">
       <div className="pv-label">{label}</div>
       <div className="pv-phone">{children}</div>
-    </div>
-  );
+    </div>;
 }
-
-/* معاينة الإشعار على شاشة الموبايل */
-export function PushPreview({ title, body, dest }) {
-  return (
-    <Phone label="كده هيظهر على موبايل العميل">
+export function PushPreview({
+  title,
+  body,
+  dest
+}) {
+  return <Phone label="كده هيظهر على موبايل العميل">
       <div className="pv-lock">
         <div className="pv-clock">9:41</div>
         <div className="pv-notif">
@@ -29,6 +29,5 @@ export function PushPreview({ title, body, dest }) {
         </div>
       </div>
       <div className="pv-sec">لما يدوس: <b>{destLabel(dest)}</b></div>
-    </Phone>
-  );
+    </Phone>;
 }

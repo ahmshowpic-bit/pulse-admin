@@ -3,10 +3,11 @@ import { ProductCard } from './components/Products';
 import ProductDetails from './components/ProductDetails';
 import { DEFAULT_SETTINGS } from './defaults';
 import './appview.css';
-
-/* معاينة المنتج بنفس مكوّنات التطبيق: الكارت + صفحة التفاصيل، بنفس الأنماط بالظبط.
-   اللي بيتكتب في الفورم بيظهر هنا زي ما العميل هيشوفه. */
-export default function AppProductPreview({ form, settings, compact }) {
+export default function AppProductPreview({
+  form,
+  settings,
+  compact
+}) {
   const p = {
     name: form.name || 'اسم المنتج',
     price: form.price || '0',
@@ -21,11 +22,10 @@ export default function AppProductPreview({ form, settings, compact }) {
     color: form.color,
     warranty: form.warranty,
     battery: form.battery,
-    details: form.details,
+    details: form.details
   };
   const st = settings || DEFAULT_SETTINGS;
-  return (
-    <div className={`pvapp${compact ? ' compact' : ''}`}>
+  return <div className={`pvapp${compact ? ' compact' : ''}`}>
       <div className="pvapp-title">كده هيظهر في التطبيق</div>
       <div className="pvapp-phone">
         <div className="appview">
@@ -36,6 +36,5 @@ export default function AppProductPreview({ form, settings, compact }) {
         </div>
       </div>
       <div className="pvapp-note">نفس كود التطبيق — مفيش رسمة لوحدها.</div>
-    </div>
-  );
+    </div>;
 }

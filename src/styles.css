@@ -1,4 +1,4 @@
-/* لوحة المتخصص ستور — الشكل الجديد: تباين قوي، هوية المحل، من غير زجاج ولا تدرجات */
+
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap');
 
 :root {
@@ -31,7 +31,7 @@ button { font: inherit; cursor: pointer; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
 
-/* ── الهيكل ── */
+
 .shell { display: flex; min-height: 100vh; }
 .side { width: 230px; flex: none; background: var(--dark); color: #D8DBE0; padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; }
 .brand { font-weight: 700; font-size: 20px; color: #fff; padding: 6px 10px 16px; }
@@ -63,7 +63,7 @@ button { font: inherit; cursor: pointer; }
 .logoutbtn { border: 1px solid var(--line2); background: var(--card); color: var(--sub); border-radius: 11px; padding: 8px 14px; font-size: 13px; }
 .side-out { margin-top: auto; background: transparent; border-color: #2A323A; color: #AEB4BB; width: 100%; }
 
-/* ── مكوّنات ── */
+
 .formcard, .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; margin-bottom: 10px; }
 .formcard { display: flex; flex-direction: column; gap: 12px; }
 .formcard h3 { font-size: 16.5px; }
@@ -88,7 +88,7 @@ button { font: inherit; cursor: pointer; }
 .sectiontitle { font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 600; font-size: 15.5px; margin: 18px 2px 10px; }
 .empty { text-align: center; color: var(--faint); padding: 26px 10px; font-size: 13.5px; }
 
-/* إحصائيات "اليوم" */
+
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 @media (max-width: 560px) { .stats { grid-template-columns: repeat(2, 1fr); } }
 .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 13px 12px; text-decoration: none; color: var(--text); }
@@ -97,7 +97,7 @@ button { font: inherit; cursor: pointer; }
 .stat.hot { border-color: var(--acc); }
 .stat.hot b { color: var(--acc); }
 
-/* الطلبات */
+
 .req { display: block; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; margin-bottom: 8px; text-decoration: none; color: var(--text); }
 .req.link:hover { border-color: var(--line2); }
 .req.open { border-color: var(--acc); }
@@ -125,7 +125,7 @@ button { font: inherit; cursor: pointer; }
 .chip { border: 1px solid var(--line2); background: var(--card); border-radius: 99px; padding: 7px 15px; font-size: 13px; }
 .chip.on { background: var(--dark); color: #fff; }
 
-/* المنتجات والأكواد */
+
 .prodrow { display: flex; align-items: center; gap: 12px; }
 .prodthumb { width: 54px; height: 54px; flex: none; border-radius: 12px; background: #F0EDE7 center/cover no-repeat; border: 1px solid var(--line); }
 .price { font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 700; color: var(--acc); font-size: 14.5px; }
@@ -133,14 +133,14 @@ button { font: inherit; cursor: pointer; }
 .codeitem { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 11px 14px; margin-bottom: 8px; }
 .code { direction: ltr; font-family: 'IBM Plex Sans Arabic', monospace; font-weight: 600; color: var(--acc); font-size: 14px; background: #FDEAE0; padding: 3px 10px; border-radius: 8px; }
 
-/* تسجيل الدخول */
+
 .loginbox { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
 .loginbox .card { max-width: 380px; width: 100%; text-align: center; padding: 30px 24px; }
 .loginbtn { width: 100%; margin-top: 14px; }
 .denied { background: #FDEAEA; color: var(--bad); border-radius: 11px; padding: 10px; font-size: 13px; margin-top: 10px; }
 .big { font-size: 15px; }
 
-/* معاينة الموبايل (زي ما هي) */
+
 .pvwrap { display: grid; grid-template-columns: minmax(0, 1fr) 430px; gap: 16px; align-items: start; }
 .pvwrap > .pv { position: sticky; top: 16px; }
 .pv { background: #F6F5F2; border-radius: 20px; padding: 12px; box-shadow: inset 0 0 0 1px rgba(20,22,25,.08); }
@@ -196,13 +196,13 @@ button { font: inherit; cursor: pointer; }
   .pvwrap > .pv { position: static; order: -1; }
 }
 
-/* معاينة عرض الصورة */
+
 .pv-slide.img { padding: 0; min-height: 168px; background: #EDEBE7 center/cover no-repeat; position: relative; display: flex; align-items: center; justify-content: center; }
 .pv-slide.img .pv-ph { color: #4E555D; font-size: 12px; font-weight: 700; }
 .pv-cap { position: absolute; inset: auto 0 0 0; padding: 22px 12px 10px; background: linear-gradient(to top, rgba(8,10,12,.72), rgba(8,10,12,.3) 55%, rgba(8,10,12,0)); }
 .pv-cap span { color: #fff; font-size: 13px; font-weight: 700; line-height: 1.5; }
 
-/* ===== v31: رفع الصور + قص + نسبة تقدم ===== */
+
 .uploader { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .uok { color: var(--ok); background: var(--okbg); border-radius: 99px; padding: 3px 11px; font-size: 12.5px; font-weight: 700; }
 .cropbox { background: #FBFAF8; border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; max-width: 460px; }
@@ -222,7 +222,7 @@ button { font: inherit; cursor: pointer; }
 .editing { background: #FDF0E8; color: var(--acc); border-radius: 99px; padding: 3px 12px; font-size: 12.5px; font-weight: 700; }
 .finput:disabled { background: #F1EFEA; color: var(--sub); border-color: var(--line); cursor: not-allowed; }
 
-/* ===== v31: تحسين الشكل ===== */
+
 .formcard { box-shadow: 0 1px 2px rgba(20,22,25,.04); }
 .formcard > div + div { margin-top: 2px; }
 .flabel { letter-spacing: 0; font-weight: 600; color: var(--text); }
@@ -240,15 +240,15 @@ button { font: inherit; cursor: pointer; }
   .cropbox { max-width: 100%; }
 }
 
-/* ── وضع التعديل (قفل/فتح) — الأعطال وأكواد الشركات ── */
+
 .lockbar { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; margin-bottom: 14px; }
 .lockbar.on { background: #FFF7ED; border-color: #F5C79A; }
 .lockic { width: 34px; height: 34px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; background: #F1EFEA; flex: none; }
 .lockbar.on .lockic { background: #FDE7CF; }
 .lockbar b { display: block; font-size: 13.5px; }
-/* ===== v34: تخطيط للشاشة الكبيرة + الأقسام + معاينة التطبيق ===== */
 
-/* الشاشة الكبيرة: الصفحات اللي فيها أقسام/جداول بتاخد العرض كله */
+
+
 .main.wide { max-width: 1280px; }
 
 .pagehead { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 6px 0 14px; }
@@ -259,7 +259,7 @@ button { font: inherit; cursor: pointer; }
 .segbtn { border: 0; background: transparent; font-family: inherit; font-size: 13px; font-weight: 600; color: var(--sub); padding: 8px 14px; border-radius: 9px; cursor: pointer; }
 .segbtn.on { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(20,22,25,.10); }
 
-/* الأقسام: كروت جانب بعض على الشاشة الكبيرة، وكارت واحد على الموبايل */
+
 .sections { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; align-items: start; }
 .gcard { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
 .ghead { display: flex; align-items: center; gap: 8px; padding: 12px 14px; background: #FBFAF8; border-bottom: 1px solid var(--line); cursor: pointer; }
@@ -271,7 +271,7 @@ button { font: inherit; cursor: pointer; }
 .gbody { padding: 4px 0; }
 .gempty { padding: 16px 14px; color: var(--faint); font-size: 12.8px; }
 
-/* سطر طلب جوه القسم */
+
 .rrow { border-bottom: 1px solid #F4F1EC; }
 .rrow:last-child { border-bottom: 0; }
 .rline { display: flex; align-items: center; gap: 9px; padding: 11px 14px; cursor: pointer; }
@@ -290,12 +290,12 @@ button { font: inherit; cursor: pointer; }
 .rphone { font-size: 12.5px; color: var(--sub); margin-bottom: 8px; }
 .rbody .finput { margin-bottom: 8px; }
 
-/* منتج جوه قسم */
+
 .pitem { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-bottom: 1px solid #F4F1EC; }
 .pitem:last-child { border-bottom: 0; }
 .pitem h4 { font-size: 13.5px; }
 
-/* معاينة التطبيق: الموبايل بعرضه الحقيقي جنب اللوحة */
+
 .appprev { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 18px; align-items: start; }
 .phonebox { width: 390px; max-width: 100%; border: 1px solid var(--line2); border-radius: 26px; background: #fff; box-shadow: 0 10px 30px rgba(20,22,25,.10); overflow: hidden; }
 .phonetop { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px 6px; font-size: 10.5px; color: var(--faint); border-bottom: 1px solid var(--line); }
@@ -325,7 +325,7 @@ button { font: inherit; cursor: pointer; }
   .phonescroll { height: 620px; }
 }
 
-/* معاينة المنتج بمكوّنات التطبيق جوه فورم المنتجات */
+
 .pvapp { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; align-self: start; }
 .pvapp-title { font-size: 12.5px; font-weight: 700; color: var(--sub); margin: 0 2px 8px; }
 .pvapp-phone { width: 100%; max-width: 390px; margin-inline: auto; border: 1px solid var(--line2); border-radius: 20px; overflow: hidden; background: #fff; }
@@ -335,12 +335,12 @@ button { font: inherit; cursor: pointer; }
 .countline b { font-size: 17px; color: var(--text); }
 .countline b.acc { color: var(--acc); }
 
-/* v34.1: زرار «رد» ظاهر في كل سطر طلب */
+
 .rreply { flex: none; font: inherit; font-size: 11.5px; font-weight: 700; line-height: 1; color: #fff; background: var(--acc); border: 0; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
 .rreply:hover { filter: brightness(.94); }
 .rreply.on { background: #EFEDE8; color: var(--sub); }
 
-/* v34.1: إطار معاينة المنتج — مفيش نص مقطوع عند الحد، والمكان الفاضي بيقول «مفيش صورة» */
+
 .pvapp-phone { position: relative; }
 .pvapp-phone .appview { scroll-snap-type: y proximity; padding-bottom: 40px; }
 .pvapp-phone .appview > * { scroll-snap-align: start; }
@@ -358,36 +358,36 @@ button { font: inherit; cursor: pointer; }
   font-size: 12px; font-weight: 700; color: #9AA0A8;
 }
 
-/* v35: معاينة المنتج/العرض جوه القايمة نفسها */
+
 .rowprev { padding: 8px 14px 16px; background: #FBFAF8; border-top: 1px solid #F4F1EC; }
 .pvapp.compact { margin: 0; }
 .pvapp.compact .pvapp-phone { width: 390px; max-width: none; margin-inline: auto; zoom: .72; }
 .pvapp.compact .appview { max-height: 430px; }
 
-/* v35.1: المعاينة بعرض الموبايل الحقيقي (390) عشان قص الصور يطلع زي التطبيق بالظبط */
+
 @media (max-width: 900px) {
   .pvwrap { grid-template-columns: 1fr; }
 }
 
-/* v35.2: رسالة خطأ بدل الشاشة البيضا */
+
 .crashbox { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; max-width: 640px; }
 .crashbox h3 { font-size: 16px; margin-bottom: 6px; }
 .crashmsg { background: #FAF9F6; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 12px; color: var(--sub); margin: 12px 0; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
 
-/* ─── المنتج اللي اتباع: شعار في قايمة المنتجات ─── */
+
 .soldpill {
   display: inline-block; margin-inline-start: 8px; vertical-align: middle;
   font-size: 10.5px; font-weight: 800; color: #fff; background: #B91C1C;
   padding: 2px 8px; border-radius: 99px; white-space: nowrap;
 }
 
-/* ─── عرض الصورة كخلفية للتطبيق ─── */
+
 .bgopt { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #FBFAF8; }
 .bgopt-head { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; }
 .bgopt-body { margin-top: 8px; }
 .catbadge.bg { background: #E7F0FF; color: #1D4ED8; }
 
-/* ─── v43: معاينة خلفية التطبيق في صفحة العروض ─── */
+
 .bgprev-chips { display: flex; align-items: center; gap: 6px; margin: 14px 0 8px; }
 .bgprev-wrap { overflow-x: auto; padding-bottom: 8px; }
 .bgprev.lt .bgprev-greet h4, .bgprev.lt .bgprev-sect { color: #fff; }
@@ -412,9 +412,7 @@ button { font: inherit; cursor: pointer; }
 .bgprev-tab b { color: #D64F0A; }
 .bgprev-tab i { font-style: normal; }
 
-/* ══════════════════════════════════════════════════════════════
-   v40 — الثيم الغامق (تصميم Muse): نفس الأسماء والمسارات، الشكل بس
-   ══════════════════════════════════════════════════════════════ */
+
 :root {
   --bg: #0c0d10;
   --card: #15161b;
@@ -443,7 +441,7 @@ a { color: var(--acc2); }
 ::-webkit-scrollbar-thumb { background: #33343e; border-radius: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 
-/* ── الهيكل ── */
+
 .shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100dvh; }
 .side {
   width: auto; background: var(--card); border-inline-end: 1px solid var(--line);
@@ -464,18 +462,18 @@ a { color: var(--acc2); }
 .mhead h2 { font-family: 'Cairo', sans-serif; font-weight: 900; font-size: 26px; line-height: 1.3; margin: 0; }
 .loading { color: var(--mut); }
 
-/* التبويبات الفرعية */
+
 .subnav { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px; gap: 4px; margin-bottom: 18px; }
 .subnav a { min-height: 40px; padding: 8px 22px; border: 0; border-radius: 9px; background: transparent; color: var(--mut); font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; }
 .subnav a:hover { color: var(--text); }
 .subnav a.on { background: var(--acc); color: #fff; }
 
-/* تسجيل الخروج */
+
 .logoutbtn { background: var(--panel2); border: 1px solid var(--line2); color: var(--mut); border-radius: 11px; font-weight: 700; min-height: 46px; }
 .logoutbtn:hover { color: var(--text); border-color: #45464f; background: var(--panel3); }
 .side-out { margin-top: auto; width: 100%; }
 
-/* ── المكوّنات ── */
+
 .formcard, .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; }
 .formcard { gap: 14px; }
 .formcard h3, .card h4 { font-family: 'Cairo', sans-serif; font-weight: 800; }
@@ -495,7 +493,7 @@ a { color: var(--acc2); }
 .editing { background: var(--accsoft); color: var(--acc2); border-radius: 99px; padding: 3px 12px; font-size: 12.5px; font-weight: 700; }
 .uok { color: var(--ok); background: var(--okbg); }
 
-/* الأزرار */
+
 .btn { background: var(--acc); color: #fff; border: 1px solid var(--acc); border-radius: 11px; min-height: 44px; padding: 10px 20px; font-weight: 700; font-size: 14px; }
 .btn:hover { background: var(--acc2); border-color: var(--acc2); }
 .btn.small { min-height: 38px; padding: 8px 14px; font-size: 13px; border-radius: 10px; }
@@ -508,14 +506,14 @@ a { color: var(--acc2); }
 .btn:disabled { opacity: .42; }
 .btn:focus-visible, .finput:focus-visible { outline: 2px solid var(--acc2); outline-offset: 2px; }
 
-/* الأقسام والبطاقات */
+
 .sectiontitle { font-size: 18px; font-weight: 800; color: var(--text); margin: 22px 2px 12px; }
 .sectiontitle:before { background: var(--acc); }
 .empty { background: var(--card); border: 1px dashed var(--line2); border-radius: 14px; color: var(--mut); }
 .more { background: var(--panel2); border: 1px solid var(--line2); color: var(--text); font-family: 'Cairo', sans-serif; font-weight: 800; border-radius: 13px; }
 .more span { color: var(--acc2); }
 
-/* الإحصائيات */
+
 .stats { gap: 14px; }
 .stat {
   background: var(--card); border: 1px solid var(--line); border-radius: var(--r);
@@ -534,7 +532,7 @@ a { color: var(--acc2); }
 .stat.hot { border-color: rgba(242, 98, 15, .45); background: linear-gradient(160deg, rgba(242, 98, 15, .10), var(--card) 62%); }
 .stat.hot b { color: var(--acc2); }
 
-/* الطلبات */
+
 .req { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 18px; margin-bottom: 10px; }
 .req.link:hover { border-color: var(--line2); background: var(--panel2); }
 .req.open { border-color: rgba(242, 98, 15, .45); }
@@ -551,7 +549,7 @@ a { color: var(--acc2); }
 .t-topup { background: var(--okbg); color: var(--ok); }
 .t-msg { background: rgba(150, 120, 255, .16); color: #bda6ff; }
 
-/* الشرائح */
+
 .chipbtn, .chip { background: var(--panel3); border: 1px solid var(--line2); color: var(--mut); }
 .chipbtn:hover, .chip:hover { color: var(--text); border-color: #45464f; }
 .chipbtn.on, .chip.on { background: var(--acc); border-color: var(--acc); color: #fff; }
@@ -561,22 +559,22 @@ a { color: var(--acc2); }
 .codeitem { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); }
 .code { background: var(--accsoft); color: var(--acc2); border-radius: 8px; }
 
-/* الدخول */
+
 .loginbox .card { background: var(--card); }
 .big { font-size: 15px; }
 
-/* رفع الصور والقص */
+
 .cropbox { background: var(--panel2); border: 1px solid var(--line); }
 .cropframe { border: 2px solid var(--panel3); box-shadow: 0 0 0 1px var(--line2); }
 .cropctl { color: var(--mut); }
 .progbar { background: var(--panel3); }
 .progtxt { color: var(--mut); }
 
-/* المعاينات (شاشة التطبيق) — المعاينة بتفضل فاتحة لأنها بتحاكي التطبيق نفسه */
+
 .pv { box-shadow: inset 0 0 0 1px var(--line2); }
 .pv-label { color: var(--mut); }
 
-/* الشريط السفلي (موبايل) */
+
 @media (max-width: 900px) {
   .shell { grid-template-columns: 1fr; }
   .side { display: none; }
@@ -593,7 +591,7 @@ a { color: var(--acc2); }
   .top-out { display: none !important; }
 }
 
-/* ── v40: تنضيف الألوان الفاتحة المتبقية في عناصر اللوحة ── */
+
 .ghead { background: var(--panel2); border-bottom: 1px solid var(--line); }
 .ghead:hover { background: var(--panel3); }
 .gcount { background: var(--panel3); color: var(--mut); }
@@ -626,7 +624,7 @@ a { color: var(--acc2); }
 .catbadge.bg { background: rgba(96, 145, 255, .16); color: #8fb4ff; }
 .notch { background: var(--panel3); }
 
-/* ── v40: صفوف المنتجات على شكل التصميم (عمود واحد + صف شبكي) ── */
+
 .sections { display: flex; flex-direction: column; gap: 16px; align-items: stretch; }
 .gcard { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
 .gbody { padding: 0; }
@@ -650,12 +648,12 @@ a { color: var(--acc2); }
   .pitem > .row { grid-column: 1 / -1; justify-content: flex-start; }
 }
 
-/* v40: عناصر المتصفح الافتراضية بالهوية */
+
 input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--acc); }
 ::selection { background: rgba(242, 98, 15, .35); color: #fff; }
 select.finput { color: var(--text); }
 
-/* v40: سهم فتح/قفل القسم مرسوم بالـ CSS بدل الحرف (كان بيطلع غلط في الخط العربي) */
+
 .gchev {
   width: 0; height: 0; font-size: 0; color: transparent; overflow: hidden;
   border-left: 5px solid transparent; border-right: 5px solid transparent;
@@ -665,12 +663,12 @@ select.finput { color: var(--text); }
 .gcard.folded .gchev { transform: rotate(-90deg); }
 .ghead:hover .gchev { border-top-color: var(--text); }
 
-/* v40: صفوف الطلبات مضغوطة على المحتوى زي التصميم */
+
 .rline { padding: 11px 18px; gap: 10px; }
 .rbody { padding: 2px 18px 12px; }
 .gbody > .rrow:last-child, .gbody > div:last-child .rrow { border-bottom: 0; }
 
-/* v40: إصلاحات مراجعة */
+
 .lockbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 16px; }
 .lockbar > * { flex: none; }
 .lockbar .btn { flex: none; margin-inline-start: auto; }
@@ -683,7 +681,7 @@ select.finput { color: var(--text); }
 .oed-main { grid-template-columns: 348px minmax(0, 1fr) !important; }
 .oed-stage { width: 100%; }
 
-/* محرر الصورة: إطار القص + المعاينة الحية + أزرار التكبير */
+
 .cropwrap { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
 .cropprev { flex: 1 1 140px; min-width: 140px; display: flex; flex-direction: column; gap: 6px; }
 .cropprevbox { width: 100%; max-width: 230px; background: #fff; border: 1px solid var(--line2); border-radius: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
@@ -691,12 +689,12 @@ select.finput { color: var(--text); }
 .cbtn { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line2); background: var(--panel3); color: var(--text); font-size: 19px; line-height: 1; cursor: pointer; flex: 0 0 auto; }
 .cbtn:hover { border-color: var(--acc); }
 
-/* معاينة محرر الصورة تفضل ظاهرة وقت السكرول على الموبايل */
+
 @media (max-width: 900px) {
   .cropprev { position: sticky; top: 6px; order: -1; background: var(--bg); padding-bottom: 6px; z-index: 5; }
 }
 
-/* موبايل: الصفحة هي اللي بتسكرول (مطلوب عشان sticky يشتغل) */
+
 @media (max-width: 900px) {
   html, body { overflow-y: auto !important; height: auto !important; }
   body { overflow-x: hidden; }

@@ -1,4 +1,3 @@
-
 export interface Song {
   id: string;
   name: string;
@@ -6,7 +5,6 @@ export interface Song {
   image: string;
   url: string;
 }
-
 export interface DiaryPost {
   id: string;
   name: string;
@@ -15,20 +13,17 @@ export interface DiaryPost {
   date: string;
   likes: number;
 }
-
 export interface ContactMessage {
   id: string;
   name: string;
   msg: string;
 }
-
 export interface CustomPage {
   id: string;
   title: string;
   icon: string;
   content: string;
 }
-
 export interface AppSettings {
   welcome: string;
   heroMode: boolean;
@@ -41,5 +36,4 @@ export interface AppSettings {
   visitorCount: number;
   defaultSongId: string;
 }
-
 export type TabId = 'home' | 'music' | 'diaries' | 'contact' | string;

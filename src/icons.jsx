@@ -1,7 +1,12 @@
 import React from 'react';
-
-// أيقونات خطية موحدة (SVG) بدل الإيموجي
-const base = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' };
+const base = {
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round'
+};
 const P = {
   home: <><path d="M3 10.5L12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /></>,
   cats: <><rect x="3.5" y="3.5" width="7" height="7" rx="2" /><rect x="13.5" y="3.5" width="7" height="7" rx="2" /><rect x="3.5" y="13.5" width="7" height="7" rx="2" /><rect x="13.5" y="13.5" width="7" height="7" rx="2" /></>,
@@ -25,18 +30,27 @@ const P = {
   tag: <><path d="M3 12V4h8l10 10-8 8z" /><circle cx="7.5" cy="8.5" r="1.2" fill="currentColor" stroke="none" /></>,
   phoneNew: <><rect x="6.5" y="2.5" width="11" height="19" rx="2.8" /><path d="M10.5 18.5h3" /></>,
   recycle: <><path d="M7 19l-3-5 3-5M17 5l3 5-3 5" /><path d="M10 5h4M10 19h4" /></>,
-  ask: <><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1-1.5 2M12 17h.01" /></>,
+  ask: <><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1-1.5 2M12 17h.01" /></>
 };
-
-export function Icon({ name, size = 22, style }) {
+export function Icon({
+  name,
+  size = 22,
+  style
+}) {
   return <svg {...base} width={size} height={size} style={style}>{P[name]}</svg>;
 }
-
-// مربع أيقونة ملوّن
-export function IconTile({ name, color, size = 52, icon = 26 }) {
-  return (
-    <div className="itile" style={{ width: size, height: size, background: `${color}1F`, color }}>
+export function IconTile({
+  name,
+  color,
+  size = 52,
+  icon = 26
+}) {
+  return <div className="itile" style={{
+    width: size,
+    height: size,
+    background: `${color}1F`,
+    color
+  }}>
       <Icon name={name} size={icon} />
-    </div>
-  );
+    </div>;
 }

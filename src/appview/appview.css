@@ -1,4 +1,4 @@
-/* أنماط شاشات التطبيق — منسوخة من التطبيق، ومحصورة جوه .appview عشان ما تأثرش على اللوحة */
+
 .appview *{ margin: 0; padding: 0; box-sizing: border-box; }
 .appview{
   --bg: #F6F5F2;

@@ -9,15 +9,13 @@ import DiariesPage from './pages/DiariesPage';
 import MusicPage from './pages/MusicPage';
 import PagesPage from './pages/PagesPage';
 import SettingsPage from './pages/SettingsPage';
-
 const App: React.FC = () => {
-  return (
-    <AuthProvider>
+  return <AuthProvider>
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
 
-          {/* المسارات الإدارية المحمية */}
+          {}
           <Route element={<ProtectedRoute />}>
             <Route element={<AdminLayout />}>
               <Route path="/" element={<Navigate to="/inbox" replace />} />
@@ -29,12 +27,10 @@ const App: React.FC = () => {
             </Route>
           </Route>
 
-          {/* إعادة توجيه أي مسار غير معروف */}
+          {}
           <Route path="*" element={<Navigate to="/inbox" replace />} />
         </Routes>
       </BrowserRouter>
-    </AuthProvider>
-  );
+    </AuthProvider>;
 };
-
 export default App;

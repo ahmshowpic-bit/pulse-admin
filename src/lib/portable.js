@@ -1,13 +1,8 @@
-// تصدير/استيراد عنصر واحد (حركة أو عرض) كملف Markdown واحد فيه الشرح + JSON.
-// الهدف: أي وكيل يستلم الملف يفهم المفاتيح والوحدات والمدى ويعدّل صح من غير شرح من صاحب المتجر.
-// الاستيراد بيقبل .md (بيستخرج بلوك الـ JSON المسوّر) أو .json خام، والتحقق صارم زي ما هو.
 import { ANIM_TYPES, EASINGS, ASPECTS, SHAPES, FONTS } from '../anim-renderer';
 import { DESTS } from '../defaults';
-
 export const SCHEMA_VERSION = 1;
 export const KIND_ANIMATION = 'almotakhasess/animation@1';
 export const KIND_OFFER = 'almotakhasess/offer@1';
-
 const IMG_HOSTS = ['res.cloudinary.com'];
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const ANIM_TYPE = ANIM_TYPES.map(([k]) => k);
@@ -20,17 +15,16 @@ const FIT = ['cover', 'contain'];
 const STATUS = ['draft', 'live', 'paused'];
 const LAYER_TYPES = ['text', 'image', 'shape'];
 const DEST_KEYS = DESTS.map(([k]) => k).filter(Boolean);
-
 class Bad extends Error {}
-const fail = (m) => { throw new Bad(m); };
-
+const fail = m => {
+  throw new Bad(m);
+};
 function obj(v, keys, label) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) fail(`${label}: لازم يكون كائن { }`);
-  const extra = Object.keys(v).filter((k) => !keys.includes(k));
+  const extra = Object.keys(v).filter(k => !keys.includes(k));
   if (extra.length) fail(`${label}: مفاتيح غير معروفة (${extra.slice(0, 4).join(', ')})`);
   return v;
 }
-
 function str(v, max, label, dflt = '') {
   if (v == null) return dflt;
   if (typeof v !== 'string') fail(`${label}: لازم يكون نص`);
@@ -40,13 +34,11 @@ function str(v, max, label, dflt = '') {
   if (s.length > max) fail(`${label}: أطول من ${max} حرف`);
   return s;
 }
-
 function hex(v, label, dflt) {
   if (v == null || v === '') return dflt;
   if (typeof v !== 'string' || !HEX.test(v)) fail(`${label}: لازم لون بصيغة #RRGGBB`);
   return v;
 }
-
 function num(v, min, max, label, dflt) {
   if (v == null || v === '') return dflt;
   const n = Number(v);
@@ -54,19 +46,16 @@ function num(v, min, max, label, dflt) {
   if (n < min || n > max) fail(`${label}: لازم بين ${min} و ${max}`);
   return n;
 }
-
 function bool(v, label, dflt) {
   if (v == null) return dflt;
   if (typeof v !== 'boolean') fail(`${label}: لازم true أو false`);
   return v;
 }
-
 function one(v, list, label, dflt) {
   if (v == null || v === '') return dflt;
   if (!list.includes(v)) fail(`${label}: قيمة غير مسموحة (${list.join(' / ')})`);
   return v;
 }
-
 function img(v, label, required = false) {
   if (v == null || v === '') {
     if (required) fail(`${label}: رابط الصورة مطلوب`);
@@ -74,21 +63,17 @@ function img(v, label, required = false) {
   }
   if (typeof v !== 'string' || v.length > 600) fail(`${label}: رابط غير صالح`);
   let u = null;
-  try { u = new URL(v); } catch (e) { fail(`${label}: مش رابط صالح`); }
+  try {
+    u = new URL(v);
+  } catch (e) {
+    fail(`${label}: مش رابط صالح`);
+  }
   if (u.protocol !== 'https:') fail(`${label}: لازم يبدأ بـ https`);
   if (!IMG_HOSTS.includes(u.hostname)) fail(`${label}: دومين غير مسموح (${IMG_HOSTS.join(', ')})`);
   return v;
 }
-
-/* ── الحركة ── */
-
-const LAYER_KEYS = [
-  'type', 'x', 'y', 'w', 'h', 'rotate', 'opacity',
-  'text', 'fontFamily', 'fontSize', 'fontWeight', 'color', 'align', 'lineHeight',
-  'url', 'radius', 'objectFit', 'shape', 'fill', 'anim',
-];
+const LAYER_KEYS = ['type', 'x', 'y', 'w', 'h', 'rotate', 'opacity', 'text', 'fontFamily', 'fontSize', 'fontWeight', 'color', 'align', 'lineHeight', 'url', 'radius', 'objectFit', 'shape', 'fill', 'anim'];
 const LAYER_ANIM_KEYS = ['type', 'delayMs', 'durationMs', 'easing', 'loop'];
-
 function layerIn(raw, i) {
   const label = `الطبقة ${i + 1}`;
   obj(raw, LAYER_KEYS, label);
@@ -100,7 +85,7 @@ function layerIn(raw, i) {
     w: num(raw.w, 1, 100, `${label}: العرض`, 84),
     h: num(raw.h, 1, 100, `${label}: الارتفاع`, type === 'text' ? 12 : 20),
     rotate: num(raw.rotate, -180, 180, `${label}: الدوران`, 0),
-    opacity: num(raw.opacity, 0, 1, `${label}: الشفافية`, 1),
+    opacity: num(raw.opacity, 0, 1, `${label}: الشفافية`, 1)
   };
   if (type === 'text') {
     out.text = str(raw.text, 200, `${label}: النص`, '');
@@ -125,14 +110,12 @@ function layerIn(raw, i) {
     delayMs: num(a.delayMs, 0, 20000, `${label}: يبدأ بعد`, 0),
     durationMs: num(a.durationMs, 100, 20000, `${label}: المدة`, 800),
     easing: one(a.easing, EASE, `${label}: التسارع`, 'cubic-bezier(.2,.8,.2,1)'),
-    loop: bool(a.loop, `${label}: تكرار`, false),
+    loop: bool(a.loop, `${label}: تكرار`, false)
   };
   return out;
 }
-
 const BG_KEYS = ['type', 'color', 'from', 'to', 'angle'];
 const ANIM_KEYS = ['name', 'aspect', 'durationMs', 'loop', 'status', 'fit', 'bannerH', 'bg', 'layers'];
-
 export function animationIn(raw) {
   obj(raw, ANIM_KEYS, 'الحركة');
   const bgRaw = raw.bg == null ? {} : obj(raw.bg, BG_KEYS, 'خلفية الحركة');
@@ -145,7 +128,6 @@ export function animationIn(raw) {
     durationMs: num(raw.durationMs, 1000, 20000, 'مدة الحركة', 4000),
     loop: bool(raw.loop, 'تكرار الحركة', true),
     status: one(raw.status, STATUS, 'الحالة', 'draft'),
-    // fit اختياري: أي ملف قديم من غير الحقل بيتقرا contain
     fit: one(raw.fit, FIT, 'ملء الكارت', 'contain'),
     bannerH: num(raw.bannerH, 120, 420, 'ارتفاع الكارت', 220),
     bg: {
@@ -153,19 +135,12 @@ export function animationIn(raw) {
       color: hex(bgRaw.color, 'لون الخلفية', '#0F1419'),
       from: hex(bgRaw.from, 'تدرّج من', '#241a12'),
       to: hex(bgRaw.to, 'تدرّج إلى', '#0F1419'),
-      angle: num(bgRaw.angle, 0, 360, 'زاوية التدرّج', 160),
+      angle: num(bgRaw.angle, 0, 360, 'زاوية التدرّج', 160)
     },
-    layers: layers.map(layerIn),
+    layers: layers.map(layerIn)
   };
 }
-
-/* ── العرض ── */
-
-const OFFER_KEYS = [
-  'type', 'title', 'text', 'badge', 'btnLabel', 'image', 'caption', 'dest',
-  'hero', 'appBg', 'bgOverlayColor', 'bgOverlayOpacity', 'bgTextColor', 'active',
-];
-
+const OFFER_KEYS = ['type', 'title', 'text', 'badge', 'btnLabel', 'image', 'caption', 'dest', 'hero', 'appBg', 'bgOverlayColor', 'bgOverlayOpacity', 'bgTextColor', 'active'];
 export function offerIn(raw) {
   obj(raw, OFFER_KEYS, 'العرض');
   const type = one(raw.type, ['text', 'image'], 'نوع العرض', 'text');
@@ -183,42 +158,46 @@ export function offerIn(raw) {
     bgOverlayColor: hex(raw.bgOverlayColor, 'لون التعتيم', '#0F1419'),
     bgOverlayOpacity: num(raw.bgOverlayOpacity, 0, 100, 'قوة التعتيم', 0),
     bgTextColor: one(raw.bgTextColor, ['dark', 'light'], 'لون نص التطبيق', 'dark'),
-    active: bool(raw.active, 'مفعّل', false),
+    active: bool(raw.active, 'مفعّل', false)
   };
   if (type === 'text' && (!out.title || !out.text)) fail('العرض النصي: العنوان والنص مطلوبين');
   return out;
 }
-
-/* ── الملفات (كائن) ── */
-
-// الحقول الداخلية اللي التطبيق بيضيفها (id/createdAt/...) مش جزء من الملف،
-// وكانت بتخلي المدقق يرفض التصدير. بنشيلها قبل التحقق.
 const INTERNAL = ['id', 'createdAt', 'updatedAt', 'savedAt', 'imagePublicId', 'deletedAt'];
 function stripInternal(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return v;
-  const out = { ...v };
-  INTERNAL.forEach((k) => { delete out[k]; });
+  const out = {
+    ...v
+  };
+  INTERNAL.forEach(k => {
+    delete out[k];
+  });
   return out;
 }
-
 export function animToFile(anim) {
-  return { kind: KIND_ANIMATION, schemaVersion: SCHEMA_VERSION, animation: animationIn(stripInternal(anim)) };
+  return {
+    kind: KIND_ANIMATION,
+    schemaVersion: SCHEMA_VERSION,
+    animation: animationIn(stripInternal(anim))
+  };
 }
-
 export function offerToFile(offer) {
-  return { kind: KIND_OFFER, schemaVersion: SCHEMA_VERSION, offer: offerIn(stripInternal(offer)) };
+  return {
+    kind: KIND_OFFER,
+    schemaVersion: SCHEMA_VERSION,
+    offer: offerIn(stripInternal(offer))
+  };
 }
-
-/* ── قراءة ملف .md أو .json ── */
-
 const FENCE = /```[a-zA-Z0-9_-]*\r?\n([\s\S]*?)```/g;
-
-// بيرجّع كل كائنات JSON اللي في الملف: JSON خام = واحد، أو كل بلوكات الـ ``` الصالحة
 function extractObjects(text) {
   const t = String(text == null ? '' : text).replace(/^\uFEFF/, '').trim();
   if (!t) fail('الملف فاضي');
   if (t.startsWith('{')) {
-    try { return [JSON.parse(t)]; } catch (e) { fail('الملف مش JSON صالح'); }
+    try {
+      return [JSON.parse(t)];
+    } catch (e) {
+      fail('الملف مش JSON صالح');
+    }
   }
   const blocks = [];
   let m = null;
@@ -226,57 +205,59 @@ function extractObjects(text) {
   while ((m = FENCE.exec(t)) !== null) {
     const b = m[1].trim();
     if (!b.startsWith('{')) continue;
-    try { blocks.push(JSON.parse(b)); } catch (e) { /* بلوك مش JSON: تجاهل */ }
+    try {
+      blocks.push(JSON.parse(b));
+    } catch (e) {}
   }
   if (!blocks.length) {
     fail('الملف لازم يكون JSON خام أو Markdown فيه بلوك JSON بين ``` ');
   }
   return blocks;
 }
-
 function readFile(text, kind, key, label) {
   const all = extractObjects(text);
-  const match = all.filter((o) => o && typeof o === 'object' && !Array.isArray(o) && o.kind === kind);
-  // آخر بلوك مطابق هو ملف البيانات نفسه (اللي قبله ممكن يكون مثال في الشرح)
+  const match = all.filter(o => o && typeof o === 'object' && !Array.isArray(o) && o.kind === kind);
   const raw = match.length ? match[match.length - 1] : all[all.length - 1];
   obj(raw, ['kind', 'schemaVersion', key], 'الملف');
   if (raw.kind !== kind) fail(`الملف ده مش ${label} (${String(raw.kind || 'من غير نوع')})`);
   if (Number(raw.schemaVersion) !== SCHEMA_VERSION) fail(`نسخة الملف (${raw.schemaVersion}) مش مدعومة (المدعوم ${SCHEMA_VERSION})`);
   return raw;
 }
-
 export function importAnimation(text) {
   try {
     const raw = readFile(text, KIND_ANIMATION, 'animation', 'حركة');
-    return { ok: true, value: animationIn(raw.animation) };
+    return {
+      ok: true,
+      value: animationIn(raw.animation)
+    };
   } catch (e) {
-    return { ok: false, error: e instanceof Bad ? e.message : 'الملف مش JSON صالح' };
+    return {
+      ok: false,
+      error: e instanceof Bad ? e.message : 'الملف مش JSON صالح'
+    };
   }
 }
-
 export function importOffer(text) {
   try {
     const raw = readFile(text, KIND_OFFER, 'offer', 'عرض');
-    return { ok: true, value: offerIn(raw.offer) };
+    return {
+      ok: true,
+      value: offerIn(raw.offer)
+    };
   } catch (e) {
-    return { ok: false, error: e instanceof Bad ? e.message : 'الملف مش JSON صالح' };
+    return {
+      ok: false,
+      error: e instanceof Bad ? e.message : 'الملف مش JSON صالح'
+    };
   }
 }
-
-/* ── الملفات (Markdown فيه الشرح + JSON) ── */
-
 const row = (k, t, r, d) => `| §${k}§ | ${t} | ${r} | ${d} |`;
 const HEAD = '| المفتاح | النوع | المدى / القيم المسموحة | المعنى |\n| --- | --- | --- | --- |';
-const jsonBlock = (o) => '§§§json\n' + JSON.stringify(o, null, 2) + '\n§§§';
-const q = (x) => '§' + x + '§';
-const qlist = (arr) => arr.map(q).join(' / ');
-const unfence = (md) => md.split('§').join('\u0060');
-
-const ANIM_DOC = [
-  'none', 'fadeIn', 'slideUp', 'slideDown', 'slideRight', 'slideLeft',
-  'scaleIn', 'write', 'pulse', 'float', 'glowShift',
-];
-
+const jsonBlock = o => '§§§json\n' + JSON.stringify(o, null, 2) + '\n§§§';
+const q = x => '§' + x + '§';
+const qlist = arr => arr.map(q).join(' / ');
+const unfence = md => md.split('§').join('\u0060');
+const ANIM_DOC = ['none', 'fadeIn', 'slideUp', 'slideDown', 'slideRight', 'slideLeft', 'scaleIn', 'write', 'pulse', 'float', 'glowShift'];
 function animTypesTable() {
   const desc = {
     none: 'مفيش حركة: الطبقة ظاهرة ثابتة من أول لحظة',
@@ -289,12 +270,10 @@ function animTypesTable() {
     write: 'تكشف النص حرف بحرف بـ clip-path (للعناوين القصيرة)',
     pulse: 'نبضة حجم صغيرة متكررة (المفروض loop=true)',
     float: 'تطلع وتنزل بهدوء (المفروض loop=true)',
-    glowShift: 'توهج بيتحرك على العنصر (المفروض loop=true)',
+    glowShift: 'توهج بيتحرك على العنصر (المفروض loop=true)'
   };
-  return ['| القيمة | اللي بتعمله |', '| --- | --- |']
-    .concat(ANIM_DOC.map((k) => `| ${q(k)} | ${desc[k]} |`)).join('\n');
+  return ['| القيمة | اللي بتعمله |', '| --- | --- |'].concat(ANIM_DOC.map(k => `| ${q(k)} | ${desc[k]} |`)).join('\n');
 }
-
 export function animToMarkdown(anim) {
   const file = animToFile(anim);
   const a = file.animation;
@@ -308,12 +287,38 @@ export function animToMarkdown(anim) {
       loop: false,
       status: 'draft',
       bannerH: 220,
-      bg: { type: 'solid', color: '#0F1419' },
-      layers: [
-        { type: 'text', x: 8, y: 18, w: 84, text: 'خصم ٢٠٪', fontSize: 11, color: '#ffffff', anim: { type: 'fadeIn', delayMs: 0, durationMs: 700 } },
-        { type: 'image', x: 8, y: 46, w: 84, h: 34, url: 'https://res.cloudinary.com/demo/image/upload/sample.jpg', radius: 16, anim: { type: 'slideUp', delayMs: 300, durationMs: 700 } },
-      ],
-    },
+      bg: {
+        type: 'solid',
+        color: '#0F1419'
+      },
+      layers: [{
+        type: 'text',
+        x: 8,
+        y: 18,
+        w: 84,
+        text: 'خصم ٢٠٪',
+        fontSize: 11,
+        color: '#ffffff',
+        anim: {
+          type: 'fadeIn',
+          delayMs: 0,
+          durationMs: 700
+        }
+      }, {
+        type: 'image',
+        x: 8,
+        y: 46,
+        w: 84,
+        h: 34,
+        url: 'https://res.cloudinary.com/demo/image/upload/sample.jpg',
+        radius: 16,
+        anim: {
+          type: 'slideUp',
+          delayMs: 300,
+          durationMs: 700
+        }
+      }]
+    }
   };
   const md = `# ${a.name} — ملف حركة قابل للتعديل
 
@@ -434,7 +439,6 @@ ${jsonBlock(file)}
 `;
   return unfence(md);
 }
-
 export function offerToMarkdown(offer) {
   const file = offerToFile(offer);
   const o = file.offer;
@@ -448,8 +452,8 @@ export function offerToMarkdown(offer) {
       badge: 'عرض',
       btnLabel: 'احجز',
       dest: 'tab:fix',
-      active: false,
-    },
+      active: false
+    }
   };
   const md = `# ${o.title || 'عرض'} — ملف عرض قابل للتعديل
 
@@ -507,25 +511,31 @@ ${jsonBlock(file)}
 `;
   return unfence(md);
 }
-
 export function downloadText(filename, text) {
   try {
-    const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+    const blob = new Blob([text], {
+      type: 'text/markdown;charset=utf-8'
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = filename;
     document.body.appendChild(a);
     a.click();
-    setTimeout(() => { try { URL.revokeObjectURL(url); a.remove(); } catch (e) { /* تجاهل */ } }, 1500);
+    setTimeout(() => {
+      try {
+        URL.revokeObjectURL(url);
+        a.remove();
+      } catch (e) {}
+    }, 1500);
     return true;
-  } catch (e) { return false; }
+  } catch (e) {
+    return false;
+  }
 }
-
 export function downloadJson(filename, data) {
   return downloadText(filename, JSON.stringify(data, null, 2));
 }
-
 export function safeFileName(s) {
   const base = String(s || '').trim().replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, '-').slice(0, 40);
   return base || 'item';

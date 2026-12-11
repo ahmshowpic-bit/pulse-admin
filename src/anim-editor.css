@@ -1,4 +1,4 @@
-/* أنماط قسم «الحركات» في اللوحة (صفحة القايمة + المحرر). أنماط التطبيق نفسها في anim-renderer.css */
+
 
 .an-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
 
@@ -7,7 +7,7 @@
 .an-note.bad { border-color: #EBC2C2; background: #FDEDED; color: var(--bad); font-weight: 600; }
 .an-empty { text-align: center; color: var(--mut); padding: 34px 16px; }
 
-/* ── القايمة ── */
+
 .an-list { display: flex; flex-direction: column; gap: 10px; }
 .an-row { display: flex; align-items: center; gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; }
 .an-thumb { position: relative; width: 108px; flex: none; border-radius: 10px; overflow: hidden; }
@@ -20,7 +20,7 @@
 .an-info b { font-size: 15.5px; display: block; margin-bottom: 2px; }
 .an-actions { display: flex; gap: 6px; flex: none; flex-wrap: wrap; }
 
-/* ── المحرر ── */
+
 .an-edit { display: flex; flex-direction: column; gap: 10px; }
 .an-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; position: sticky; top: 0; z-index: 20; }
 .an-name { flex: 1; min-width: 160px; font-weight: 700; }
@@ -77,7 +77,7 @@
   .an-animgrid { grid-template-columns: repeat(2, 1fr); }
 }
 
-/* ═══ محرر الحركة: شاشة كاملة، مفيش سكرول ═══ */
+
 .ved { position: fixed; inset: 0; z-index: 70; background: var(--bg); display: flex; flex-direction: column; gap: 8px; padding: 10px; overflow: hidden; }
 .ved-loading { position: static; padding: 40px; text-align: center; color: var(--mut); }
 
@@ -105,7 +105,7 @@
 .ved-hint { font-size: 11px; color: var(--mut); line-height: 1.6; }
 .grow { flex: 1; min-width: 0; }
 
-/* المعاينة الصغيرة */
+
 .ved-stagepad { padding: 10px; display: flex; justify-content: center; }
 .ved-stagebox { position: relative; border-radius: 10px; overflow: hidden; box-shadow: 0 6px 18px rgba(20,16,12,.16); }
 .ved-stagebox .ar-stage { border-radius: 10px; }
@@ -121,7 +121,7 @@
 .ved-chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .ved-chips .chipbtn { height: 25px; padding: 0 9px; font-size: 11px; }
 
-/* الطبقات */
+
 .ved-layers { flex: none; max-height: 152px; }
 .ved-laylist { display: flex; flex-direction: column; overflow: auto; min-height: 0; }
 .ved-lay { display: flex; align-items: center; gap: 7px; padding: 6px 10px; border-bottom: 1px solid #F3F0EB; background: #fff; cursor: pointer; }
@@ -136,7 +136,7 @@
 .ved-lctl button:hover { background: #EFEAE3; }
 .ved-lctl button:disabled { opacity: .3; }
 
-/* الخصائص */
+
 .ved-props { flex: 1; min-height: 0; }
 .ved-fields { padding: 7px 9px; display: flex; flex-direction: column; gap: 5px; overflow: auto; min-height: 0; }
 .ved-g { display: grid; gap: 5px; }
@@ -158,7 +158,7 @@
 .ved-bg .chipbtn { height: 24px; padding: 0 9px; font-size: 11px; }
 .ved-bg .an-color { width: 30px; height: 24px; }
 
-/* التايم لاين */
+
 .ved-tl { flex: none; max-height: 126px; }
 .ved-tl-rulerwrap { padding: 4px 10px 0 96px; }
 .ved-tl-ruler { position: relative; height: 17px; border-bottom: 1px solid var(--line); cursor: crosshair; }
@@ -179,7 +179,7 @@
   .ved { position: static; overflow: auto; }
 }
 
-/* معاينة الجهاز */
+
 .ved-devwrap { position: fixed; inset: 0; z-index: 90; background: rgba(20, 16, 12, .55); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .ved-dev { background: #F6F5F2; border-radius: 18px; padding: 12px; max-height: 94vh; overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
 .ved-devtop { display: flex; align-items: center; gap: 10px; justify-content: space-between; margin-bottom: 10px; font-size: 13px; }
@@ -201,7 +201,7 @@
 .ved-dcard b { display: block; height: 8px; width: 40%; border-radius: 4px; background: #E7E4DE; }
 .ved-devfoot { text-align: center; font-size: 11.5px; color: var(--mut); margin-top: 8px; }
 
-/* ═══ v40 — ثيم غامق (تصميم Muse) ═══ */
+
 .an-head { margin-bottom: 14px; }
 .an-note { background: var(--card); border: 1px solid var(--line); color: var(--mut); border-radius: var(--r); }
 .an-note.ok { background: var(--okbg); border-color: rgba(47, 191, 113, .4); color: var(--ok); }
@@ -235,12 +235,12 @@
 .ved-phone { border: 10px solid #000; background: #f6f5f2; }
 .ved-dcard { background: #fff; }
 
-/* v40: الخط الزمني ميطلعش برة الشاشة */
+
 .ved { padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
 .ved-tl-tracks, .ved-tl-rulerwrap { flex: none; }
 .btn.acc, .btn.acc:disabled { background: var(--acc); border-color: var(--acc); color: #fff; }
 
-/* ═══ v44 — قسم «الأنمي» (Lottie) ═══ */
+
 .an-thumb-empty { display: flex; align-items: center; justify-content: center; height: 104px; border: 1px dashed var(--line2); border-radius: 10px; color: var(--mut); font-size: 11px; background: var(--panel2); }
 .an-col .an-range { width: 100%; }
 .an-col .an-geo { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -251,28 +251,28 @@
 @media (max-width: 1080px) { .an-edit .an-cols { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 720px) { .an-edit .an-cols { grid-template-columns: 1fr; } }
 
-/* معاينة الأوقات في محرر الأنمي */
+
 .an-times { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .an-time { border: 1px solid var(--line); border-radius: 12px; padding: 8px; background: var(--panel2); }
 .an-time.on { border-color: rgba(242, 98, 15, .45); background: var(--accsoft); }
 .an-timelbl { font-size: 11px; font-weight: 700; color: var(--mut); margin-bottom: 6px; }
 @media (max-width: 900px) { .an-times { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* جدول أوقات اليوم (settings/animeSlots) */
+
 .an-slots { display: flex; flex-direction: column; gap: 6px; }
 .an-slotrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .an-slotrow .finput { flex: 1 1 130px; min-width: 0; }
 .an-sloth { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted, #8a857c); }
 .an-sloth select.finput { width: 84px; }
 
-/* رفع الفيديو في المحرر */
+
 .an-upbox { border: 1px dashed #d8d2c8; border-radius: 12px; padding: 8px; }
 .an-upbar { position: relative; height: 18px; margin-top: 8px; border-radius: 9px; background: #ece8e0; overflow: hidden; }
 .an-upfill { position: absolute; inset-inline-start: 0; top: 0; bottom: 0; background: #1f9d55; transition: width 200ms ease; }
 .an-upbar span { position: relative; display: block; text-align: center; font-size: 11px; line-height: 18px; color: #2a2622; }
 .an-adv summary { cursor: pointer; font-size: 12px; color: var(--muted, #8a857c); margin-top: 6px; }
 
-/* زرار تشغيل واضح لو المتصفح رفض التشغيل التلقائي */
+
 .an-stagebox { position: relative; }
 .an-bigplay { position: absolute; inset-inline-start: 50%; top: 50%; transform: translate(-50%, -50%); border: 0; border-radius: 999px; padding: 12px 18px; background: rgba(15, 20, 25, .72); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
 .an-bigplay:hover { background: rgba(15, 20, 25, .88); }

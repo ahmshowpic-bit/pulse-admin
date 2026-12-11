@@ -1,5 +1,4 @@
-/* إطار معاينة العرض في اللوحة.
-   الأنماط دي للوحة بس — اللي جوه الإطار هي أنماط التطبيق نفسها (app-styles.css). */
+
 .pvoff {
   background: var(--card); border: 1px solid var(--line); border-radius: var(--r);
   padding: 12px; align-self: start; min-width: 0;

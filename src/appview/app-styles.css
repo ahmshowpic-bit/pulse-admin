@@ -1,5 +1,4 @@
-/* هوية المتخصص Store — فاتح معاصر (D2)
-   جرافيت من اللوجو + أبيض ورقي + برتقالي إشارة واحد + IBM Plex Sans Arabic */
+
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 :root {
@@ -30,7 +29,7 @@ a { color: inherit; }
 
 .app { max-width: 560px; margin: 0 auto; min-height: 100vh; }
 
-/* ─── الهيدر ─── */
+
 .topbar {
   display: flex; justify-content: space-between; align-items: center;
   padding: 20px 20px 8px;
@@ -47,7 +46,7 @@ a { color: inherit; }
   border-radius: 99px; padding: 13px 18px; color: var(--mut); font-size: 13.5px;
 }
 
-/* ─── البانر ─── */
+
 .hero {
   margin: 18px 20px 0; border-radius: 22px; padding: 20px;
   background: var(--card); box-shadow: var(--shadow);
@@ -81,12 +80,12 @@ a { color: inherit; }
   padding: 10px 16px; border-radius: 99px;
 }
 
-/* ─── عناوين الأقسام ─── */
+
 .sect { display: flex; justify-content: space-between; align-items: baseline; padding: 24px 20px 12px; }
 .sect h4 { font-size: 17px; font-weight: 700; }
 .sect a { font-size: 12px; color: var(--acc); font-weight: 700; text-decoration: none; }
 
-/* ─── الأقسام ─── */
+
 .cats { display: flex; gap: 12px; padding: 4px 20px; overflow-x: auto; }
 .cat { display: flex; flex-direction: column; align-items: center; gap: 7px; flex-shrink: 0; background: none; border: none; }
 .cat .cic {
@@ -96,7 +95,7 @@ a { color: inherit; }
 }
 .cat span { font-size: 11px; color: var(--sub); font-weight: 700; }
 
-/* ─── كروت المنتجات ─── */
+
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 4px 20px; }
 .card {
   background: var(--card); border-radius: 18px; box-shadow: var(--shadow-sm);
@@ -123,7 +122,7 @@ a { color: inherit; }
 }
 .card .orderbtn { width: calc(100% - 24px); margin: 0 12px 12px; }
 
-/* صفوف التصفح */
+
 .rows { display: flex; flex-direction: column; gap: 12px; padding: 6px 20px; }
 .row {
   display: flex; gap: 14px; align-items: center;
@@ -146,7 +145,7 @@ a { color: inherit; }
   border-radius: 99px; border: none; white-space: nowrap;
 }
 
-/* ─── الرقائق ─── */
+
 .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px 20px 6px; overflow-x: auto; }
 .chip {
   font-size: 12px; font-weight: 700; padding: 7px 14px; border-radius: 99px;
@@ -154,13 +153,13 @@ a { color: inherit; }
   color: var(--sub); white-space: nowrap; border: none;
   display: inline-flex; align-items: center; gap: 6px;
 }
-/* لوجو الشركة جوه الشيب — نفس المقاس لكل الشركات عشان الصف يبقى مستوي */
-/* اللوجو في مربع ارتفاعه 18: المربعات 18×18، والوردمارك بياخد عرضه الطبيعي لحد 32 */
+
+
 .chiplogo { height: 18px; width: auto; max-width: 32px; object-fit: contain; flex: 0 0 auto; }
 .chip.on .chiplogo { background: #fff; border-radius: 5px; padding: 1px; box-sizing: content-box; }
 .chip.on { background: var(--acc); color: #fff; }
 
-/* ─── هيدر الصفحات الداخلية ─── */
+
 .phead { display: flex; align-items: center; gap: 12px; padding: 20px 20px 4px; }
 .phead h3 { font-size: 18px; font-weight: 700; flex: 1; text-align: center; margin-left: 52px; }
 .backbtn {
@@ -169,7 +168,7 @@ a { color: inherit; }
   display: flex; align-items: center; justify-content: center; color: var(--text); font-size: 17px;
 }
 
-/* ─── النماذج ─── */
+
 .form { padding: 14px 20px; display: flex; flex-direction: column; gap: 14px; }
 .flabel { font-size: 12.5px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
 .flabel small { color: var(--mut); font-weight: 400; }
@@ -188,7 +187,7 @@ textarea.finput { resize: none; }
 }
 .note .nic { color: var(--acc); flex-shrink: 0; font-weight: 700; }
 
-/* ─── كروت الخدمات ─── */
+
 .svc {
   display: flex; align-items: center; gap: 14px; margin: 0 20px 12px;
   background: var(--card); border-radius: 18px; box-shadow: var(--shadow-sm);
@@ -203,7 +202,7 @@ textarea.finput { resize: none; }
 .svc p { font-size: 11px; color: var(--mut); margin-top: 3px; line-height: 1.6; }
 .svc .grow { flex: 1; }
 
-/* ─── طرق الدفع ─── */
+
 .paycard {
   margin: 2px 20px 0; background: var(--card);
   border-radius: 18px; box-shadow: var(--shadow-sm); padding: 12px 16px;
@@ -218,7 +217,7 @@ textarea.finput { resize: none; }
 .payrow span { font-size: 11px; color: var(--mut); }
 .paynum { direction: ltr; unicode-bidi: isolate; font-family: 'IBM Plex Mono', monospace; color: var(--acc); font-weight: 700; }
 
-/* اختيار طريقة الدفع (راديو) */
+
 .radio {
   display: flex; align-items: center; gap: 12px;
   background: var(--card); border: 1px solid var(--line);
@@ -235,7 +234,7 @@ textarea.finput { resize: none; }
 .radio b { font-size: 13px; font-weight: 700; display: block; }
 .radio small { font-size: 11px; color: var(--mut); }
 
-/* مبالغ سريعة */
+
 .amts { display: flex; gap: 10px; }
 .amt {
   flex: 1; text-align: center; font-size: 13px; font-weight: 700; padding: 10px 0;
@@ -244,7 +243,7 @@ textarea.finput { resize: none; }
 }
 .amt.on { background: var(--acc); color: #fff; }
 
-/* ─── الأكواد ─── */
+
 .shopcard {
   display: flex; align-items: center; gap: 14px; margin: 10px 20px 12px;
   background: var(--card); box-shadow: var(--shadow);
@@ -278,7 +277,7 @@ textarea.finput { resize: none; }
   border: none; color: #fff; text-decoration: none; font-size: 16px;
 }
 
-/* ─── الطلبات ─── */
+
 .reqcard {
   margin: 0 20px 12px; background: var(--card);
   border-radius: 18px; box-shadow: var(--shadow-sm); padding: 16px;
@@ -290,7 +289,7 @@ textarea.finput { resize: none; }
 .reqcard .status { font-size: 10.5px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: rgba(20,22,25,.06); color: var(--sub); }
 .reqcard .status.done { background: rgba(22,163,74,.12); color: #16A34A; }
 
-/* ─── شاشة الاسم ─── */
+
 .namegate {
   position: fixed; inset: 0; background: rgba(246,245,242,.98); z-index: 50;
   display: flex; align-items: center; justify-content: center; padding: 24px;
@@ -302,7 +301,7 @@ textarea.finput { resize: none; }
 .namegate h3 { font-size: 19px; font-weight: 700; margin-bottom: 8px; }
 .namegate p { font-size: 12.5px; color: var(--mut); margin-bottom: 16px; line-height: 1.7; }
 
-/* ─── مودال الطلب ─── */
+
 .modal { position: fixed; inset: 0; background: rgba(20,22,25,.4); z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
 .modal .sheet {
   width: 100%; max-width: 560px; background: var(--bg); border-radius: 26px 26px 0 0;
@@ -324,7 +323,7 @@ textarea.finput { resize: none; }
 .sumcard .spec { font-size: 11px; color: var(--mut); margin-top: 3px; }
 .sumcard .p { font-size: 14.5px; font-weight: 700; margin-top: 5px; }
 
-/* ─── شريط التنقل العائم ─── */
+
 .bottomnav {
   position: relative; z-index: 30;
   max-width: 528px; margin: 0 auto;
@@ -345,7 +344,7 @@ textarea.finput { resize: none; }
 .okmsg { text-align: center; color: #16A34A; font-size: 13px; font-weight: 700; padding: 8px; }
 .errmsg { text-align: center; color: #DC2626; font-size: 12px; font-weight: 700; padding: 6px; }
 
-/* ─── زر الإشعارات ─── */
+
 .bellbtn {
   width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
   background: var(--card); box-shadow: var(--shadow-sm); border: none;
@@ -360,7 +359,7 @@ textarea.finput { resize: none; }
 .reqcard .wabtn { display: block; margin-top: 10px; text-align: center; background: #22A95A; color: #fff; font-weight: 700; font-size: 12.5px; padding: 10px; border-radius: 99px; text-decoration: none; }
 
 
-/* ═══ النسخة الجديدة ═══ */
+
 .nitem.on { background: var(--tint, var(--acc-soft)); padding: 6px 12px; }
 .greeting p, .spec, .svc p { font-weight: 500; }
 .card .spec, .row .spec { font-size: 12px; }
@@ -372,7 +371,7 @@ textarea.finput { resize: none; }
 .svc p { font-size: 12px; }
 .svcgo { font-size: 12px; font-weight: 700; color: var(--acc); background: var(--acc-soft); padding: 7px 14px; border-radius: 99px; }
 
-/* هيرو متعدد الشرائح */
+
 .car { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 12px 20px 4px; scrollbar-width: none; container-type: inline-size; }
 .car::-webkit-scrollbar { display: none; }
 .slide { flex: 0 0 100%; scroll-snap-align: center; color: #fff; position: relative; overflow: hidden; border-radius: 24px; padding: 22px 20px 20px; min-height: 168px; border-radius: 6.8571cqw; padding: 6.2857cqw 5.7143cqw 5.7143cqw; min-height: 48cqw; }
@@ -395,7 +394,7 @@ textarea.finput { resize: none; }
 .cat.teal .cic { color: #0D9488; background: #0D94881A; }
 .cat span { font-size: 12px; max-width: 76px; text-align: center; line-height: 1.4; }
 
-/* صيانة */
+
 .fixbanner { margin: 10px 20px 4px; border-radius: 24px; padding: 20px; background: linear-gradient(145deg, #0B1B1E, #123A3D); color: #fff; }
 .fbtag { display: inline-block; font-size: 11.5px; font-weight: 700; background: #14B8A633; color: #5EEAD4; padding: 4px 12px; border-radius: 99px; }
 .fixbanner h3 { font-size: 20px; line-height: 1.5; margin: 10px 0 14px; }
@@ -418,7 +417,7 @@ textarea.finput { resize: none; }
 .step span { font-size: 12px; color: var(--mut); line-height: 1.6; }
 .chips.wrap { flex-wrap: wrap; overflow: visible; }
 
-/* تواصل */
+
 .statuscard { margin: 12px 20px 4px; border-radius: 20px; padding: 16px 18px; }
 .strow { display: flex; align-items: center; gap: 8px; font-size: 16px; }
 .stdot { width: 11px; height: 11px; border-radius: 50%; }
@@ -428,7 +427,7 @@ textarea.finput { resize: none; }
 .cact b { font-size: 14.5px; }
 .cact span { font-size: 11.5px; color: var(--mut); direction: ltr; unicode-bidi: isolate; }
 
-/* تفاصيل المنتج */
+
 .pdetail { padding: 8px 20px 0; }
 .pdimg { height: 240px; border-radius: 22px; background: #fff center/contain no-repeat; box-shadow: var(--shadow-sm); position: relative; display: flex; align-items: center; justify-content: center; }
 .pdimg .cond { position: absolute; top: 12px; right: 12px; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 99px; }
@@ -448,20 +447,20 @@ textarea.finput { resize: none; }
 .pdact .btn { flex: 1; justify-content: center; padding: 14px; font-size: 15px; }
 .pdwa { text-decoration: none; padding: 14px 22px; text-align: center; }
 
-/* رد المحل */
+
 .reply { margin-top: 10px; background: #0D94881A; color: #0B5F58; border-radius: 12px; padding: 9px 12px; font-size: 13px; line-height: 1.7; white-space: pre-line; }
 .rlabel { display: block; font-size: 11px; font-weight: 700; margin-bottom: 2px; }
 
-/* مساحة أسفل كل الصفحات */
+
 .app { padding-bottom: 0; }
 
-/* شريحة عرض بصورة: نفس مقاس البانر 1080×660 */
+
 .slide.img { background-color: #EDEBE7; background-size: cover; background-position: center; background-repeat: no-repeat; padding: 0; cursor: pointer; aspect-ratio: 1080 / 660; min-height: 0; }
 .slide.img::after { display: none; }
 .scap { position: absolute; inset: auto 0 0 0; background: linear-gradient(to top, rgba(8,10,12,.72), rgba(8,10,12,.32) 55%, rgba(8,10,12,0)); color: #fff; padding: 26px 18px 16px; padding: 7.4286cqw 5.1429cqw 4.5714cqw; }
 .scap span { font-weight: 700; line-height: 1.5; display: block; text-shadow: 0 1px 6px rgba(0,0,0,.35); font-size: 15px; font-size: 4.2857cqw; }
 
-/* ─── ترحيب أول تثبيت (v21: ترتيب مرن بدل مواضع ثابتة) ─── */
+
 .wl { position: fixed; inset: 0; z-index: 70; background: var(--bg); overflow: hidden; display: flex; flex-direction: column; contain: paint; height: 100vh; height: 100dvh; }
 .wl-top { position: relative; flex: 0 0 auto; height: clamp(228px, 30dvh, 300px); display: flex; align-items: center; justify-content: center; background: linear-gradient(160deg, #D64F0A, #F08A3C); border-radius: 0 0 40px 40px; overflow: hidden; }
 .wl-c1, .wl-c2 { position: absolute; border-radius: 50%; background: rgba(255,255,255,.14); }
@@ -526,7 +525,7 @@ textarea.finput { resize: none; }
 .wl-body h1, .wl-body p { unicode-bidi: plaintext; }
 .wl-conf { z-index: 1; }
 
-/* ─── شاشة التحديث الإجباري (v22) ─── */
+
 .ug { position: fixed; inset: 0; z-index: 90; background: var(--bg); display: flex; flex-direction: column; height: 100vh; height: 100dvh; contain: paint; }
 .ug-top { position: relative; flex: 0 0 auto; height: clamp(120px, 26dvh, 230px); display: flex; align-items: center; justify-content: center; background: linear-gradient(160deg, #D64F0A, #F08A3C); border-radius: 0 0 40px 40px; overflow: hidden; }
 .ug-ic { position: relative; height: 56%; max-height: 104px; aspect-ratio: 1; border-radius: 28%; background: #fff; box-shadow: 0 14px 34px rgba(0,0,0,.22); display: flex; align-items: center; justify-content: center; animation: ugbob 2s ease-in-out infinite; }
@@ -545,7 +544,7 @@ textarea.finput { resize: none; }
 .ug-foot .wl-btn { width: 100%; }
 
 
-/* ─── v27: شريط علوي ثابت + منع الحركة الغريبة وقت السكرول ─── */
+
 html, body { overscroll-behavior-y: none; }
 .topbar {
   position: sticky; top: 0; z-index: 20; background: var(--bg);
@@ -561,7 +560,7 @@ html, body { overscroll-behavior-y: none; }
 .car, .cats { touch-action: pan-x pan-y; overflow-anchor: none; }
 .car { min-height: 0; }
 
-/* ─── v28: هيكل ثابت — الشريط السفلي مش بيتحرك أبدًا، والسكرول جوه المحتوى بس ─── */
+
 html, body { height: 100%; overflow: hidden; }
 #root { height: 100%; }
 .app.shell { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
@@ -569,7 +568,7 @@ html, body { height: 100%; overflow: hidden; }
 .navwrap { flex: 0 0 auto; padding: 8px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--bg); position: relative; z-index: 30; }
 .app.typing .navwrap { display: none; }
 
-/* ───────── v29: فحص الجهاز + الفنيين + أكواد المحافظ ───────── */
+
 .dcentry { display: flex; align-items: center; gap: 14px; width: calc(100% - 40px); margin: 16px 20px 0; padding: 14px; border: 2px solid rgba(214,79,10,.3); background: var(--card); border-radius: 22px; box-shadow: var(--shadow-sm); text-align: right; font: inherit; color: var(--text); }
 .dcring { position: relative; width: 58px; height: 58px; border-radius: 18px; background: linear-gradient(135deg, #D64F0A, #F2781E); flex: none; box-shadow: 0 8px 18px rgba(214,79,10,.3); overflow: hidden; }
 .dcring i { position: absolute; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); inset: 12px; }
@@ -599,7 +598,7 @@ html, body { height: 100%; overflow: hidden; }
 .dcfeat { margin: 14px 20px 0; display: flex; flex-direction: column; gap: 8px; }
 .dcf { background: var(--card); border-radius: 16px; padding: 12px 14px; font-size: 13.5px; display: flex; gap: 10px; align-items: center; box-shadow: var(--shadow-sm); }
 
-/* شاشات الفحص والتجهيز (ملء الشاشة، غامقة) */
+
 .dcfull { position: fixed; inset: 0; z-index: 90; background: #0a0a10; color: #fff; overflow: hidden; display: flex; justify-content: center; }
 .dcglow { position: absolute; left: 50%; top: 22%; width: 520px; height: 520px; margin-left: -260px; background: radial-gradient(circle, rgba(242,120,30,.34), transparent 62%); animation: dcpulse 3s ease-in-out infinite; }
 @keyframes dcpulse { 0%,100% { opacity: .7; transform: scale(1); } 50% { opacity: 1; transform: scale(1.08); } }
@@ -632,7 +631,7 @@ html, body { height: 100%; overflow: hidden; }
 .gtick { width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.12); color: transparent; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: all .3s; }
 .gtick.on { background: #1FA855; color: #fff; }
 
-/* النتيجة */
+
 .dcsum { display: flex; align-items: center; gap: 16px; margin: 14px 20px 0; padding: 16px; background: var(--card); border-radius: 24px; box-shadow: var(--shadow-sm); }
 .dcring2 { position: relative; flex: none; } .dcring2 svg { display: block; }
 .dcring2c { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -667,7 +666,7 @@ html, body { height: 100%; overflow: hidden; }
 .dcfoot { margin-top: 12px; font-size: 11.5px; color: var(--mut); text-align: center; line-height: 1.7; }
 @media (prefers-reduced-motion: reduce) { .dcring::after, .radar .sweep, .radar .wave, .radar .blip, .dcglow { animation: none; } .dcrow { animation: none; } }
 
-/* الفنيين */
+
 .techlist { margin: 0 20px; display: flex; flex-direction: column; gap: 10px; }
 .tech { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 18px; padding: 12px; box-shadow: var(--shadow-sm); }
 .tav { width: 44px; height: 44px; border-radius: 14px; background: linear-gradient(135deg, #D64F0A, #F2781E); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; flex: none; }
@@ -675,7 +674,7 @@ html, body { height: 100%; overflow: hidden; }
 .tbtn { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 20px; flex: none; }
 .tbtn.call { background: #E8F0FE; } .tbtn.wa { background: #E3F4EA; }
 
-/* أكواد المحافظ والحقول */
+
 .cashbox, .shopcard, .codescard, .crow, .cashbtn, .finput { max-width: 100%; }
 .cashbox { margin: 8px 20px 4px; padding: 14px; background: var(--card); border-radius: 22px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 14px; }
 .cashhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -691,11 +690,11 @@ html, body { height: 100%; overflow: hidden; }
 .shopcard.col { flex-direction: column; align-items: stretch; gap: 10px; } .shoprow { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .shoprow > div { min-width: 0; }
 .shoprow .callbtn { margin-inline-start: auto; }
-/* كود المحل طويل — بنصغّره شوية عشان يفضل في سطر واحد على الشاشات الضيقة */
+
 .shopcard .code { font-size: 11.5px; letter-spacing: .4px; }
 .callbtn.off { opacity: .4; }
 
-/* ─── v32: تأكيد الطلب — شريط ليه مساحته فوق المحتوى، مش فوق عنوان الصفحة ─── */
+
 .apptoast {
   flex: 0 0 auto;
   display: flex; align-items: center; justify-content: center; gap: 8px;
@@ -716,7 +715,7 @@ html, body { height: 100%; overflow: hidden; }
 @keyframes apptoastin { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .apptoast { animation: none; } }
 
-/* ─── كارت الإشعارات بعد أول طلب/رسالة (v40) ─── */
+
 .pushn { text-align: center; }
 .pushn-ic { width: 64px; height: 64px; border-radius: 20px; background: var(--acc-soft); display: flex; align-items: center; justify-content: center; margin: 2px auto 12px; }
 .pushn h3 { font-size: 18px; font-weight: 800; line-height: 1.55; }
@@ -726,7 +725,7 @@ html, body { height: 100%; overflow: hidden; }
 .pushn-path { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; font-size: 13.5px; font-weight: 700; color: var(--text); }
 .pushn-path i { font-style: normal; color: var(--acc); font-weight: 800; }
 
-/* ─── v43: الحركات — كارت في أول الرئيسية + خلفية الشاشة كلها ─── */
+
 .animhero { margin: 12px 20px 4px; border-radius: 24px; overflow: hidden; box-shadow: var(--shadow-sm); }
 .animhero .ar-stage { border-radius: 24px; }
 
@@ -734,11 +733,11 @@ html, body { height: 100%; overflow: hidden; }
 .appbg .ar-stage { border-radius: 0; }
 .appbg-ov { position: absolute; inset: 0; pointer-events: none; }
 .appbg-img { position: absolute; inset: 0; background-size: cover; background-position: center; }
-/* انتقال الخلفية: الصورة الجديدة بتظهر فوق القديمة في 460ms — نفس مدة الحركات والبانر */
+
 .appbg-img.fadein { animation: bgFade 460ms ease both; }
 @keyframes bgFade { from { opacity: 0; } to { opacity: 1; } }
 
-/* انتقال البانر: صورة العرض القديمة بتتلاشى فوق الجديدة بنفس المدة */
+
 .carwrap { position: relative; }
 .banner-prev {
   position: absolute; top: 12px; right: 20px; left: 20px; bottom: 4px;
@@ -751,16 +750,16 @@ html, body { height: 100%; overflow: hidden; }
   .appbg-img.fadein { animation: none !important; }
   .banner-prev { display: none; }
 }
-/* الخلفية والتعتيم تحت محتوى التطبيق بس: الكروت وشريط التابات والبانر فوقهم ومش بيتأثروا بالتعتيم */
+
 .app.hasbg .scroll { position: relative; z-index: 1; }
 .app.hasbg .apptoast { position: relative; z-index: 3; }
-/* لون نص التطبيق فوق الخلفية: بيحدده الأدمن مع العرض (فاتح/غامق) — مفيش تبديل تلقائي */
+
 .app.hasbg.bgtextlight .greeting h2 { color: #fff; }
 .app.hasbg.bgtextlight .greeting p { color: rgba(255, 255, 255, .88); }
 .app.hasbg.bgtextlight .sect h4 { color: #fff; }
 .app.hasbg.bgtextlight .sect a { color: #fff; }
 
-/* ─── v43: المنتج اللي اتباع — شعار «تم البيع» وبيفضل ظاهر ٣ أيام ─── */
+
 .row .thumb { position: relative; overflow: hidden; }
 .card.sold .img, .row.sold .thumb { filter: grayscale(.45); }
 .card.sold h5, .row.sold h5 { color: var(--mut); }
@@ -780,7 +779,7 @@ html, body { height: 100%; overflow: hidden; }
 }
 .pdact .btn[disabled] { opacity: .55; }
 
-/* ─── v43: شعار الإشعارات غير المقروءة على الجرس ─── */
+
 .bellbtn .nbadge {
   position: absolute; top: -3px; inset-inline-end: -3px;
   min-width: 18px; height: 18px; padding: 0 5px;
@@ -790,7 +789,7 @@ html, body { height: 100%; overflow: hidden; }
   pointer-events: none;
 }
 
-/* ─── v43: قايمة الإشعارات ─── */
+
 .notifs { position: fixed; inset: 0; z-index: 60; background: var(--bg); overflow-y: auto; padding: 0 16px 24px; }
 .notifs .phead { position: sticky; top: 0; background: var(--bg); padding-top: 12px; z-index: 1; }
 .notifpush {

@@ -1,4 +1,4 @@
-/* ═══ صفحة العروض: شاشة كاملة، مفيش سكرول للصفحة، والمعاينة ثابتة على الجنب ═══ */
+
 .oed {
   display: flex; flex-direction: column; gap: 9px;
   min-height: 0; overflow: hidden; margin: 0;
@@ -144,7 +144,7 @@
   .oed-list { flex-basis: 172px; max-height: 172px; }
 }
 
-/* ═══ v40 — ثيم غامق (تصميم Muse) ═══ */
+
 .oed-top { background: var(--card); border: 1px solid var(--line); box-shadow: none; border-radius: 14px; }
 .oed-ttl b { font-family: 'Cairo', sans-serif; font-weight: 800; font-size: 16px; }
 .oed-sub { color: var(--mut); }
@@ -163,7 +163,7 @@
 .oed-flash.ok { background: var(--okbg); color: var(--ok); border: 1px solid rgba(47, 191, 113, .4); }
 .oed-card, .oed-chead, .oed-skel { background-color: var(--card); }
 
-/* ═══ موبايل: كل حاجة تلفّ وتستوعب 360px، والمعاينة تنزل تحت المحرر ═══ */
+
 @media (max-width: 900px) {
   .oed { height: auto !important; overflow: visible; }
   .oed-top { flex-wrap: wrap; gap: 6px; }
@@ -182,11 +182,11 @@
   .oed input, .oed select, .oed textarea { font-size: 16px; }
 }
 
-/* المعاينة بتتوسّط بالـ flex بدل absolute + translate، فمفيش أي خروج برة الشاشة */
+
 .oed-stage { display: flex; align-items: center; justify-content: center; }
 .oed-phone { position: relative; left: auto; top: auto; flex: none; }
 
-/* ═══ موبايل: منع أي خروج عن الشاشة (الحالة المرجعية 360px) ═══ */
+
 @media (max-width: 900px) {
   body { overflow-x: hidden; }
   .oed-main { grid-template-columns: minmax(0, 1fr) !important; }
@@ -196,7 +196,7 @@
   .oed-list { flex-basis: auto; max-height: none; }
 }
 
-/* المعاينة تفضل ظاهرة طول الوقت وقت التعديل */
+
 @media (min-width: 901px) {
   .oed-side { position: sticky; top: 12px; align-self: start; }
 }
@@ -205,14 +205,14 @@
   .oed-stage { min-height: 210px; }
 }
 
-/* على الموبايل المعاينة تبقى شريط صغير ثابت فوق (مش تاخد الشاشة) */
+
 @media (max-width: 900px) {
   .oed-stage { height: 250px; min-height: 0; overflow: hidden; }
   .oed-prev { padding-bottom: 0; }
 }
 @media (max-width: 900px) { .oed-stage { flex: none; height: 250px; } }
 
-/* كارت العرض على الموبايل: الأزرار تلف على سطرين وتتقسم بعرض الكارت، مفيش زرار يتقص */
+
 @media (max-width: 900px) {
   .oed-rows { overflow: visible; padding: 6px 4px 8px; }
   .oed-row { flex-wrap: wrap; gap: 5px; padding: 7px 6px; }
@@ -226,14 +226,14 @@
   .catbadge { flex: 0 0 auto; }
 }
 
-/* sticky محتاج مفيش ancestor بـ overflow مخفي: على الموبايل الصفحة هي اللي بتسكرول */
+
 @media (max-width: 900px) {
   body { overflow-y: visible; }
   .oed-fields { overflow: visible; max-height: none; }
   .oed-list { overflow: visible; }
 }
 
-/* أرشيف العروض الممسوحة */
+
 .oed-arch { margin-top: 10px; border: 1px dashed var(--line2); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
 .oed-archh { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .oed-archh b { font-size: 12.5px; }
@@ -241,13 +241,13 @@
 .oed-archrow { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 8px; background: var(--panel3); }
 .oed-archname { flex: 1; min-width: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* على الموبايل مفيش سكرول داخلي في الفورم: الصفحة بتسكرول عادي وكل حقل بيبان */
+
 @media (max-width: 900px) {
   .oed-form, .oed-fields, .oed-work, .oed-card { overflow: visible !important; max-height: none !important; height: auto !important; }
   .uploader .btn, .uploader label.btn { min-height: 44px; display: inline-flex; align-items: center; padding-inline: 18px; }
 }
 
-/* الموبايل: شريط المعاينة يبقى رفيع عشان زر رفع الصورة يبان من غير سكرول */
+
 @media (max-width: 900px) {
   .oed-side { padding-bottom: 4px; }
   .oed-stage { height: 150px !important; min-height: 0 !important; margin: 6px 6px 4px; }
@@ -258,13 +258,13 @@
   .oed-fields { padding: 6px 10px 10px; gap: 7px; }
 }
 
-/* مستعجل: على الموبايل محرر العرض يبقى أول حاجة بعد اختيار النوع، والمعاينة بعده */
+
 @media (max-width: 900px) {
   .oed-work { order: 1 !important; }
   .oed-side { order: 3 !important; position: static !important; top: auto !important; z-index: auto !important; background: transparent !important; }
 }
 
-/* إصلاح 12:39 — على الموبايل الفورم كان بيتفك من كارته: كل حاجة تبقى block عادي */
+
 @media (max-width: 900px) {
   .oed { height: auto !important; min-height: 0 !important; display: block !important; }
   .oed-main, .oed-work, .oed-side { display: block !important; height: auto !important; min-height: 0 !important; overflow: visible !important; }
@@ -276,14 +276,14 @@
   .oed-stage { height: 180px !important; }
 }
 
-/* ترتيب الموبايل: محرر العرض الأول، المعاينة في الآخر */
+
 @media (max-width: 900px) {
   .oed-main { display: flex !important; flex-direction: column !important; }
   .oed-work { order: 1 !important; display: block !important; }
   .oed-side { order: 3 !important; display: block !important; }
 }
 
-/* تمييز زر الحفظ بعد رفع الصورة */
+
 .btn.attn { background: #D64F0A; color: #fff; box-shadow: 0 0 0 0 rgba(214, 79, 10, .55); animation: attnpulse 1.6s ease-out infinite; }
 @keyframes attnpulse { 0% { box-shadow: 0 0 0 0 rgba(214, 79, 10, .55); } 70% { box-shadow: 0 0 0 10px rgba(214, 79, 10, 0); } 100% { box-shadow: 0 0 0 0 rgba(214, 79, 10, 0); } }
 @media (prefers-reduced-motion: reduce) { .btn.attn { animation: none; } }

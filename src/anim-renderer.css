@@ -1,6 +1,4 @@
-/* anim-renderer.css — أنماط محرّك الحركات
-   نفس الملف بالحرف في التطبيق (01-app/src) واللوحة (02-panel/src). مفيش نسختين.
-   الحركات كلها transform / opacity / clip-path بس، ومفيش أي خاصية بتعمل layout. */
+
 
 .ar-stage {
   position: relative;
@@ -16,10 +14,9 @@
 .ar-16x9 { aspect-ratio: 16 / 9; }
 
 .ar-scene { position: absolute; inset: 0; }
-/* المسرح بـcontain جوه الكارت: النسبة محفوظة، متمركز، والخلفية (لون bg) بتكمّل باقي الكارت.
-   الـmargin:auto على عنصر مطلق بيفضل يوسّط من غير transform. */
+
 .ar-frame { position: absolute; inset: 0; margin: auto; overflow: hidden; }
-/* وضع ملء الشاشة: الحركة تبقى خلفية التطبيق كله، والطبقة اللي فوقها بتخلي النص مقروء */
+
 .ar-fill { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; }
 .ar-hfix { aspect-ratio: auto; }
 
@@ -37,7 +34,7 @@
   backface-visibility: hidden;
 }
 
-/* النص بيلف جوه عرض الطبقة دايمًا: أي كلمة طويلة أو مسافة جامدة تتكسر بدل ما تطلع بره الإطار */
+
 .ar-text {
   width: 100%;
   max-width: 100%;
@@ -61,7 +58,7 @@
 .ar-shape { width: 100%; height: 100%; }
 .ar-shape-line { height: 100%; min-height: 2px; }
 
-/* ── الحركات ── */
+
 @keyframes ar-fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
 @keyframes ar-slideUp { from { opacity: 0; transform: translateY(9%); } to { opacity: 1; transform: none; } }
@@ -88,8 +85,7 @@
   100% { transform: translateY(0); }
 }
 
-/* التوهج: نور radial-gradient بيتحرك حوالين العنصر. العنصر نفسه بيتنفّس بلطف،
-   والنور بيتحرك وراه — transform و opacity بس. */
+
 @keyframes ar-glowShift {
   0% { transform: scale(1); }
   50% { transform: scale(1.02); }
@@ -119,7 +115,7 @@
   animation-fill-mode: both;
 }
 
-/* وقفة: كل الحركات بتقف لما الشاشة مش ظاهرة */
+
 .ar-paused .ar-anim,
 .ar-paused .ar-anim-glowShift::after { animation-play-state: paused !important; }
 
@@ -129,7 +125,7 @@
   .ar-anim-glowShift::after { animation: none !important; opacity: .45 !important; }
 }
 
-/* تبديل الحركة في آخر اللفة: الطبقتين فوق بعض في نفس الخانة، فمفيش قفزة ولا إعادة layout */
+
 .arswap { display: grid; }
 .arswap > * { grid-area: 1 / 1; min-width: 0; }
 .arswap-fill { position: absolute; inset: 0; display: block; }
@@ -137,25 +133,24 @@
 .arswap-l.out { opacity: 1; transition: opacity 460ms ease; }
 .arswap-l.out.on { opacity: 0; }
 .arswap-l.in.fade { animation: arSwapIn 460ms ease both; }
-/* تبديل الوقت لما الساعة تعدّي الحد والتطبيق مفتوح: فيد ٣٠٠ms بدل القطع */
+
 .arswap-fast .arswap-l.out { transition-duration: 300ms; }
 .arswap-fast .arswap-l.in.fade { animation-duration: 300ms; }
 @keyframes arSwapIn { from { opacity: 0 } to { opacity: 1 } }
 
-/* الحالة المستقرة: من غير أنيميشن — دي حالة المحرر عشان كل عنصر يبان في مكانه ولونه ونصه
-   (من غيرها العناصر بتقعد على إطار البداية opacity:0 طول الوقت اللي هو بيظبط فيه) */
+
 .ar-stage.ar-settled .ar-anim,
 .ar-stage.ar-settled .ar-anim::after { animation: none !important; }
 
-/* سكراب التايم لاين: نفس الحركة بس واقفة على إطار وقت معين */
+
 .ar-stage.ar-scrub .ar-anim { animation-play-state: paused !important; }
 
-/* ═══ v44 — الأنمي (Lottie) ═══ */
+
 .ar-lottie { position: absolute; }
 .ar-lottie svg { width: 100%; height: 100%; display: block; }
 .ar-lottie-fail { border: 1px dashed rgba(255,255,255,.25); border-radius: 8px; }
 .ar-lotmsg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font: 700 13px/1.4 'IBM Plex Sans Arabic', sans-serif; background: rgba(10,12,15,.72); text-align: center; padding: 8px; }
-/* خطوط النص فوق الإعلان: ملفات woff2 جوّه التطبيق واللوحة (مش ويب فونت) */
+
 @font-face { font-family: 'Cairo'; font-style: normal; font-weight: 700 900; font-display: swap; src: url('/fonts/cairo-arabic-700-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Cairo'; font-style: normal; font-weight: 700 900; font-display: swap; src: url('/fonts/cairo-arabic-800-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Tajawal'; font-style: normal; font-weight: 700 900; font-display: swap; src: url('/fonts/tajawal-arabic-700-normal.woff2') format('woff2'); }
@@ -166,13 +161,13 @@
 .ar-ov span { opacity: .8; font-weight: 500; line-height: 1.35; }
 .ar-ov i { font-style: normal; display: inline-block; padding: .26em .68em; border-radius: 99px; background: #FF7A28; color: #fff; font-weight: 800; line-height: 1; }
 
-/* فقاعة كلام جانب الشخصية وقت الترحيب */
+
 .ar-bubble { position: absolute; max-width: 46%; background: #fff; color: #14161a; border-radius: 14px; padding: .45em .75em; font-weight: 700; line-height: 1.35; box-shadow: 0 8px 22px rgba(0,0,0,.22); }
 .ar-bubble::after { content: ''; position: absolute; bottom: -6px; right: 14px; width: 12px; height: 12px; background: #fff; transform: rotate(45deg); border-radius: 2px; }
-/* فيديو البانر: بيملأ إطار الكارت زي الصورة (cover) وبدون كنترولز */
+
 .ar-video { width: 100%; height: 100%; object-fit: cover; display: block; background: transparent; }
 
-/* رسالة فوق مساحة الفيديو لما الملف مايتحملش (رابط غلط أو 404) */
+
 .ar-vfail { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 3; direction: rtl;
   background: rgba(214, 40, 40, .92); color: #fff; font-size: 11px; font-weight: 700;
   padding: 6px 8px; border-radius: 8px; text-align: center; }
