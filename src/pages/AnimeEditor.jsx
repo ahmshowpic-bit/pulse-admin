@@ -86,7 +86,7 @@ export default function AnimeEditor() {
   const [savedAt, setSavedAt] = useState(0); // آخر حفظ ناجح — بنعرضه بدل ما نخلي الشيب يقول «مش محفوظ»
   const [vidUp, setVidUp] = useState(-1); // -1 = مفيش رفع شغال، 0..100 نسبة الرفع
   const [vidWho, setVidWho] = useState('');
-  const { cloudName, uploadPreset } = useCloudinary();
+  const { cloudName } = useCloudinary();
   // كل الأنمي: بنستخدمه عشان ما نمسحش أصل مستخدم في سجل تاني
   const { value: allAnims } = useNodeState('animations', null);
   const othersNode = useMemo(() => {
@@ -132,12 +132,12 @@ export default function AnimeEditor() {
     if (!okExt) { setErr(`نوع الملف مش مدعوم (${mime || nm || 'غير معروف'}) — لازم mp4 أو webm.`); return; }
     if (which === 'fb' && !(/\.mp4$/.test(nm) || mime === 'video/mp4')) { setErr('نسخة البديل لازم تكون mp4.'); return; }
     if (f.size > MAX_VID_BYTES) { setErr(`حجم الفيديو ${Math.round((f.size / 1048576) * 10) / 10} ميجا — الحد 50 ميجا.`); return; }
-    if (!cloudName || !uploadPreset) { setErr('إعدادات Cloudinary مش متظبطة (adminConfig/cloudinary أو settings).'); return; }
+    if (!cloudName) { setErr('إعدادات Cloudinary مش متظبطة (cloudName ناقص في الإعدادات).'); return; }
     const meta = await probeVideo(f); // معلومة مساعدة بس — لو فشلت بنكمل عادي
     setVidUp(0); setVidWho(which);
     let r = null;
     try {
-      r = await uploadVideoWithProgress(f, cloudName, uploadPreset, (p) => setVidUp(p));
+      r = await uploadVideoWithProgress(f, (p) => setVidUp(p));
     } catch (er) {
       setErr(`الرفع ما تمش: ${(er && er.message) || 'خطأ'}${mime ? ` (نوع الملف: ${mime})` : ''}`);
       setVidUp(-1); setVidWho('');

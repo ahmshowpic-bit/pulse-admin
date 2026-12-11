@@ -20,6 +20,6 @@ export function useCloudinary() {
   const cfg = useNodeSafe(CLOUD_PATH, null);
   const legacy = useNodeSafe('settings', null);
   const cloudName = (cfg && cfg.cloudName) || (legacy && legacy.cloudName) || '';
-  const uploadPreset = (cfg && cfg.uploadPreset) || (legacy && legacy.uploadPreset) || '';
-  return { cloudName, uploadPreset, loaded: !!(cfg || legacy) };
+  // الرفع بقى موقّع من السيرفر — مفيش Upload Preset بيتقري من الإعدادات خلاص.
+  return { cloudName, loaded: !!(cfg || legacy) };
 }

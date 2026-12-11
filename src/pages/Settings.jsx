@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { db, ref, update, set } from '../firebase';
+import { db, ref, update, set, remove } from '../firebase';
+import { getSign } from '../lib/upload';
 import { useNode } from '../hooks';
 import { DEFAULT_SETTINGS } from '../defaults';
 
@@ -11,7 +12,6 @@ const FIELDS = [
   { key: 'heroText', label: 'نص العرض الكبير', hint: '' },
   { key: 'walletNumber', label: 'رقم محفظة المحل', hint: 'بيتستخدم في كود التحويل في صفحة شحن الرصيد وصفحة الأكواد' },
   { key: 'cloudName', label: 'Cloudinary — Cloud Name', hint: 'من حسابك المجاني على cloudinary.com' },
-  { key: 'uploadPreset', label: 'Cloudinary — Unsigned Upload Preset', hint: 'من Settings → Upload → Upload presets (نوعه لازم Unsigned)' },
   { key: 'vapidKey', label: 'إشعارات العروض — VAPID Key', hint: 'من كونسول Firebase: Project settings ← Cloud Messaging ← Web Push certificates ← Key pair. من غيره التطبيق مش هيعرف يسجل الإشعارات. الخطوات في ملف PUSH-SETUP.md' },
 ];
 
@@ -90,6 +90,54 @@ function PayNumbersCard() {
   );
 }
 
+
+// ── حالة رفع الصور (Cloudinary) ─────────────────────────────────
+// الرفع بقى موقّع من السيرفر (/api/cloudinary-sign). الكارت ده بيقول إذا كان التوقيع شغال،
+// وبيدي زر لمسح الـUnsigned Preset القديم من الإعدادات بعد ما نتأكد إن الرفع الموقّع شغال.
+function SignStatusCard() {
+  const legacyPreset = useNode('settings/uploadPreset', null);
+  const [state, setState] = useState({ busy: true, ok: false, note: '' });
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    getSign(true)
+      .then((s) => { if (alive) setState({ busy: false, ok: true, note: s.cloudName || '' }); })
+      .catch((e) => { if (alive) setState({ busy: false, ok: false, note: (e && e.message) || 'خطأ' }); });
+    return () => { alive = false; };
+  }, []);
+
+  const clearPreset = async () => {
+    setBusy(true);
+    try {
+      await remove(ref(db, 'settings/uploadPreset'));
+      setMsg('اتمسح الـpreset القديم من الإعدادات ✓');
+    } catch (e) { setMsg('المسح ما تمش. حاول تاني.'); }
+    setBusy(false);
+    setTimeout(() => setMsg(''), 4000);
+  };
+
+  return (
+    <div className="formcard">
+      <div className="sethead"><h3>رفع الصور — Cloudinary</h3></div>
+      <div className="muted">الرفع بقى موقّع من السيرفر بعد تسجيل دخولك، ومفيش Upload Preset مكشوف في الإعدادات.</div>
+      <div style={{ marginTop: 8 }}>
+        {state.busy ? 'بيفحص…' : (state.ok
+          ? <span style={{ color: '#127a3b', fontWeight: 700 }}>الرفع الموقّع: جاهز ✓</span>
+          : <span style={{ color: '#b42318', fontWeight: 700 }}>الرفع الموقّع: مش متظبط — {state.note}</span>)}
+      </div>
+      {legacyPreset ? (
+        <div style={{ marginTop: 10 }}>
+          <div className="muted" style={{ marginBottom: 6 }}>فيه Upload Preset قديم متسجل في الإعدادات (مكشوف للقراءة). امسحه بعد ما تتأكد إن الرفع شغال.</div>
+          <button className="btn small ghost" onClick={clearPreset} disabled={busy || !state.ok}>{busy ? 'جاري المسح…' : 'امسح الـpreset القديم من الإعدادات'}</button>
+        </div>
+      ) : null}
+      {msg && <div className="okmsg">{msg}</div>}
+    </div>
+  );
+}
+
 export default function Settings() {
   const raw = useNode('settings', null);
   const [form, setForm] = useState(DEFAULT_SETTINGS);
@@ -110,7 +158,7 @@ export default function Settings() {
   const cancel = () => { if (snapshot) setForm(snapshot); setEditing(false); };
 
   const save = async () => {
-    const sensitive = snapshot && (snapshot.cloudName !== form.cloudName || snapshot.uploadPreset !== form.uploadPreset);
+    const sensitive = snapshot && snapshot.cloudName !== form.cloudName;
     if (sensitive && !window.confirm('غيّرت إعدادات Cloudinary. لو غلط هيوقف رفع الصور. متأكد؟')) return;
     setBusy(true);
     try {
@@ -158,8 +206,10 @@ export default function Settings() {
 
       <PayNumbersCard />
 
+      <SignStatusCard />
+
       <div className="hint">
-        خطوات Cloudinary المجاني (مرة واحدة بس): 1) اعمل حساب مجاني على cloudinary.com 2) من Dashboard هتلاقي Cloud Name 3) من Settings → Upload اعمل Upload Preset جديد وخليه Unsigned 4) حط الاتنين هنا واحفظ. بعدها تقدر ترفع صور المنتجات من صفحة المنتجات على طول.
+        Cloudinary: محتاج بس الـCloud Name هنا. الرفع نفسه بيتم بتوقيع من السيرفر (api/cloudinary-sign) بعد تسجيل دخولك — مفيش Upload Preset مستخدم ولا مكشوف. لو التوقيع مش شغال، الكارت فوق هيقولك السبب.
       </div>
     </>
   );

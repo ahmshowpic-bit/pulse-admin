@@ -24,7 +24,7 @@ export default function Products() {
   const [err, setErr] = useState('');
   const [previewId, setPreviewId] = useState(''); // معاينة منتج من القايمة
 
-  const canUpload = settings && settings.cloudName && settings.uploadPreset;
+  const canUpload = settings && settings.cloudName;
 
   // الفهرس الخفيف: بنعيد بناءه بعد أي تغيير، ومرة واحدة أول ما تفتح الصفحة لو مش موجود
   const syncIndex = () => rebuildProductsIndex()
@@ -226,7 +226,7 @@ export default function Products() {
           </div>
           <div className="fhint">صورة المنتج. لو سبتها فاضية بيظهر مكان فاضي مكانها.</div>
           <div style={{ marginTop: 8 }}>
-            <ImageUploader cloudName={settings && settings.cloudName} uploadPreset={settings && settings.uploadPreset} outW={1000} outH={1000} label="رفع صورة" onUploaded={onUploaded} onMessage={setErr} />
+            <ImageUploader cloudName={settings && settings.cloudName} outW={1000} outH={1000} label="رفع صورة" onUploaded={onUploaded} onMessage={setErr} />
           </div>
           {!canUpload && <div className="hint" style={{ marginTop: 6 }}>عشان ترفع الصور من اللوحة: اعمل حساب مجاني على Cloudinary (cloudinary.com)، اعمل Unsigned Upload Preset من الإعدادات، وحط Cloud Name والـ Preset في صفحة الإعدادات هنا.</div>}
         </div>

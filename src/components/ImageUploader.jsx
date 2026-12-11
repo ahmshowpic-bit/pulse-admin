@@ -60,7 +60,7 @@ async function decodeAny(file, url) {
   throw err;
 }
 
-export default function ImageUploader({ cloudName, uploadPreset, outW, outH, label = 'رفع صورة', onUploaded, onMessage, onPreview }) {
+export default function ImageUploader({ cloudName, outW, outH, label = 'رفع صورة', onUploaded, onMessage, onPreview }) {
   const [stage, setStage] = useState('idle'); // idle | crop | upload | done
   const [srcUrl, setSrcUrl] = useState('');
   const [nat, setNat] = useState({ w: 0, h: 0 });
@@ -164,7 +164,7 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
     const file = e.target.files && e.target.files[0];
     e.target.value = '';
     if (!file) return;
-    if (!cloudName || !uploadPreset) { onMessage && onMessage('لازم تحط Cloud Name و Upload Preset في الإعدادات الأول.'); return; }
+    if (!cloudName) { onMessage && onMessage('لازم تحط Cloud Name في الإعدادات الأول.'); return; }
     if (busyRef.current) { onMessage && onMessage('استنى الرفع الحالي يخلص الأول.'); return; }
     const ext = extOf(file.name);
     // بنقبل أي حاجة المتصفح بيقول إنها صورة، أو امتدادها في القايمة.
@@ -190,7 +190,7 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
       // على Cloudinary (بيقبل أغلب الصيغ ويحوّلها عند العرض)، فالمستخدم مش بيتوقف.
       try {
         onMessage && onMessage(`الصورة بصيغة مش مقروءة في المتصفح (${meta}) — بترفع زي ما هي بدون قص…`);
-        const up3 = await uploadWithProgress(file, cloudName, uploadPreset, (pct, loaded, total) => setProg({ pct, loaded, total }), handleRef.current, `raw-${Date.now()}.${ext || 'img'}`);
+        const up3 = await uploadWithProgress(file, (pct, loaded, total) => setProg({ pct, loaded, total }), handleRef.current, `raw-${Date.now()}.${ext || 'img'}`);
         lastRef.current = { key, t: Date.now() };
         onUploaded && onUploaded(up3);
         onMessage && onMessage('اترفعت ✓ (بدون قص — الصيغة مش مدعومة في المتصفح)');
@@ -348,7 +348,7 @@ export default function ImageUploader({ cloudName, uploadPreset, outW, outH, lab
     const fmt = FORMATS.find((f) => f.id === format) || FORMATS[0];
     try {
       const blob = await toBlob(drawCanvas(), format, quality);
-      const up2 = await uploadWithProgress(blob, cloudName, uploadPreset, (pct, loaded, total) => setProg({ pct, loaded, total }), handleRef.current, `offer-${Date.now()}.${fmt.ext}`);
+      const up2 = await uploadWithProgress(blob, (pct, loaded, total) => setProg({ pct, loaded, total }), handleRef.current, `offer-${Date.now()}.${fmt.ext}`);
       lastRef.current.t = Date.now();
       setStage('done'); setSrcUrl('');
       busyRef.current = false;

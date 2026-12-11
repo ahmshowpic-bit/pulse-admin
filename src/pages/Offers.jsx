@@ -35,7 +35,7 @@ export default function Offers() {
     if ((offers || []).some((x) => x.imagePublicId === pid && x.id !== exceptId)) return;
     deletePhotos([pid]);
   };
-  const canUpload = settings && settings.cloudName && settings.uploadPreset;
+  const canUpload = settings && settings.cloudName;
   const isImage = form.type === 'image';
 
   const onUploaded = (up) => {
@@ -328,7 +328,7 @@ export default function Offers() {
                     <label className="flabel">صورة العرض</label>
                     <div className="row">
                       <input className="finput grow" value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} placeholder="ارفع صورة من جهازك ←" />
-                      <ImageUploader cloudName={settings && settings.cloudName} uploadPreset={settings && settings.uploadPreset} outW={1080} outH={660} label="رفع صورة" onUploaded={onUploaded} onPreview={setPreviewImage} onMessage={setErr} />
+                      <ImageUploader cloudName={settings && settings.cloudName} outW={1080} outH={660} label="رفع صورة" onUploaded={onUploaded} onPreview={setPreviewImage} onMessage={setErr} />
                     </div>
                     {!canUpload && <div className="fhint">عشان ترفع صور: حط Cloud Name و Upload Preset في صفحة الإعدادات.</div>}
                   </div>
