@@ -1,12 +1,12 @@
-// توقيع رفع الصور على Cloudinary (Vercel Serverless — مجاني، مفيش Cloud Functions).
+// توقيع رفع الصور/الفيديو على Cloudinary (Vercel Serverless — مجاني، مفيش Cloud Functions).
 // الفكرة: اللوحة بتطلب توقيع بعد ما تدخل بجوجل، والسيرفر بيتأكد من توكن Firebase بتاعها
 // وبعدين يرجّع api_key + timestamp + signature. الـ API Secret عمره ما بيوصل للمتصفح،
 // ومفيش Unsigned Upload Preset مكشوف في أي مكان.
 // متغيرات البيئة على Vercel:
 //   CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET
 //   FIREBASE_SERVICE_ACCOUNT (نفس اللي في send-push/delete-photos), ADMIN_EMAIL
-//   CLOUDINARY_FOLDER (اختياري: فولدر ثابت للصور)
-// لو المتغيرات مش متظبطة: بيرجّع { skipped: true } واللوحة بترجع للـ preset القديم لو موجود.
+//   CLOUDINARY_FOLDER (اختياري: فولدر ثابت للرفع)
+// GET بيرجّع { ready } بس (بدون أي قيم) — عشان نتأكد إن المتغيرات متظبطة من غير ما نرفع حاجة.
 
 import crypto from 'node:crypto';
 
@@ -34,7 +34,22 @@ async function verifyAdmin(idToken, projectId, adminEmail) {
   return verifier.verify(pem, sig, 'base64url');
 }
 
+const cloudCfg = () => ({
+  cloud: process.env.CLOUDINARY_CLOUD_NAME || '',
+  key: process.env.CLOUDINARY_API_KEY || '',
+  secret: process.env.CLOUDINARY_API_SECRET || '',
+});
+
 export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+
+  // فحص جاهزية: بوليان بس، مفيش أي قيم ولا أسماء.
+  if (req.method === 'GET') {
+    const c = cloudCfg();
+    const ready = !!(c.cloud && c.key && c.secret);
+    return res.status(ready ? 200 : 503).json({ ready });
+  }
+
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
 
   let sa;
@@ -48,19 +63,17 @@ export default async function handler(req, res) {
     if (!(await verifyAdmin(idToken, sa.project_id, adminEmail))) return res.status(401).json({ error: 'غير مصرح' });
   } catch (e) { return res.status(401).json({ error: 'غير مصرح' }); }
 
-  const cloud = process.env.CLOUDINARY_CLOUD_NAME || '';
-  const key = process.env.CLOUDINARY_API_KEY || '';
-  const secret = process.env.CLOUDINARY_API_SECRET || '';
-  if (!cloud || !key || !secret) return res.json({ skipped: true, note: 'متغيرات Cloudinary ناقصة' });
+  const { cloud, key, secret } = cloudCfg();
+  if (!cloud || !key || !secret) return res.status(503).json({ skipped: true, note: 'متغيرات Cloudinary ناقصة على السيرفر' });
 
   const timestamp = Math.floor(Date.now() / 1000);
   const folder = process.env.CLOUDINARY_FOLDER || '';
+  // بنوقّع timestamp + folder بس (ترتيب أبجدي مطلوب في Cloudinary)،
+  // والمتصفح لازم يبعت نفس البارامترين دول بالظبط + api_key + الملف.
   const params = { timestamp };
   if (folder) params.folder = folder;
-  // الترتيب الأبجدي مطلوب في توقيع Cloudinary
   const toSign = Object.keys(params).sort().map((k) => `${k}=${params[k]}`).join('&');
   const signature = crypto.createHash('sha1').update(toSign + secret).digest('hex');
 
-  res.setHeader('Cache-Control', 'no-store');
   return res.json({ cloudName: cloud, apiKey: key, timestamp, signature, folder });
 }
